@@ -220,11 +220,11 @@ fun CreateGroupScreen(
                             budget = budget.toDoubleOrNull(),
                             eventDate = eventDate,
                             description = description,
-                            locationName = eventLocation!!.placeId,
-                            locationLatitude = eventLocation!!.latitude,
-                            locationLongitude = eventLocation!!.longitude,
-                            locationAddress = eventLocation!!.address,
-                            locationPlaceName = eventLocation!!.placeName
+                            locationName = eventLocation?.placeId ?: "",
+                            locationLatitude = eventLocation?.latitude ?: 0.0,
+                            locationLongitude = eventLocation?.longitude ?: 0.0,
+                            locationAddress = eventLocation?.address ?: "",
+                            locationPlaceName = eventLocation?.placeName ?: ""
                         )
                     }
                 },

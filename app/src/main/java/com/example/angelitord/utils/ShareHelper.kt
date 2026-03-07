@@ -24,7 +24,8 @@ object ShareHelper {
             $adminName te invita a participar en el grupo "$groupName"
             
             Descarga Angelito RD y únete con el código:
-            $groupId
+            
+            🔑 CÓDIGO: $groupId
             
             🎄 ¡Será divertido! 🎄
         """.trimIndent()
@@ -170,4 +171,77 @@ object ShareHelper {
         val clip = android.content.ClipData.newPlainText("Código de Angelito", groupId)
         clipboard.setPrimaryClip(clip)
     }
+
+
+    /**
+     * Compartir la aplicación Angelito RD
+     */
+    fun shareApp(context: Context) {
+        val message = """
+            🎁 ¡Descubre Angelito RD! 🎁
+            
+            Organiza intercambios de regalos (Secret Santa) de forma fácil y divertida.
+            
+            ✨ Crea grupos
+            🎲 Realiza sorteos automáticos
+            🎯 Gestiona presupuestos
+            📍 Coordina ubicaciones
+            
+            ¡Descárgala ahora!
+            https://play.google.com/store/apps/details?id=com.example.angelitord
+            
+            🎄 ¡Organiza tu Angelito de manera perfecta! 🎄
+        """.trimIndent()
+
+        val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, message)
+            putExtra(Intent.EXTRA_SUBJECT, "¡Prueba Angelito RD!")
+        }
+
+        context.startActivity(
+            Intent.createChooser(intent, "Compartir Angelito RD por...")
+        )
+    }
+
+    /**
+     * Abrir email de soporte
+     */
+    fun openSupportEmail(context: Context) {
+        val intent = Intent(Intent.ACTION_SENDTO).apply {
+            data = Uri.parse("mailto:soporte@angelitord.com")
+            putExtra(Intent.EXTRA_SUBJECT, "Consulta sobre Angelito RD")
+        }
+
+        try {
+            context.startActivity(intent)
+        } catch (e: Exception) {
+            // Si no hay app de email, mostrar un mensaje
+            android.widget.Toast.makeText(
+                context,
+                "No hay aplicación de email disponible",
+                android.widget.Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+
+    /**
+     * Abrir sitio web
+     */
+    fun openWebsite(context: Context) {
+        val intent = Intent(Intent.ACTION_VIEW).apply {
+            data = Uri.parse("https://angelitord.com")
+        }
+
+        try {
+            context.startActivity(intent)
+        } catch (e: Exception) {
+            android.widget.Toast.makeText(
+                context,
+                "No se pudo abrir el navegador",
+                android.widget.Toast.LENGTH_SHORT
+            ).show()
+        }
+    }
+
 }

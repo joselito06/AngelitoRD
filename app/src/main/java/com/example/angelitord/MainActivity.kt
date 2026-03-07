@@ -623,10 +623,8 @@ fun SwipeToDeleteGroupCard(
                 SwipeToDismissBoxValue.EndToStart -> {
                     if (isAdmin) {
                         onDelete()
-                        true
-                    } else {
-                        false
                     }
+                    false // Retornamos false para que el item vuelva a su posición normal inmediatamente
                 }
                 else -> false
             }
@@ -753,7 +751,3 @@ fun GroupCard(
         }
     }
 }
-
-
-
-

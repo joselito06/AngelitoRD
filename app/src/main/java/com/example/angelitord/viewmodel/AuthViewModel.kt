@@ -39,7 +39,7 @@ class AuthViewModel @Inject constructor(
             try {
                 _authState.value = AuthState.Loading
 
-                // Validar inputs
+                // Validar inputs en blanco
                 if (email.isBlank() || password.isBlank()) {
                     _authState.value = AuthState.Error("Por favor completa todos los campos")
                     return@launch
@@ -49,6 +49,13 @@ class AuthViewModel @Inject constructor(
                     _authState.value = AuthState.Error("Email inválido")
                     return@launch
                 }
+
+                // Validar el estado del usuario--------
+
+                    // si el usuario esta bloqueado no logear
+                    // si el usuario esta eliminado no logear
+
+                //--------------------------------------
 
                 // Iniciar sesión con Firebase
                 val result = firebaseAuth.signInWithEmailAndPassword(email, password).await()

@@ -5,18 +5,19 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.angelitord.R
 import com.example.angelitord.ui.components.AppTopBar
+import com.example.angelitord.utils.ShareHelper
 import com.google.android.datatransport.runtime.BuildConfig
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -25,6 +26,9 @@ fun AboutScreen(
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+
+    val context = LocalContext.current
+
     Scaffold(
         topBar = {
             AppTopBar(
@@ -188,19 +192,19 @@ fun AboutScreen(
                 SocialButton(
                     icon = Icons.Default.Email,
                     label = "Email",
-                    onClick = { /* TODO: Abrir email */ }
+                    onClick = { ShareHelper.openSupportEmail(context) }
                 )
 
                 SocialButton(
                     icon = Icons.Default.Web,
                     label = "Web",
-                    onClick = { /* TODO: Abrir web */ }
+                    onClick = { ShareHelper.openWebsite(context) }
                 )
 
                 SocialButton(
                     icon = Icons.Default.Share,
                     label = "Compartir",
-                    onClick = { /* TODO: Compartir app */ }
+                    onClick = { ShareHelper.shareApp(context) }
                 )
             }
 

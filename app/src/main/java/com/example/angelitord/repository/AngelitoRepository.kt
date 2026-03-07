@@ -4,16 +4,23 @@ import com.example.angelitord.models.AngelitoGroup
 import com.example.angelitord.models.GroupStatus
 import com.example.angelitord.models.User
 import com.example.angelitord.utils.AngelitoAssigner
+import com.example.angelitord.utils.PreferencesManager
+import com.example.angelitord.viewmodel.SettingsUiState
+import com.google.firebase.auth.FirebaseUser
+import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.toObject
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 
 class AngelitoRepository @Inject constructor(
-    firestore: FirebaseFirestore
+    firestore: FirebaseFirestore,
+    private val preferencesManager: PreferencesManager
 ) {
     private val groupsCollection = firestore.collection("angelito_groups")
     private val usersCollection = firestore.collection("users")
+    private val userSettingsCollection = firestore.collection("user_settings")
+
 
     /**
      * Crear un nuevo grupo de angelito
@@ -384,4 +391,78 @@ class AngelitoRepository @Inject constructor(
     } catch (e: Exception) {
         Result.failure(e)
     }
+
+    /**
+     * Actualizar información del usuario
+     */
+    suspend fun deleteUser(userId: String) : Result<Unit> = try {
+
+        // 1. Eliminar datos del usuario en Firestore
+        usersCollection
+            .document(userId)
+            .delete()
+            .await()
+
+        // 2. Eliminar configuraciones de usuario
+        userSettingsCollection
+            .document(userId)
+            .delete()
+            .await()
+
+        // 3. Eliminar grupos donde es admin
+        val adminGroups = groupsCollection
+            .whereEqualTo("adminId", userId)
+            .get()
+            .await()
+
+        adminGroups.documents.forEach { doc ->
+            doc.reference.delete().await()
+        }
+
+        // 4. Remover de grupos donde es miembro
+        val memberGroups = groupsCollection
+            .whereArrayContains("members", userId)
+            .get()
+            .await()
+
+        memberGroups.documents.forEach { doc ->
+            val currentMembers = doc.get("members") as? List<*> ?: emptyList<String>()
+            val updatedMembers = currentMembers.filterNot { it == userId }
+            doc.reference.update("members", updatedMembers).await()
+        }
+
+        // 5. Limpiar preferencias locales
+        preferencesManager.clearAll()
+
+        // 6. Eliminar cuenta de Firebase Auth
+        usersCollection.document(userId).delete().await()
+
+        Result.success(Unit)
+
+    } catch (e: Exception) {
+        Result.failure(e)
+
+    }
+
+    /**
+     * Actualizar información del usuario
+     */
+    suspend fun deleteUserNew(userId: String) : Result<Unit> = try {
+        val user = usersCollection.document(userId)
+
+        user.update(mapOf(
+            "name" to "Usuario eliminado",
+            "email" to "deleted_${userId}@anonymized.local",
+            "avatarUrl" to null,
+            "deletedAt" to FieldValue.serverTimestamp(),
+            "isAnonymized" to true
+        ))
+
+        Result.success(Unit)
+
+    } catch (e: Exception) {
+        Result.failure(e)
+
+    }
+
 }

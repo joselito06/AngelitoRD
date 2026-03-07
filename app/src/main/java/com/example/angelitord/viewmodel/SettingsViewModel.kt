@@ -5,6 +5,8 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.angelitord.models.AppSettings
+import com.example.angelitord.repository.AngelitoRepository
+import com.example.angelitord.repository.UnitOfWork
 import com.example.angelitord.utils.NotificationManagerHelper
 import com.example.angelitord.utils.PreferencesManager
 import com.google.firebase.auth.FirebaseAuth
@@ -22,6 +24,7 @@ import javax.inject.Inject
 class SettingsViewModel @Inject constructor(
     private val firebaseAuth: FirebaseAuth,
     private val firestore: FirebaseFirestore,
+    private val unitOfWork: UnitOfWork,
     private val preferencesManager: PreferencesManager,
     private val notificationManager: NotificationManagerHelper,
 ) : ViewModel() {
@@ -353,47 +356,12 @@ class SettingsViewModel @Inject constructor(
 
                 val userId = user.uid
 
-                // 1. Eliminar datos del usuario en Firestore
-                firestore.collection("users")
-                    .document(userId)
-                    .delete()
-                    .await()
+                // Eliminar datos de Firestore
+                val response = unitOfWork.angelitoRepository.deleteUser(userId)
+                if(response.isSuccess)
+                    _uiState.value = SettingsUiState.AccountDeleted
 
-                // 2. Eliminar configuraciones de usuario
-                firestore.collection("user_settings")
-                    .document(userId)
-                    .delete()
-                    .await()
 
-                // 3. Eliminar grupos donde es admin
-                val adminGroups = firestore.collection("angelito_groups")
-                    .whereEqualTo("adminId", userId)
-                    .get()
-                    .await()
-
-                adminGroups.documents.forEach { doc ->
-                    doc.reference.delete().await()
-                }
-
-                // 4. Remover de grupos donde es miembro
-                val memberGroups = firestore.collection("angelito_groups")
-                    .whereArrayContains("members", userId)
-                    .get()
-                    .await()
-
-                memberGroups.documents.forEach { doc ->
-                    val currentMembers = doc.get("members") as? List<*> ?: emptyList<String>()
-                    val updatedMembers = currentMembers.filterNot { it == userId }
-                    doc.reference.update("members", updatedMembers).await()
-                }
-
-                // 5. Limpiar preferencias locales
-                preferencesManager.clearAll()
-
-                // 6. Eliminar cuenta de Firebase Auth
-                user.delete().await()
-
-                _uiState.value = SettingsUiState.AccountDeleted
             } catch (e: Exception) {
                 _uiState.value = SettingsUiState.Error(
                     "Error al eliminar cuenta: ${e.message}"
