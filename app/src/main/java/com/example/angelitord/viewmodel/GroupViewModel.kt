@@ -6,16 +6,23 @@ import com.example.angelitord.models.AngelitoGroup
 import com.example.angelitord.models.EventLocation
 import com.example.angelitord.models.User
 import com.example.angelitord.repository.UnitOfWork
+import com.example.angelitord.utils.NotificationManagerHelper
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
+import org.json.JSONObject
 import javax.inject.Inject
 
 @HiltViewModel
 class GroupViewModel @Inject constructor(
-    private val repository: UnitOfWork
+    private val repository: UnitOfWork,
+    private val notificationManager: NotificationManagerHelper
 ) : ViewModel() {
     private val _uiState = MutableStateFlow<GroupUiState>(GroupUiState.Initial)
     val uiState: StateFlow<GroupUiState> = _uiState.asStateFlow()
@@ -32,6 +39,47 @@ class GroupViewModel @Inject constructor(
     private val _locationModel = MutableStateFlow<EventLocation?>(null)
     val locationModel: StateFlow<EventLocation?> = _locationModel.asStateFlow()
 
+
+    // 1. Añade el cliente de red
+    private val client = OkHttpClient()
+    private val serverKey = "AIzaSyD0nwpmpC-lx_luMj4yPQfCacf1UbXdpxY" // Pega aquí la clave del paso 1
+
+    /**
+     * Función interna para enviar la notificación vía HTTP
+     */
+    private fun sendGroupNotification(groupId: String, title: String, message: String) {
+        viewModelScope.launch {
+            val json = JSONObject().apply {
+                put("to", "/topics/group_$groupId")
+                put("notification", JSONObject().apply {
+                    put("title", title)
+                    put("body", message)
+                    put("sound", "default")
+                })
+                put("data", JSONObject().apply {
+                    put("groupId", groupId)
+                    put("type", "group_update")
+                })
+            }
+
+            val requestBody = json.toString().toRequestBody("application/json".toMediaType())
+            val request = Request.Builder()
+                .url("https://fcm.googleapis.com/fcm/send")
+                .post(requestBody)
+                .addHeader("Authorization", "key=$serverKey")
+                .build()
+
+            try {
+                // Usamos un hilo de fondo para la red
+                val response = client.newCall(request).execute()
+                if (!response.isSuccessful) {
+                    println("FCM Error: ${response.body?.string()}")
+                }
+            } catch (e: Exception) {
+                e.printStackTrace()
+            }
+        }
+    }
 
     /**
      * Crear un nuevo grupo
@@ -53,6 +101,7 @@ class GroupViewModel @Inject constructor(
 
             repository.angelitoRepository.createGroup(groupName, adminId, budget, eventDate, description, locationName, locationLatitude, locationLongitude, locationAddress, locationPlaceName)
                 .onSuccess { groupId ->
+                    notificationManager.subscribeToGroup(groupId)
                     _uiState.value = GroupUiState.GroupCreated(groupId)
                     loadUserGroups(adminId)
                 }
@@ -71,6 +120,13 @@ class GroupViewModel @Inject constructor(
 
             repository.angelitoRepository.addMemberToGroup(groupId, userId)
                 .onSuccess {
+                    notificationManager.subscribeToGroup(groupId)
+                    // AGREGADO: Enviar notificación a los demás miembros
+                    sendGroupNotification(
+                        groupId,
+                        "¡Nuevo integrante!",
+                        "Alguien se ha unido al grupo. ¡El sorteo está cerca!"
+                    )
                     _uiState.value = GroupUiState.MemberAdded
                     loadGroupDetails(groupId)
                 }
@@ -94,6 +150,7 @@ class GroupViewModel @Inject constructor(
 
             repository.angelitoRepository.removeMemberFromGroup(groupId, userId, requesterId)
                 .onSuccess {
+                    notificationManager.unsubscribeFromGroup(groupId)
                     _uiState.value = GroupUiState.MemberRemoved
                     loadGroupDetails(groupId)
                 }
@@ -130,6 +187,12 @@ class GroupViewModel @Inject constructor(
 
             repository.angelitoRepository.performDraw(groupId)
                 .onSuccess { assignments ->
+                    // AGREGADO: Enviar notificación del sorteo
+                    sendGroupNotification(
+                        groupId,
+                        "¡Sorteo Realizado! 🎁",
+                        "Ya puedes entrar a ver quién te tocó en el Angelito."
+                    )
                     _uiState.value = GroupUiState.DrawCompleted(assignments)
                     loadGroupDetails(groupId)
                 }
@@ -250,14 +313,16 @@ class GroupViewModel @Inject constructor(
         description: String,
         locationName: String,
         locationLatitude: Double?,
-        locationLongitude: Double?
+        locationLongitude: Double?,
+        locationAddress: String = "", // Dirección exacta del lugar
+        locationPlaceName: String = "", // URL de la imagen del lugar
     ) {
         viewModelScope.launch {
             _uiState.value = GroupUiState.Loading
 
             repository.angelitoRepository.updateGroup(
                 groupId, adminId, groupName, budget, eventDate,
-                description, locationName, locationLatitude, locationLongitude
+                description, locationName, locationLatitude, locationLongitude, locationAddress, locationPlaceName
             )
                 .onSuccess {
                     _uiState.value = GroupUiState.GroupUpdated

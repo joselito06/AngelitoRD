@@ -38,21 +38,19 @@ class NotificationManagerHelper @Inject constructor(
      * Crear canal de notificaciones (Android 8.0+)
      */
     private fun createNotificationChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val importance = NotificationManager.IMPORTANCE_HIGH
-            val channel = NotificationChannel(CHANNEL_ID, CHANNEL_NAME, importance).apply {
-                description = CHANNEL_DESCRIPTION
+        val importance = NotificationManager.IMPORTANCE_HIGH
+        val channel = NotificationChannel(CHANNEL_ID, CHANNEL_NAME, importance).apply {
+            description = CHANNEL_DESCRIPTION
 
-                // Aplicar configuraciones según preferencias
-                enableVibration(preferencesManager.vibrationEnabled)
+            // Aplicar configuraciones según preferencias
+            enableVibration(preferencesManager.vibrationEnabled)
 
-                if (!preferencesManager.soundEnabled) {
-                    setSound(null, null)
-                }
+            if (!preferencesManager.soundEnabled) {
+                setSound(null, null)
             }
-
-            notificationManager.createNotificationChannel(channel)
         }
+
+        notificationManager.createNotificationChannel(channel)
     }
 
     /**

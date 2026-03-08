@@ -336,7 +336,9 @@ class AngelitoRepository @Inject constructor(
         description: String,
         locationName: String,
         locationLatitude: Double?,
-        locationLongitude: Double?
+        locationLongitude: Double?,
+        locationAddress: String = "", // Dirección exacta del lugar
+        locationPlaceName: String = "", // URL de la imagen del lugar
     ): Result<Unit> {
         return try {
             val groupRef = groupsCollection.document(groupId)
@@ -359,6 +361,9 @@ class AngelitoRepository @Inject constructor(
             if (eventDate != null) updates["eventDate"] = eventDate
             if (locationLatitude != null) updates["locationLatitude"] = locationLatitude
             if (locationLongitude != null) updates["locationLongitude"] = locationLongitude
+            if (locationAddress.isNotBlank()) updates["locationAddress"] = locationAddress
+            if (locationPlaceName.isNotBlank()) updates["locationPlaceName"] = locationPlaceName
+
 
             groupRef.update(updates).await()
 

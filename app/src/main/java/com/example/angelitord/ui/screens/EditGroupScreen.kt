@@ -8,12 +8,16 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.angelitord.models.AngelitoGroup
+import com.example.angelitord.models.EventLocation
 import com.example.angelitord.ui.components.AppTopBar
+import com.example.angelitord.ui.components.LocationDisplayCard
+import com.example.angelitord.ui.components.OSMLocationPickerDialog
 import com.example.angelitord.viewmodel.GroupUiState
 import com.example.angelitord.viewmodel.GroupViewModel
 import java.text.SimpleDateFormat
@@ -31,8 +35,11 @@ fun EditGroupScreen(
     var budget by remember { mutableStateOf(group.budget?.toInt()?.toString() ?: "") }
     var description by remember { mutableStateOf(group.description) }
     var eventDate by remember { mutableStateOf(group.eventDate) }
-    var locationName by remember { mutableStateOf(group.locationName) }
     var showDatePicker by remember { mutableStateOf(false) }
+
+    // ✅ Estado para ubicación con OSM
+    var eventLocation by remember { mutableStateOf<EventLocation?>(null) }
+    var showLocationPicker by remember { mutableStateOf(false) }
 
     val scrollState = rememberScrollState()
     val datePickerState = rememberDatePickerState(
@@ -136,7 +143,7 @@ fun EditGroupScreen(
                 )
             }
 
-            // Lugar del evento
+            /*// Lugar del evento
             OutlinedTextField(
                 value = locationName,
                 onValueChange = { locationName = it },
@@ -150,7 +157,7 @@ fun EditGroupScreen(
                     .padding(bottom = 16.dp),
                 singleLine = true,
                 enabled = uiState !is GroupUiState.Loading
-            )
+            )*/
 
             // Descripción
             OutlinedTextField(
@@ -169,6 +176,36 @@ fun EditGroupScreen(
                 enabled = uiState !is GroupUiState.Loading
             )
 
+            // ✅ UBICACIÓN CON OSM
+            Column {
+                Text(
+                    text = "Ubicación del evento",
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.primary
+                )
+
+                Spacer(modifier = Modifier.height(8.dp))
+
+                LocationDisplayCard(
+                    location = eventLocation,
+                    onEditClick = { showLocationPicker = true }
+                )
+
+                if (eventLocation != null) {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    TextButton(
+                        onClick = { /*eventLocation = null*/ }
+                    ) {
+                        Icon(Icons.Default.Delete, contentDescription = null)
+                        Spacer(modifier = Modifier.width(4.dp))
+                        Text("Quitar ubicación")
+                    }
+                }
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
             // Botón guardar
             Button(
                 onClick = {
@@ -179,9 +216,11 @@ fun EditGroupScreen(
                         budget = budget.toDoubleOrNull(),
                         eventDate = eventDate,
                         description = description,
-                        locationName = locationName,
-                        locationLatitude = null, // Por ahora sin coordenadas
-                        locationLongitude = null
+                        locationName = eventLocation?.placeId ?: "",
+                        locationLatitude = eventLocation?.latitude ?: 0.0,
+                        locationLongitude = eventLocation?.longitude ?: 0.0,
+                        locationAddress = eventLocation?.address ?: "",
+                        locationPlaceName = eventLocation?.placeName ?: ""
                     )
                 },
                 modifier = Modifier
@@ -231,6 +270,8 @@ fun EditGroupScreen(
             }
         }
 
+        Spacer(modifier = Modifier.height(16.dp))
+
         // Date Picker Dialog
         if (showDatePicker) {
             DatePickerDialog(
@@ -261,6 +302,18 @@ fun EditGroupScreen(
                     }
                 )
             }
+        }
+
+        // ✅ Diálogo de ubicación con OSM
+        if (showLocationPicker) {
+            OSMLocationPickerDialog(
+                initialLocation = eventLocation,
+                onDismiss = { showLocationPicker = false },
+                onLocationSelected = { location ->
+                    eventLocation = location
+                    showLocationPicker = false
+                }
+            )
         }
     }
 }

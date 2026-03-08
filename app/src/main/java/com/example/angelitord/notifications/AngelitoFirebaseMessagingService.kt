@@ -8,6 +8,8 @@ import androidx.core.app.NotificationCompat
 import com.example.angelitord.R
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
+import dagger.hilt.android.AndroidEntryPoint
+
 
 class AngelitoFirebaseMessagingService : FirebaseMessagingService() {
     override fun onMessageReceived(message: RemoteMessage) {
@@ -42,7 +44,7 @@ class AngelitoFirebaseMessagingService : FirebaseMessagingService() {
         }
         notificationManager.createNotificationChannel(channel)
 
-        // Intent para abrir la app al tocar la notificación
+        /*// Intent para abrir la app al tocar la notificación
         val intent = Intent(this, Class.forName("com.angelitord.MainActivity")).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
             data.forEach { (key, value) ->
@@ -67,6 +69,6 @@ class AngelitoFirebaseMessagingService : FirebaseMessagingService() {
             .setContentIntent(pendingIntent)
             .build()
 
-        notificationManager.notify(System.currentTimeMillis().toInt(), notification)
+        notificationManager.notify(System.currentTimeMillis().toInt(), notification)*/
     }
 }
