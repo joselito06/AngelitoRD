@@ -42,7 +42,7 @@ class GroupViewModel @Inject constructor(
 
     // 1. Añade el cliente de red
     private val client = OkHttpClient()
-    private val serverKey = "AIzaSyD0nwpmpC-lx_luMj4yPQfCacf1UbXdpxY" // Pega aquí la clave del paso 1
+    private val serverKey = "" // Pega aquí la clave del paso 1
 
     /**
      * Función interna para enviar la notificación vía HTTP

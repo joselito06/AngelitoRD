@@ -1,3 +1,4 @@
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -5,14 +6,13 @@ plugins {
     alias(libs.plugins.googleServices)
     alias(libs.plugins.crashlytics)
     alias(libs.plugins.kotlin.kapt)
+    //alias(libs.plugins.google.devtools.ksp)
     alias(libs.plugins.dagger.hilt.services)
 }
 
 android {
     namespace = "com.example.angelitord"
-    compileSdk {
-        version = release(36)
-    }
+    compileSdk =36
 
     defaultConfig {
         applicationId = "com.example.angelitord"
@@ -25,20 +25,32 @@ android {
     }
 
     buildTypes {
+        debug {
+            isMinifyEnabled = false
+
+            //buildConfigField("String", "INTERSTITIAL_AD_ID", "\"ca-app-pub-3940256099942544/1033173712\"")
+            //resValue("string", "ad_banner_id", "ca-app-pub-3940256099942544/6300978111")
+            //resValue("string", "interstitial_ad_id", "ca-app-pub-3940256099942544/1033173712")
+            resValue("string", "ad_banner_id", "ca-app-pub-7091067576578095/7680781798")
+            resValue("string", "interstitial_ad_id", "ca-app-pub-7091067576578095/6368388484")
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
+            resValue("string", "ad_banner_id", "ca-app-pub-7091067576578095~1811116596")
+            resValue("string", "INTERSTITIAL_AD_ID", "ca-app-pub-7091067576578095~1811116596")
         }
     }
     compileOptions {
-        sourceCompatibility = JavaVersion.VERSION_11
-        targetCompatibility = JavaVersion.VERSION_11
+        sourceCompatibility = JavaVersion.VERSION_17
+        targetCompatibility = JavaVersion.VERSION_17
     }
+
     kotlinOptions {
-        jvmTarget = "11"
+        jvmTarget = "17"
     }
     buildFeatures {
         compose = true
@@ -58,8 +70,8 @@ dependencies {
     //
     implementation(libs.openstreetmap.oms)
     implementation(libs.squareup.okhttp)
-    implementation("com.google.android.gms:play-services-location:21.1.0")
-    implementation("org.json:json:20231013")
+    implementation("com.google.android.gms:play-services-location:21.3.0")
+    implementation("org.json:json:20251224")
 
     //Navigation
     implementation(libs.navigation.compose)
@@ -70,7 +82,9 @@ dependencies {
     //Dagger Hilt
     implementation(libs.dagger.hilt)
     implementation(libs.androidx.compose.foundation)
+    //implementation(libs.firebase.config.ktx)
     kapt(libs.dagger.hilt.compiler)
+    //ksp(libs.dagger.hilt.compiler)
     implementation(libs.dagger.hilt.compose)
 
     //Firebase
@@ -81,6 +95,11 @@ dependencies {
     implementation(libs.firebase.storage)
     implementation(libs.firebase.messaging)
     implementation(libs.firebase.analytics)
+    implementation(libs.firebase.config)
+
+
+    // AdMob
+    implementation(libs.play.services.ads)
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

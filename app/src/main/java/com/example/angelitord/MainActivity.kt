@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
@@ -43,6 +44,10 @@ import com.example.angelitord.viewmodel.AuthViewModel
 import com.example.angelitord.viewmodel.GroupViewModel
 import com.example.angelitord.viewmodel.ProfileViewModel
 import com.example.angelitord.viewmodel.SettingsViewModel
+import com.google.android.gms.ads.AdRequest
+import com.google.android.gms.ads.AdSize
+import com.google.android.gms.ads.AdView
+import com.google.android.gms.ads.MobileAds
 import com.google.firebase.auth.FirebaseAuth
 import dagger.hilt.android.AndroidEntryPoint
 import org.osmdroid.config.Configuration
@@ -54,24 +59,18 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
+        // Inicializar AdMob
+        MobileAds.initialize(this) {}
+
         // Configurar OpenStreetMap
         Configuration.getInstance().apply {
-            // User agent para identificar tu app en los servidores OSM
             userAgentValue = "AngelitoRD/1.0"
-
-            // Directorio de caché (opcional)
             osmdroidBasePath = cacheDir
             osmdroidTileCache = cacheDir.resolve("osm_tiles")
         }
 
         setContent {
-
             val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
-
-            // Debug: Ver cambios de tema
-//            LaunchedEffect(settings.darkThemeEnabled) {
-//                Log.d("MainActivity", "Dark theme: ${settings.darkThemeEnabled}")
-//            }
 
             AngelitoRDTheme(
                 darkTheme = settings.darkThemeEnabled
@@ -97,10 +96,8 @@ fun AngelitoApp(
     val navController = rememberNavController()
     val currentUser by authViewModel.currentUser.collectAsState()
 
-    // Determinar la pantalla inicial basada en el estado de autenticación
     val startDestination = if (currentUser != null) "home" else "login"
 
-    // ✅ Observar si la sesión se cierra
     LaunchedEffect(currentUser) {
         if (currentUser == null) {
             navController.navigate("login") {
@@ -113,7 +110,6 @@ fun AngelitoApp(
         navController = navController,
         startDestination = startDestination
     ) {
-        // Pantallas de Autenticación
         composable("login") {
             LoginScreen(
                 viewModel = authViewModel,
@@ -157,7 +153,6 @@ fun AngelitoApp(
             )
         }
 
-        // Pantallas Principales (requieren autenticación)
         composable("home") {
             HomeScreenWithScaffold(
                 groupViewModel = groupViewModel,
@@ -172,10 +167,10 @@ fun AngelitoApp(
                 onGroupClick = { groupId ->
                     navController.navigate("group_detail/$groupId")
                 },
-                onNavigateToProfile = {  // ← AGREGAR
+                onNavigateToProfile = {
                     navController.navigate("profile")
                 },
-                onNavigateToSettings = {  // ← Para futuro
+                onNavigateToSettings = {
                     navController.navigate("settings")
                 }
             )
@@ -214,10 +209,10 @@ fun AngelitoApp(
             GroupDetailScreen(
                 groupId = groupId,
                 viewModel = groupViewModel,
-                onNavigateBack = {  // ← Ya debería estar así
+                onNavigateBack = {
                     navController.popBackStack()
                 },
-                onNavigateToEdit = {  // ← NUEVO
+                onNavigateToEdit = {
                     navController.navigate("edit_group/$groupId")
                 }
             )
@@ -305,56 +300,18 @@ fun HomeScreenWithScaffold(
     onNavigateToProfile: () -> Unit,
     onNavigateToSettings: () -> Unit
 ) {
-    var showMenu by remember { mutableStateOf(false) }
     var showOptionsDialog by remember { mutableStateOf(false) }
 
-    // Obtener información del usuario
     val currentUser = FirebaseAuth.getInstance().currentUser
     val userInfo by profileViewModel.userInfo.collectAsState()
     val groupCount by profileViewModel.groupCount.collectAsState()
 
-    // Cargar información del usuario
     LaunchedEffect(currentUser?.uid) {
         currentUser?.uid?.let { profileViewModel.loadUserInfo(it) }
     }
 
     Scaffold(
         topBar = {
-            /*TopAppBar(
-                title = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(
-                            painter = painterResource(id = R.drawable.ic_gift),
-                            contentDescription = null,
-                            modifier = Modifier.size(28.dp),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("Angelito RD")
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    //containerColor = MaterialTheme.colorScheme.primaryContainer
-                    containerColor = MaterialTheme.colorScheme.surface,  // ✅ AHORA (blanco/negro)
-                    titleContentColor = MaterialTheme.colorScheme.onSurface,
-                    navigationIconContentColor = MaterialTheme.colorScheme.onSurface,
-                    actionIconContentColor = MaterialTheme.colorScheme.onSurface
-                ),
-                actions = {
-
-                    // ✅ NUEVO MENÚ DE USUARIO
-                    UserProfileMenu(
-                        user = userInfo,
-                        email = currentUser?.email ?: "",
-                        groupCount = groupCount,
-                        onProfileClick = onNavigateToProfile,
-                        onSettingsClick = onNavigateToSettings,
-                        onSignOut = {
-                            authViewModel.signOut()
-                        }
-                    )
-                }
-            )*/
             AppTopBarWithLogo(
                 actions = {
                     UserProfileMenu(
@@ -384,7 +341,6 @@ fun HomeScreenWithScaffold(
             modifier = Modifier.padding(padding)
         )
 
-        // Diálogo de opciones: Crear o Unirse
         if (showOptionsDialog) {
             AlertDialog(
                 onDismissRequest = { showOptionsDialog = false },
@@ -446,7 +402,7 @@ fun HomeScreenWithScaffold(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(
-                                    imageVector = androidx.compose.material.icons.Icons.Default.Group,
+                                    imageVector = Icons.Default.Group,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.secondary,
                                     modifier = Modifier.size(32.dp)
@@ -495,63 +451,81 @@ fun HomeScreen(
         }
     }
 
-    Box(modifier = modifier.fillMaxSize()) {
-        if (groups.isEmpty()) {
-            EmptyGroupsScreen()
-        } else {
-            GroupsList(
-                groups = groups,
-                onGroupClick = onGroupClick,
-                onDeleteGroup = { groupId ->
-                    groupToDelete = groupId
-                }
-            )
-        }
+    Column(modifier = modifier.fillMaxSize()) {
+        Box(modifier = Modifier.weight(1f)) {
+            if (groups.isEmpty()) {
+                EmptyGroupsScreen()
+            } else {
+                GroupsList(
+                    groups = groups,
+                    onGroupClick = onGroupClick,
+                    onDeleteGroup = { groupId ->
+                        groupToDelete = groupId
+                    }
+                )
+            }
 
-        // Diálogo de confirmación para eliminar
-        groupToDelete?.let { groupId ->
-            AlertDialog(
-                onDismissRequest = { groupToDelete = null },
-                title = { Text("Eliminar Grupo") },
-                text = {
-                    Column {
-                        Text("¿Estás seguro de que deseas eliminar este grupo?")
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = "Esta acción no se puede deshacer.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error
-                        )
+            groupToDelete?.let { groupId ->
+                AlertDialog(
+                    onDismissRequest = { groupToDelete = null },
+                    title = { Text("Eliminar Grupo") },
+                    text = {
+                        Column {
+                            Text("¿Estás seguro de que deseas eliminar este grupo?")
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = "Esta acción no se puede deshacer.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        }
+                    },
+                    confirmButton = {
+                        Button(
+                            onClick = {
+                                currentUser?.uid?.let { userId ->
+                                    viewModel.deleteGroup(groupId, userId)
+                                }
+                                groupToDelete = null
+                            },
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.error
+                            )
+                        ) {
+                            Text("Eliminar")
+                        }
+                    },
+                    dismissButton = {
+                        TextButton(onClick = { groupToDelete = null }) {
+                            Text("Cancelar")
+                        }
                     }
-                },
-                confirmButton = {
-                    Button(
-                        onClick = {
-                            currentUser?.uid?.let { userId ->
-                                viewModel.deleteGroup(groupId, userId)
-                            }
-                            groupToDelete = null
-                        },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = MaterialTheme.colorScheme.error
-                        )
-                    ) {
-                        Text("Eliminar")
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { groupToDelete = null }) {
-                        Text("Cancelar")
-                    }
-                }
-            )
+                )
+            }
         }
+        
+        // Banner de AdMob al final de la pantalla
+        AdBanner(modifier = Modifier.padding(vertical = 8.dp))
     }
 }
 
 @Composable
+fun AdBanner(modifier: Modifier = Modifier) {
+    AndroidView(
+        modifier = modifier.fillMaxWidth(),
+        factory = { context ->
+            AdView(context).apply {
+                setAdSize(AdSize.BANNER)
+                // ID de prueba de Google
+                adUnitId = context.getString(R.string.ad_banner_id)
+                loadAd(AdRequest.Builder().build())
+            }
+        }
+    )
+}
+
+@Composable
 fun EmptyGroupsScreen() {
-    // TODO: Implementar pantalla vacía mejorada
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center
@@ -563,9 +537,7 @@ fun EmptyGroupsScreen() {
                 text = "🎁",
                 style = MaterialTheme.typography.displayLarge
             )
-            Spacer(
-                modifier = Modifier.padding(16.dp)
-            )
+            Spacer(modifier = Modifier.padding(16.dp))
             Text(
                 text = "No tienes grupos aún",
                 style = MaterialTheme.typography.titleLarge
@@ -624,7 +596,7 @@ fun SwipeToDeleteGroupCard(
                     if (isAdmin) {
                         onDelete()
                     }
-                    false // Retornamos false para que el item vuelva a su posición normal inmediatamente
+                    false
                 }
                 else -> false
             }
@@ -636,11 +608,6 @@ fun SwipeToDeleteGroupCard(
         enableDismissFromStartToEnd = false,
         enableDismissFromEndToStart = isAdmin,
         backgroundContent = {
-            val backgroundColor = when (dismissState.dismissDirection) {
-                SwipeToDismissBoxValue.EndToStart -> MaterialTheme.colorScheme.errorContainer
-                else -> Color.Transparent
-            }
-
             Box(
                 modifier = Modifier
                     .fillMaxSize()

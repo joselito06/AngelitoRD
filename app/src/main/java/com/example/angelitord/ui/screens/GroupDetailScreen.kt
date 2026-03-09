@@ -1,13 +1,12 @@
 package com.example.angelitord.ui.screens
 
-import android.content.ClipData
+import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Message
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
@@ -18,16 +17,22 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
 import com.example.angelitord.models.AngelitoGroup
 import com.example.angelitord.models.EventLocation
 import com.example.angelitord.models.GroupStatus
 import com.example.angelitord.models.User
 import com.example.angelitord.ui.components.AppTopBar
 import com.example.angelitord.ui.components.OSMEventLocationCard
+import com.example.angelitord.utils.AdManager
 import com.example.angelitord.utils.ShareHelper
 import com.example.angelitord.viewmodel.GroupUiState
 import com.example.angelitord.viewmodel.GroupViewModel
+import com.google.android.gms.ads.AdRequest
+import com.google.android.gms.ads.AdSize
+import com.google.android.gms.ads.AdView
 import com.google.firebase.auth.FirebaseAuth
+import com.example.angelitord.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -39,6 +44,7 @@ fun GroupDetailScreen(
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
+    val activity = context as? Activity
     val currentUserId = FirebaseAuth.getInstance().currentUser?.uid
 
     val group by viewModel.currentGroup.collectAsState()
@@ -55,8 +61,10 @@ fun GroupDetailScreen(
     var showMenu by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
 
+    // Cargar detalles del grupo y precargar anuncio
     LaunchedEffect(groupId) {
         viewModel.loadGroupDetails(groupId)
+        AdManager.loadInterstitial(context)
     }
 
     // Observar el estado
@@ -70,7 +78,6 @@ fun GroupDetailScreen(
             is GroupUiState.MemberRemoved -> {
                 snackbarHostState.showSnackbar("Miembro removido exitosamente")
                 viewModel.resetState()
-                // Si el usuario se salió, regresar
                 if (showLeaveDialog) {
                     onNavigateBack()
                 }
@@ -110,7 +117,6 @@ fun GroupDetailScreen(
         }
     }
 
-    // Obtener el grupo actual para usar en el menú
     val currentGroup = group
 
     Scaffold(
@@ -119,7 +125,6 @@ fun GroupDetailScreen(
                 title = currentGroup?.groupName ?: "Cargando...",
                 onNavigationClick = onNavigateBack,
                 actions = {
-                    // Menú
                     IconButton(onClick = { showMenu = true }) {
                         Icon(Icons.Default.MoreVert, contentDescription = "Menú")
                     }
@@ -128,13 +133,11 @@ fun GroupDetailScreen(
                         expanded = showMenu,
                         onDismissRequest = { showMenu = false }
                     ) {
-                        // Opciones del admin
                         if (currentGroup?.adminId == currentUserId) {
-                            // Editar Grupo
                             DropdownMenuItem(
                                 text = { Text("Editar Grupo") },
                                 onClick = {
-                                    onNavigateToEdit()  // Nueva función
+                                    onNavigateToEdit()
                                     showMenu = false
                                 },
                                 leadingIcon = {
@@ -144,7 +147,6 @@ fun GroupDetailScreen(
 
                             HorizontalDivider()
 
-                            // Disolver Sorteo (solo si ya se hizo)
                             if (currentGroup?.status == GroupStatus.ASSIGNED ||
                                 currentGroup?.status == GroupStatus.REVEALED) {
                                 DropdownMenuItem(
@@ -162,7 +164,6 @@ fun GroupDetailScreen(
                                     }
                                 )
                             }
-                            // Bloquear/Desbloquear
                             DropdownMenuItem(
                                 text = {
                                     Text(if (currentGroup?.isLocked == true) "Desbloquear Grupo" else "Bloquear Grupo")
@@ -178,7 +179,6 @@ fun GroupDetailScreen(
                                     )
                                 }
                             )
-                            // Eliminar Grupo
                             DropdownMenuItem(
                                 text = { Text("Eliminar Grupo") },
                                 onClick = {
@@ -197,7 +197,6 @@ fun GroupDetailScreen(
                                 )
                             )
                         } else {
-                            // Opción para salir (no admin)
                             DropdownMenuItem(
                                 text = { Text("Salir del Grupo") },
                                 onClick = {
@@ -218,14 +217,22 @@ fun GroupDetailScreen(
                         }
                     }
                 }
-
             )
-
         },
         floatingActionButton = {
             if (currentGroup?.adminId == currentUserId && currentGroup?.status == GroupStatus.READY) {
                 FloatingActionButton(
-                    onClick = { viewModel.performDraw(groupId) }
+                    onClick = {
+                        // Implementación Opción 2: Mostrar Intersticial antes del sorteo
+                        if (activity != null) {
+                            AdManager.showInterstitial(activity) {
+                                // Esta lógica corre cuando se cierra el anuncio
+                                viewModel.performDraw(groupId)
+                            }
+                        } else {
+                            viewModel.performDraw(groupId)
+                        }
+                    }
                 ) {
                     Icon(Icons.Default.Shuffle, contentDescription = "Realizar Sorteo")
                 }
@@ -234,137 +241,138 @@ fun GroupDetailScreen(
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { padding ->
 
-        currentGroup?.let { groupData  ->
-            LazyColumn(
-                modifier = modifier
-                    .fillMaxSize()
-                    .padding(padding)
-                    .padding(16.dp)
-            ) {
-                // Información del grupo
-                item {
-                    GroupInfoCard(groupData)
-                    Spacer(modifier = Modifier.height(16.dp))
-                }
-
-                if (groupData.locationName.isNotBlank()) {
-                    item {
-                        LocationCard(
-                            locationName = groupData.locationName,
-                            latitude = groupData.locationLatitude,
-                            longitude = groupData.locationLongitude,
-                            onOpenMap = {
-                                // Abrir Google Maps
-                                val uri = "geo:${groupData.locationLatitude},${groupData.locationLongitude}?q=${groupData.locationName}"
-                                val intent = Intent(Intent.ACTION_VIEW, Uri.parse(uri))
-                                context.startActivity(intent)
-                            }
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                    }
-                }
-
-                // Estado del grupo con indicador de bloqueo
-                item {
-                    GroupStatusCard(groupData, members.size)
-                    Spacer(modifier = Modifier.height(16.dp))
-                }
-
-                // Botones de acción para el admin
-                if (currentGroup.adminId == currentUserId) {
-                    item {
-                        AdminActionsCard(
-                            onInviteClick = { showShareDialog = true },
-                            canDraw = groupData.status == GroupStatus.READY,
-                            isLocked = groupData.isLocked
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                    }
-                }
-
-                // Mi asignación (si ya se hizo el sorteo)
-                if (groupData.status == GroupStatus.ASSIGNED && currentUserId != null) {
-                    item {
-                        MyAssignmentCard(
-                            onClick = { viewModel.getMyAssignment(groupId, currentUserId) }
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                    }
-                }
-
-                // ✅ MOSTRAR MAPA OSM SI HAY UBICACIÓN
-                if (groupData.locationLatitude != null && groupData.locationLongitude != null) {
-                    val location = EventLocation(
-                        latitude = groupData.locationLatitude,
-                        longitude = groupData.locationLongitude,
-                        address = groupData.locationAddress,
-                        placeName = groupData.locationPlaceName
-                    )
-                    item{
-                        OSMEventLocationCard(location = location)
-                    }
-
-                }
-
-                // Lista de miembros
-                item {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically
+        Column(
+            modifier = modifier
+                .fillMaxSize()
+                .padding(padding)
+        ) {
+            Box(modifier = Modifier.weight(1f)) {
+                currentGroup?.let { groupData  ->
+                    LazyColumn(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(16.dp)
                     ) {
-                        Text(
-                            text = "Miembros (${members.size})",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold
-                        )
-                        if (groupData.isLocked) {
-                            Surface(
-                                color = MaterialTheme.colorScheme.errorContainer,
-                                shape = MaterialTheme.shapes.small
-                            ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    Icon(
-                                        Icons.Default.Lock,
-                                        contentDescription = null,
-                                        modifier = Modifier.size(16.dp),
-                                        tint = MaterialTheme.colorScheme.onErrorContainer
-                                    )
-                                    Spacer(modifier = Modifier.width(4.dp))
-                                    Text(
-                                        text = "Bloqueado",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onErrorContainer
-                                    )
-                                }
+                        item {
+                            GroupInfoCard(groupData)
+                            Spacer(modifier = Modifier.height(16.dp))
+                        }
+
+                        if (groupData.locationName.isNotBlank()) {
+                            item {
+                                LocationCard(
+                                    locationName = groupData.locationName,
+                                    latitude = groupData.locationLatitude,
+                                    longitude = groupData.locationLongitude,
+                                    onOpenMap = {
+                                        val uri = "geo:${groupData.locationLatitude},${groupData.locationLongitude}?q=${groupData.locationName}"
+                                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(uri))
+                                        context.startActivity(intent)
+                                    }
+                                )
+                                Spacer(modifier = Modifier.height(16.dp))
                             }
                         }
-                    }
-                    Spacer(modifier = Modifier.height(8.dp))
-                }
 
-                items(members) { member ->
-                    MemberCard(
-                        member = member,
-                        isAdmin = member.userId == groupData.adminId,
-                        currentUserIsAdmin = groupData.adminId == currentUserId,
-                        canRemove = groupData.status == GroupStatus.PENDING || groupData.status == GroupStatus.READY,
-                        onRemove = { showRemoveMemberDialog = member.userId }
-                    )
+                        item {
+                            GroupStatusCard(groupData, members.size)
+                            Spacer(modifier = Modifier.height(16.dp))
+                        }
+
+                        if (currentGroup.adminId == currentUserId) {
+                            item {
+                                AdminActionsCard(
+                                    onInviteClick = { showShareDialog = true },
+                                    canDraw = groupData.status == GroupStatus.READY,
+                                    isLocked = groupData.isLocked
+                                )
+                                Spacer(modifier = Modifier.height(16.dp))
+                            }
+                        }
+
+                        if (groupData.status == GroupStatus.ASSIGNED && currentUserId != null) {
+                            item {
+                                MyAssignmentCard(
+                                    onClick = { viewModel.getMyAssignment(groupId, currentUserId) }
+                                )
+                                Spacer(modifier = Modifier.height(16.dp))
+                            }
+                        }
+
+                        if (groupData.locationLatitude != null && groupData.locationLongitude != null) {
+                            val location = EventLocation(
+                                latitude = groupData.locationLatitude,
+                                longitude = groupData.locationLongitude,
+                                address = groupData.locationAddress,
+                                placeName = groupData.locationPlaceName
+                            )
+                            item{
+                                OSMEventLocationCard(location = location)
+                                Spacer(modifier = Modifier.height(16.dp))
+                            }
+                        }
+
+                        item {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Miembros (${members.size})",
+                                    style = MaterialTheme.typography.titleLarge,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                if (groupData.isLocked) {
+                                    Surface(
+                                        color = MaterialTheme.colorScheme.errorContainer,
+                                        shape = MaterialTheme.shapes.small
+                                    ) {
+                                        Row(
+                                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Icon(
+                                                Icons.Default.Lock,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(16.dp),
+                                                tint = MaterialTheme.colorScheme.onErrorContainer
+                                            )
+                                            Spacer(modifier = Modifier.width(4.dp))
+                                            Text(
+                                                text = "Bloqueado",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onErrorContainer
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                            Spacer(modifier = Modifier.height(8.dp))
+                        }
+
+                        items(members) { member ->
+                            MemberCard(
+                                member = member,
+                                isAdmin = member.userId == groupData.adminId,
+                                currentUserIsAdmin = groupData.adminId == currentUserId,
+                                canRemove = groupData.status == GroupStatus.PENDING || groupData.status == GroupStatus.READY,
+                                onRemove = { showRemoveMemberDialog = member.userId }
+                            )
+                        }
+                    }
+                } ?: Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator()
                 }
             }
-        } ?: Box(
-            modifier = Modifier.fillMaxSize(),
-            contentAlignment = Alignment.Center
-        ) {
-            CircularProgressIndicator()
+
+            AdBannerDetail(modifier = Modifier.padding(vertical = 1.dp))
         }
     }
 
-    // Diálogo para compartir invitación
     if (showShareDialog && currentGroup != null) {
         ShareInvitationDialog(
             group = currentGroup,
@@ -394,7 +402,6 @@ fun GroupDetailScreen(
         )
     }
 
-    // Diálogo de confirmación para eliminar
     if (showDeleteDialog) {
         DeleteGroupDialog(
             onDismiss = { showDeleteDialog = false },
@@ -407,7 +414,6 @@ fun GroupDetailScreen(
         )
     }
 
-    // Diálogo para salir del grupo
     if (showLeaveDialog && currentUserId != null) {
         LeaveGroupDialog(
             onDismiss = { showLeaveDialog = false },
@@ -418,7 +424,6 @@ fun GroupDetailScreen(
         )
     }
 
-    // Diálogo para remover miembro
     showRemoveMemberDialog?.let { memberId ->
         val member = members.find { it.userId == memberId }
         if (member != null && currentUserId != null) {
@@ -433,7 +438,6 @@ fun GroupDetailScreen(
         }
     }
 
-    // Diálogo para mostrar el angelito asignado
     if (showAssignmentDialog && assignedUser != null) {
         AssignmentDialog(
             assignedUser = assignedUser!!,
@@ -444,7 +448,6 @@ fun GroupDetailScreen(
         )
     }
 
-    // Diálogo para disolver sorteo
     if (showDissolveDrawDialog && currentUserId != null) {
         DissolveDrawDialog(
             onDismiss = { showDissolveDrawDialog = false },
@@ -455,6 +458,20 @@ fun GroupDetailScreen(
         )
     }
 
+}
+
+@Composable
+fun AdBannerDetail(modifier: Modifier = Modifier) {
+    AndroidView(
+        modifier = modifier.fillMaxWidth(),
+        factory = { context ->
+            AdView(context).apply {
+                setAdSize(AdSize.BANNER)
+                adUnitId = context.getString(R.string.ad_banner_id)
+                loadAd(AdRequest.Builder().build())
+            }
+        }
+    )
 }
 
 @Composable
@@ -685,7 +702,6 @@ fun MemberCard(
                     )
                 }
             }
-            // Botón para remover (solo admin puede ver y solo si no es el admin mismo)
             if (currentUserIsAdmin && !isAdmin && canRemove) {
                 IconButton(onClick = onRemove) {
                     Icon(
@@ -986,7 +1002,6 @@ fun AssignmentDialog(
     )
 }
 
-// Diálogo para disolver sorteo
 @Composable
 fun DissolveDrawDialog(
     onDismiss: () -> Unit,
@@ -1058,7 +1073,6 @@ fun DissolveDrawDialog(
     )
 }
 
-// Componente para mostrar ubicación
 @Composable
 fun LocationCard(
     locationName: String,
@@ -1117,4 +1131,3 @@ fun LocationCard(
         }
     }
 }
-
