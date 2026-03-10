@@ -80,11 +80,11 @@ fun HelpAndSupportScreen(
             ContactMethodCard(
                 icon = Icons.Default.Email,
                 title = "Email",
-                subtitle = "soporte@angelitord.com",
+                subtitle = "soporte.angelitord@gmail.com",
                 description = "Respuesta en 24-48 horas",
                 onClick = {
                     val intent = Intent(Intent.ACTION_SENDTO).apply {
-                        data = Uri.parse("mailto:soporte@angelitord.com")
+                        data = Uri.parse("mailto:soporte.angelitord@gmail.com")
                         putExtra(Intent.EXTRA_SUBJECT, "Soporte Angelito RD")
                     }
                     context.startActivity(intent)
@@ -94,26 +94,28 @@ fun HelpAndSupportScreen(
             ContactMethodCard(
                 icon = Icons.WhatsApp,
                 title = "WhatsApp",
-                subtitle = "+1 (809) 555-0123",
+                //subtitle = "+1 (809) 555-0123",
+                subtitle = "Sin contacto",
                 description = "Lun-Vie: 9AM - 6PM",
                 onClick = {
-                    val intent = Intent(Intent.ACTION_VIEW).apply {
+                    /*val intent = Intent(Intent.ACTION_VIEW).apply {
                         data = Uri.parse("https://wa.me/18095550123")
                     }
-                    context.startActivity(intent)
+                    context.startActivity(intent)*/
                 }
             )
 
             ContactMethodCard(
                 icon = Icons.Default.Phone,
                 title = "Teléfono",
-                subtitle = "+1 (809) 555-0123",
+                //subtitle = "+1 (809) 555-0123",
+                subtitle = "Sin contacto",
                 description = "Lun-Vie: 9AM - 6PM",
                 onClick = {
-                    val intent = Intent(Intent.ACTION_DIAL).apply {
+                    /*val intent = Intent(Intent.ACTION_DIAL).apply {
                         data = Uri.parse("tel:+18095550123")
                     }
-                    context.startActivity(intent)
+                    context.startActivity(intent)*/
                 }
             )
 
@@ -224,7 +226,7 @@ fun HelpAndSupportScreen(
                     Button(
                         onClick = {
                             val intent = Intent(Intent.ACTION_VIEW).apply {
-                                data = Uri.parse("https://www.youtube.com/@angelitord")
+                                data = Uri.parse("https://www.youtube.com/@angelitord-w5y")
                             }
                             context.startActivity(intent)
                         },

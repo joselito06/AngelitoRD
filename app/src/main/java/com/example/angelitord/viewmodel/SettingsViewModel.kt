@@ -9,8 +9,11 @@ import com.example.angelitord.repository.AngelitoRepository
 import com.example.angelitord.repository.UnitOfWork
 import com.example.angelitord.utils.NotificationManagerHelper
 import com.example.angelitord.utils.PreferencesManager
+import com.example.angelitord.utils.VersionUtils
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.remoteconfig.BuildConfig
+import com.google.firebase.remoteconfig.FirebaseRemoteConfig
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -29,6 +32,9 @@ class SettingsViewModel @Inject constructor(
     private val notificationManager: NotificationManagerHelper,
 ) : ViewModel() {
 
+    private val _showForceUpdate = MutableStateFlow(false)
+    val showForceUpdate: StateFlow<Boolean> = _showForceUpdate
+
     private val _uiState = MutableStateFlow<SettingsUiState>(SettingsUiState.Initial)
     val uiState: StateFlow<SettingsUiState> = _uiState.asStateFlow()
 
@@ -37,6 +43,21 @@ class SettingsViewModel @Inject constructor(
 
     init {
         loadSettings()
+        //checkVersion()
+    }
+
+    fun checkVersion(currentVersion: String) {
+        val remoteConfig = FirebaseRemoteConfig.getInstance()
+
+        // Obtenemos los valores (fetchAndActivate ya se hizo en JetPackApp)
+        val minRequiredVersion = remoteConfig.getString("min_version_required")
+        //val currentVersion = BuildConfig.VERSION_NAME
+
+
+        // Usamos la utilidad que creamos antes
+        if (VersionUtils.isUpdateRequired(currentVersion, minRequiredVersion)) {
+            _showForceUpdate.value = true
+        }
     }
 
     /**

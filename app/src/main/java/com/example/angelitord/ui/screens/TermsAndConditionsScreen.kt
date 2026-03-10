@@ -158,7 +158,7 @@ fun TermsAndConditionsScreen(
                 content = """
                     Si tiene preguntas sobre estos Términos y Condiciones, puede contactarnos a través de:
                     
-                    Email: soporte@angelitord.com
+                    Email: soporte.angelito@gmail.com
                     
                     Dentro de la aplicación: Configuración > Ayuda y Soporte
                 """.trimIndent()

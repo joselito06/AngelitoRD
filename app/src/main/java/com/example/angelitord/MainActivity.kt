@@ -1,5 +1,8 @@
 package com.example.angelitord
 
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -15,9 +18,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
@@ -40,6 +46,7 @@ import com.example.angelitord.ui.screens.SettingsScreen
 import com.example.angelitord.ui.screens.SignUpScreen
 import com.example.angelitord.ui.screens.TermsAndConditionsScreen
 import com.example.angelitord.ui.theme.AngelitoRDTheme
+import com.example.angelitord.utils.VersionUtils
 import com.example.angelitord.viewmodel.AuthViewModel
 import com.example.angelitord.viewmodel.GroupViewModel
 import com.example.angelitord.viewmodel.ProfileViewModel
@@ -49,8 +56,11 @@ import com.google.android.gms.ads.AdSize
 import com.google.android.gms.ads.AdView
 import com.google.android.gms.ads.MobileAds
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.remoteconfig.BuildConfig
+import com.google.firebase.remoteconfig.FirebaseRemoteConfig
 import dagger.hilt.android.AndroidEntryPoint
 import org.osmdroid.config.Configuration
+import kotlin.getValue
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -70,18 +80,30 @@ class MainActivity : ComponentActivity() {
         }
 
         setContent {
+            val context = LocalContext.current
+            val showUpdate by settingsViewModel.showForceUpdate.collectAsState()
+
             val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
 
-            AngelitoRDTheme(
-                darkTheme = settings.darkThemeEnabled
-            ) {
-                Surface(
-                    modifier = Modifier.fillMaxSize(),
-                    color = MaterialTheme.colorScheme.background
+            if (showUpdate) {
+                // Bloqueamos la app mostrando SOLO el diálogo
+                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                    ForceUpdateDialog(context)
+                }
+            } else {
+                // Si la versión es correcta, cargamos la navegación normal de la App
+                AngelitoRDTheme(
+                    darkTheme = settings.darkThemeEnabled
                 ) {
-                    AngelitoApp()
+                    Surface(
+                        modifier = Modifier.fillMaxSize(),
+                        color = MaterialTheme.colorScheme.background
+                    ) {
+                        AngelitoApp()
+                    }
                 }
             }
+
         }
     }
 }
@@ -91,12 +113,19 @@ class MainActivity : ComponentActivity() {
 fun AngelitoApp(
     authViewModel: AuthViewModel = hiltViewModel(),
     groupViewModel: GroupViewModel = hiltViewModel(),
-    profileViewModel: ProfileViewModel = hiltViewModel()
+    profileViewModel: ProfileViewModel = hiltViewModel(),
+    settingsViewModel: SettingsViewModel = hiltViewModel()
 ) {
     val navController = rememberNavController()
     val currentUser by authViewModel.currentUser.collectAsState()
 
+    val versionApp = stringResource(id = R.string.app_version_name)
+
     val startDestination = if (currentUser != null) "home" else "login"
+
+    LaunchedEffect(Unit){
+        settingsViewModel.checkVersion(versionApp)
+    }
 
     LaunchedEffect(currentUser) {
         if (currentUser == null) {
@@ -717,4 +746,30 @@ fun GroupCard(
             }
         }
     }
+}
+
+@Composable
+fun ForceUpdateDialog(context: Context) {
+    AlertDialog(
+        onDismissRequest = { /* No permitir cerrar */ },
+        title = { Text("Actualización Obligatoria", fontWeight = FontWeight.Bold) },
+        text = { Text("Para seguir usando AngelitoRD, debes instalar la versión más reciente. Esta versión ya no es compatible.") },
+        confirmButton = {
+            Button(
+                onClick = {
+                    val intent = Intent(Intent.ACTION_VIEW).apply {
+                        data = Uri.parse("market://details?id=${context.packageName}")
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                    }
+                    context.startActivity(intent)
+                }
+            ) {
+                Text("Actualizar ahora")
+            }
+        },
+        properties = DialogProperties(
+            dismissOnBackPress = false,
+            dismissOnClickOutside = false
+        )
+    )
 }

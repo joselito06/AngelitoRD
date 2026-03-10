@@ -115,18 +115,6 @@ fun SettingsScreen(
                 onCheckedChange = { viewModel.updateSoundSetting(it) },
                 enabled = settings.notificationsEnabled
             )
-            if(settings.notificationsEnabled){
-                SettingsClickableItem(
-                    icon = Icons.Default.Send,
-                    title = "Probar Notificación",
-                    subtitle = "Enviar una notificación de prueba",
-                    onClick = {
-                        //viewModel.testNotification()
-                              },
-                    //enabled = settings.notificationsEnabled
-                )
-            }
-
 
             Spacer(modifier = Modifier.height(24.dp))
 
@@ -315,8 +303,15 @@ fun SettingsScreen(
         DeleteAccountDialog(
             onDismiss = { showDeleteAccountDialog = false },
             onConfirm = {
-                viewModel.deleteAccount()
+                //viewModel.deleteAccount()
                 showDeleteAccountDialog = false
+
+                // Mostramos el mensaje de error/contacto
+                android.widget.Toast.makeText(
+                    context,
+                    "No se pudo proceder con la eliminación automática. Por favor, contacte a soporte para procesar su solicitud.",
+                    android.widget.Toast.LENGTH_LONG
+                ).show()
             }
         )
     }

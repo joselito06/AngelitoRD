@@ -246,8 +246,8 @@ fun PrivacyPolicyScreen(
                 content = """
                     Para preguntas sobre privacidad:
                     
-                    Email: privacidad@angelitord.com
-                    Soporte: soporte@angelitord.com
+                    Email: privacidad.angelitord@gmail.com
+                    Soporte: soporte.angelitord@gmail.com
                     
                     En la app: Configuración > Ayuda y Soporte
                     

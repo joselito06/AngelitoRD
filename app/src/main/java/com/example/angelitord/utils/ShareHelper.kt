@@ -209,7 +209,7 @@ object ShareHelper {
      */
     fun openSupportEmail(context: Context) {
         val intent = Intent(Intent.ACTION_SENDTO).apply {
-            data = Uri.parse("mailto:soporte@angelitord.com")
+            data = Uri.parse("mailto:soporte.angelitord@gmail.com")
             putExtra(Intent.EXTRA_SUBJECT, "Consulta sobre Angelito RD")
         }
 

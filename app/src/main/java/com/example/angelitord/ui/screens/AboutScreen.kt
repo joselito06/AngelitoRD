@@ -12,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -68,7 +69,7 @@ fun AboutScreen(
 
             // Versión
             Text(
-                text = "Versión ${BuildConfig.VERSION_NAME} ()",
+                text = "Versión ${stringResource(R.string.app_version_name)}",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -198,7 +199,7 @@ fun AboutScreen(
                 SocialButton(
                     icon = Icons.Default.Web,
                     label = "Web",
-                    onClick = { ShareHelper.openWebsite(context) }
+                    onClick = { /*ShareHelper.openWebsite(context)*/ }
                 )
 
                 SocialButton(
