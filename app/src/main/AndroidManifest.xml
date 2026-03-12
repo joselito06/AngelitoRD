@@ -32,7 +32,7 @@
         <!-- ID de aplicación de AdMob (Prueba) -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-3940256099942544~3347511713"/>
+            android:value="ca-app-pub-7091067576578095~1811116596"/>
 
         <activity
             android:name=".MainActivity"

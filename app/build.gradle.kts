@@ -36,13 +36,13 @@ android {
             resValue("string", "interstitial_ad_id", "ca-app-pub-7091067576578095/6368388484")
         }
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
             )
-            resValue("string", "ad_banner_id", "ca-app-pub-7091067576578095~1811116596")
-            resValue("string", "INTERSTITIAL_AD_ID", "ca-app-pub-7091067576578095~1811116596")
+            resValue("string", "ad_banner_id", "ca-app-pub-7091067576578095/7680781798")
+            resValue("string", "interstitial_ad_id", "ca-app-pub-7091067576578095/6368388484")
         }
     }
     compileOptions {
