@@ -54,6 +54,7 @@ import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.AdSize
 import com.google.android.gms.ads.AdView
 import com.google.android.gms.ads.MobileAds
+import com.google.firebase.BuildConfig
 import com.google.firebase.auth.FirebaseAuth
 import dagger.hilt.android.AndroidEntryPoint
 import org.osmdroid.config.Configuration
@@ -747,26 +748,118 @@ fun GroupCard(
 
 @Composable
 fun ForceUpdateDialog(context: Context) {
+    val remoteConfig = com.google.firebase.remoteconfig.FirebaseRemoteConfig.getInstance()
+    // Obtenemos la versión requerida desde Firebase Remote Config
+    val minVersion = remoteConfig.getString("min_version_required")
+    val versionIns = stringResource(id = R.string.app_version_name)
+    val packageName = context.packageName
+
     AlertDialog(
         onDismissRequest = { /* No permitir cerrar */ },
-        title = { Text("Actualización Obligatoria", fontWeight = FontWeight.Bold) },
-        text = { Text("Para seguir usando AngelitoRD, debes instalar la versión más reciente. Esta versión ya no es compatible.") },
-        confirmButton = {
-            Button(
-                onClick = {
-                    val intent = Intent(Intent.ACTION_VIEW).apply {
-                        data = Uri.parse("market://details?id=${context.packageName}")
-                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    }
-                    context.startActivity(intent)
-                }
-            ) {
-                Text("Actualizar ahora")
-            }
-        },
+        containerColor = MaterialTheme.colorScheme.surface,
+        titleContentColor = MaterialTheme.colorScheme.onSurface,
         properties = DialogProperties(
             dismissOnBackPress = false,
             dismissOnClickOutside = false
-        )
+        ),
+        icon = {
+            Icon(
+                Icons.Default.Group,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(40.dp)
+            )
+        },
+        title = {
+            Text(
+                text = "Actualización Necesaria",
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold
+            )
+        },
+        text = {
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Text(
+                    text = "Para seguir disfrutando de Angelito RD, debes instalar la versión más reciente.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // Badge de versión requerida
+                Surface(
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    shape = MaterialTheme.shapes.medium
+                ) {
+                    Text(
+                        text = "Versión requerida: $minVersion",
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(16.dp))
+                Text(
+                    text = "Si tienes problemas, prueba desinstalar la versión actual e instalar la nueva, o contacta a soporte.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.outline
+                )
+            }
+        },
+        confirmButton = {
+            Button(
+                modifier = Modifier.fillMaxWidth(),
+                onClick = {
+                    val playStoreUri = Uri.parse("market://details?id=$packageName")
+                    val browserUri = Uri.parse("https://play.google.com/store/apps/details?id=$packageName")
+
+                    val intent = Intent(Intent.ACTION_VIEW, playStoreUri)
+                    try {
+                        // Intenta abrir la App de Play Store
+                        context.startActivity(intent)
+                    } catch (e: Exception) {
+                        // Si no tiene Play Store instalado, abre el navegador
+                        context.startActivity(Intent(Intent.ACTION_VIEW, browserUri))
+                    }
+                }
+            ) {
+                Text("Actualizar en Google Play")
+            }
+        },
+        dismissButton = {
+            TextButton(
+                modifier = Modifier.fillMaxWidth(),
+                onClick = {
+                    /*val emailIntent = Intent(Intent.ACTION_SENDTO).apply {
+                        data = Uri.parse("mailto:soporte.angelito@gmail.com")
+                        putExtra(Intent.EXTRA_SUBJECT, "Problema con actualización - Angelito RD")
+                        putExtra(Intent.EXTRA_TEXT, "Hola, tengo problemas para actualizar a la versión $minVersion. Mi versión actual es ${R.string.app_version_name}.")
+                    }*/
+                    // Codificamos el texto para que Gmail lo reconozca correctamente
+                    val subject = Uri.encode("Problema con actualización - Angelito RD")
+                    val body = Uri.encode("Hola, tengo problemas para actualizar a la versión $minVersion.\nMi versión actual es: ${versionIns}")
+
+                    // Construimos la URI completa con el esquema mailto
+                    val uriString = "mailto:soporte.angelito@gmail.com?subject=$subject&body=$body"
+
+                    val emailIntent = Intent(Intent.ACTION_SENDTO).apply {
+                        data = Uri.parse(uriString)
+                    }
+                    try {
+                        context.startActivity(emailIntent)
+                    } catch (e: Exception) {
+                        // En caso de que no haya ninguna app de correo instalada
+                        android.widget.Toast.makeText(
+                            context,
+                            "No se encontró una aplicación de correo",
+                            android.widget.Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+            ) {
+                Text("Contactar Soporte")
+            }
+        }
     )
 }
