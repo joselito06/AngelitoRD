@@ -1,10 +1,12 @@
 package com.jbncode.angelitord.models
 
+import androidx.annotation.Keep
 import com.google.firebase.firestore.GeoPoint
 
 /**
  * Modelo de ubicación del evento
  */
+@Keep
 data class EventLocation(
     val address: String = "",              // Dirección legible
     val latitude: Double = 0.0,            // Latitud

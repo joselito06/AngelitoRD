@@ -1,8 +1,9 @@
 package com.jbncode.angelitord.models
 
+import androidx.annotation.Keep
 import com.google.firebase.firestore.DocumentId
 
-
+@Keep
 data class AngelitoGroup(
     @DocumentId
     val groupId: String = "",
