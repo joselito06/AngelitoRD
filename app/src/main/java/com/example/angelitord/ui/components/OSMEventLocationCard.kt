@@ -1,4 +1,4 @@
-package com.example.angelitord.ui.components
+package com.jbncode.angelitord.ui.components
 
 import android.content.Context
 import android.content.Intent
@@ -15,8 +15,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.res.ResourcesCompat
-import com.example.angelitord.R
-import com.example.angelitord.models.EventLocation
+import com.jbncode.angelitord.R
+import com.jbncode.angelitord.models.EventLocation
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView

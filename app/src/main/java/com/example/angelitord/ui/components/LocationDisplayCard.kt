@@ -1,4 +1,4 @@
-package com.example.angelitord.ui.components
+package com.jbncode.angelitord.ui.components
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
@@ -9,7 +9,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.example.angelitord.models.EventLocation
+import com.jbncode.angelitord.models.EventLocation
 
 /**
  * Card para mostrar la ubicación del evento seleccionada

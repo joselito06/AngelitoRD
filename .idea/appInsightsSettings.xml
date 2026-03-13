@@ -8,8 +8,8 @@
             <InsightsFilterSettings>
               <option name="connection">
                 <ConnectionSetting>
-                  <option name="appId" value="com.example.angelitord" />
-                  <option name="mobileSdkAppId" value="1:988381345847:android:53582063254335fe09e7b2" />
+                  <option name="appId" value="com.jbncode.angelitord" />
+                  <option name="mobileSdkAppId" value="1:988381345847:android:1afd6583d0d151df09e7b2" />
                   <option name="projectId" value="angelitord-120de" />
                   <option name="projectNumber" value="988381345847" />
                 </ConnectionSetting>

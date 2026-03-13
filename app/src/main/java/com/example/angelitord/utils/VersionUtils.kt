@@ -1,4 +1,4 @@
-package com.example.angelitord.utils
+package com.jbncode.angelitord.utils
 
 object VersionUtils {
     /**

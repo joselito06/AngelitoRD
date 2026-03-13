@@ -1,15 +1,15 @@
-package com.example.angelitord.viewmodel
+package com.jbncode.angelitord.viewmodel
 
 import android.content.Context
 import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.angelitord.models.AppSettings
-import com.example.angelitord.repository.AngelitoRepository
-import com.example.angelitord.repository.UnitOfWork
-import com.example.angelitord.utils.NotificationManagerHelper
-import com.example.angelitord.utils.PreferencesManager
-import com.example.angelitord.utils.VersionUtils
+import com.jbncode.angelitord.models.AppSettings
+import com.jbncode.angelitord.repository.AngelitoRepository
+import com.jbncode.angelitord.repository.UnitOfWork
+import com.jbncode.angelitord.utils.NotificationManagerHelper
+import com.jbncode.angelitord.utils.PreferencesManager
+import com.jbncode.angelitord.utils.VersionUtils
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.remoteconfig.BuildConfig

@@ -1,4 +1,4 @@
-package com.example.angelitord.ui.screens
+package com.jbncode.angelitord.ui.screens
 
 
 import androidx.compose.foundation.clickable
@@ -27,9 +27,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.angelitord.R
-import com.example.angelitord.viewmodel.AuthState
-import com.example.angelitord.viewmodel.AuthViewModel
+import com.jbncode.angelitord.R
+import com.jbncode.angelitord.viewmodel.AuthState
+import com.jbncode.angelitord.viewmodel.AuthViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

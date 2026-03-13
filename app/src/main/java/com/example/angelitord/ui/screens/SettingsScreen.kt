@@ -1,11 +1,10 @@
-package com.example.angelitord.ui.screens
+package com.jbncode.angelitord.ui.screens
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.Help
 import androidx.compose.material.icons.automirrored.filled.VolumeUp
 import androidx.compose.material.icons.filled.*
@@ -16,9 +15,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.example.angelitord.ui.components.AppTopBar
-import com.example.angelitord.viewmodel.SettingsUiState
-import com.example.angelitord.viewmodel.SettingsViewModel
+import com.jbncode.angelitord.ui.components.AppTopBar
+import com.jbncode.angelitord.viewmodel.SettingsUiState
+import com.jbncode.angelitord.viewmodel.SettingsViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

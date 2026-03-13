@@ -1,6 +1,6 @@
 // Crear este archivo: ui/components/CustomIcons.kt
 
-package com.example.angelitord.ui.components
+package com.jbncode.angelitord.ui.components
 
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.materialIcon

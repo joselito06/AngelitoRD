@@ -1,14 +1,9 @@
-package com.example.angelitord.notifications
+package com.jbncode.angelitord.notifications
 
 import android.app.NotificationChannel
 import android.app.NotificationManager
-import android.app.PendingIntent
-import android.content.Intent
-import androidx.core.app.NotificationCompat
-import com.example.angelitord.R
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
-import dagger.hilt.android.AndroidEntryPoint
 
 
 class AngelitoFirebaseMessagingService : FirebaseMessagingService() {

@@ -1,12 +1,12 @@
-package com.example.angelitord.viewmodel
+package com.jbncode.angelitord.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.angelitord.models.AngelitoGroup
-import com.example.angelitord.models.EventLocation
-import com.example.angelitord.models.User
-import com.example.angelitord.repository.UnitOfWork
-import com.example.angelitord.utils.NotificationManagerHelper
+import com.jbncode.angelitord.models.AngelitoGroup
+import com.jbncode.angelitord.models.EventLocation
+import com.jbncode.angelitord.models.User
+import com.jbncode.angelitord.repository.UnitOfWork
+import com.jbncode.angelitord.utils.NotificationManagerHelper
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

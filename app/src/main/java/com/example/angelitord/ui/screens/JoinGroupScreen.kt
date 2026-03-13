@@ -1,4 +1,4 @@
-package com.example.angelitord.ui.screens
+package com.jbncode.angelitord.ui.screens
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.text.KeyboardActions
@@ -17,8 +17,8 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.example.angelitord.viewmodel.GroupUiState
-import com.example.angelitord.viewmodel.GroupViewModel
+import com.jbncode.angelitord.viewmodel.GroupUiState
+import com.jbncode.angelitord.viewmodel.GroupViewModel
 import com.google.firebase.auth.FirebaseAuth
 
 @OptIn(ExperimentalMaterial3Api::class)

@@ -1,4 +1,4 @@
-package com.example.angelitord.ui.screens
+package com.jbncode.angelitord.ui.screens
 
 import android.content.Intent
 import android.net.Uri
@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -15,8 +14,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.example.angelitord.ui.components.AppTopBar
-import com.example.angelitord.ui.components.WhatsApp
+import com.jbncode.angelitord.ui.components.AppTopBar
+import com.jbncode.angelitord.ui.components.WhatsApp
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

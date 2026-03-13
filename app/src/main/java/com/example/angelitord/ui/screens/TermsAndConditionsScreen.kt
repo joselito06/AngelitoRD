@@ -1,4 +1,4 @@
-package com.example.angelitord.ui.screens
+package com.jbncode.angelitord.ui.screens
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -10,7 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.example.angelitord.ui.components.AppTopBar
+import com.jbncode.angelitord.ui.components.AppTopBar
 import java.text.SimpleDateFormat
 import java.util.*
 

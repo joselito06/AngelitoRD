@@ -1,4 +1,4 @@
-package com.example.angelitord
+package com.jbncode.angelitord
 
 import android.app.Application
 import com.google.firebase.FirebaseApp

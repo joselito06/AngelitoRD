@@ -1,4 +1,4 @@
-package com.example.angelitord.ui.components
+package com.jbncode.angelitord.ui.components
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons

@@ -1,4 +1,4 @@
-package com.example.angelitord.ui.components
+package com.jbncode.angelitord.ui.components
 
 import android.Manifest
 import android.content.pm.PackageManager
@@ -19,8 +19,8 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
 import androidx.core.content.res.ResourcesCompat
-import com.example.angelitord.R
-import com.example.angelitord.models.EventLocation
+import com.jbncode.angelitord.R
+import com.jbncode.angelitord.models.EventLocation
 import com.google.android.gms.location.LocationServices
 import org.osmdroid.events.MapEventsReceiver
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory

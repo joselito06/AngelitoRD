@@ -1,4 +1,4 @@
-package com.example.angelitord.utils
+package com.jbncode.angelitord.utils
 
 import android.app.Activity
 import android.content.Context
@@ -7,7 +7,7 @@ import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.LoadAdError
 import com.google.android.gms.ads.interstitial.InterstitialAd
 import com.google.android.gms.ads.interstitial.InterstitialAdLoadCallback
-import com.example.angelitord.R
+import com.jbncode.angelitord.R
 import com.google.android.gms.ads.AdError
 import com.google.android.gms.ads.FullScreenContentCallback
 

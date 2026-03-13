@@ -1,10 +1,9 @@
-package com.example.angelitord.ui.screens
+package com.jbncode.angelitord.ui.screens
 
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -13,13 +12,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.example.angelitord.models.AngelitoGroup
-import com.example.angelitord.models.EventLocation
-import com.example.angelitord.ui.components.AppTopBar
-import com.example.angelitord.ui.components.LocationDisplayCard
-import com.example.angelitord.ui.components.OSMLocationPickerDialog
-import com.example.angelitord.viewmodel.GroupUiState
-import com.example.angelitord.viewmodel.GroupViewModel
+import com.jbncode.angelitord.models.AngelitoGroup
+import com.jbncode.angelitord.models.EventLocation
+import com.jbncode.angelitord.ui.components.AppTopBar
+import com.jbncode.angelitord.ui.components.LocationDisplayCard
+import com.jbncode.angelitord.ui.components.OSMLocationPickerDialog
+import com.jbncode.angelitord.viewmodel.GroupUiState
+import com.jbncode.angelitord.viewmodel.GroupViewModel
 import java.text.SimpleDateFormat
 import java.util.*
 

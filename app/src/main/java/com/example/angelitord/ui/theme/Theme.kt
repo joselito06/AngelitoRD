@@ -1,4 +1,4 @@
-package com.example.angelitord.ui.theme
+package com.jbncode.angelitord.ui.theme
 
 import android.app.Activity
 import android.os.Build
@@ -18,7 +18,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import androidx.hilt.navigation.compose.hiltViewModel
-import com.example.angelitord.viewmodel.SettingsViewModel
+import com.jbncode.angelitord.viewmodel.SettingsViewModel
 
 /*private val DarkColorScheme = darkColorScheme(
     primary = Purple80,

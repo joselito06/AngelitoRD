@@ -1,4 +1,4 @@
-package com.example.angelitord.ui.screens
+package com.jbncode.angelitord.ui.screens
 
 import android.app.Activity
 import android.content.Intent
@@ -18,21 +18,21 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import com.example.angelitord.models.AngelitoGroup
-import com.example.angelitord.models.EventLocation
-import com.example.angelitord.models.GroupStatus
-import com.example.angelitord.models.User
-import com.example.angelitord.ui.components.AppTopBar
-import com.example.angelitord.ui.components.OSMEventLocationCard
-import com.example.angelitord.utils.AdManager
-import com.example.angelitord.utils.ShareHelper
-import com.example.angelitord.viewmodel.GroupUiState
-import com.example.angelitord.viewmodel.GroupViewModel
+import com.jbncode.angelitord.models.AngelitoGroup
+import com.jbncode.angelitord.models.EventLocation
+import com.jbncode.angelitord.models.GroupStatus
+import com.jbncode.angelitord.models.User
+import com.jbncode.angelitord.ui.components.AppTopBar
+import com.jbncode.angelitord.ui.components.OSMEventLocationCard
+import com.jbncode.angelitord.utils.AdManager
+import com.jbncode.angelitord.utils.ShareHelper
+import com.jbncode.angelitord.viewmodel.GroupUiState
+import com.jbncode.angelitord.viewmodel.GroupViewModel
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.AdSize
 import com.google.android.gms.ads.AdView
 import com.google.firebase.auth.FirebaseAuth
-import com.example.angelitord.R
+import com.jbncode.angelitord.R
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

@@ -1,4 +1,4 @@
-package com.example.angelitord.viewmodel
+package com.jbncode.angelitord.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope

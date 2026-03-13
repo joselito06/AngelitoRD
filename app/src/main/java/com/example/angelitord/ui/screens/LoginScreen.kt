@@ -1,4 +1,4 @@
-package com.example.angelitord.ui.screens
+package com.jbncode.angelitord.ui.screens
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -58,10 +58,10 @@ import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import com.example.angelitord.R
-import com.example.angelitord.ui.components.ForgotPasswordDialog
-import com.example.angelitord.viewmodel.AuthState
-import com.example.angelitord.viewmodel.AuthViewModel
+import com.jbncode.angelitord.R
+import com.jbncode.angelitord.ui.components.ForgotPasswordDialog
+import com.jbncode.angelitord.viewmodel.AuthState
+import com.jbncode.angelitord.viewmodel.AuthViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

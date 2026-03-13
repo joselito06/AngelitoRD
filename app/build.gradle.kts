@@ -11,11 +11,11 @@ plugins {
 }
 
 android {
-    namespace = "com.example.angelitord"
+    namespace = "com.jbncode.angelitord"
     compileSdk =36
 
     defaultConfig {
-        applicationId = "com.example.angelitord"
+        applicationId = "com.jbncode.angelitord"
         minSdk = 26
         targetSdk = 36
         versionCode = 1

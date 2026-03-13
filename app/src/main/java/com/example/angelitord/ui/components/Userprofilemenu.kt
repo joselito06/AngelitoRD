@@ -1,4 +1,4 @@
-package com.example.angelitord.ui.components
+package com.jbncode.angelitord.ui.components
 
 
 import androidx.compose.foundation.background
@@ -15,7 +15,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.angelitord.models.User
+import com.jbncode.angelitord.models.User
 
 /**
  * Componente de Avatar con iniciales del usuario

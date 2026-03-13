@@ -1,4 +1,4 @@
-package com.example.angelitord.models
+package com.jbncode.angelitord.models
 
 
 data class AppSettings(

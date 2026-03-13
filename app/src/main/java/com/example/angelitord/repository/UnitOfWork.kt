@@ -1,4 +1,4 @@
-package com.example.angelitord.repository
+package com.jbncode.angelitord.repository
 
 import javax.inject.Inject
 import javax.inject.Singleton

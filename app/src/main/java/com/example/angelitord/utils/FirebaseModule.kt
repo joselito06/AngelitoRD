@@ -1,8 +1,8 @@
-package com.example.angelitord.utils
+package com.jbncode.angelitord.utils
 
 import android.content.Context
-import com.example.angelitord.repository.AngelitoRepository
-import com.example.angelitord.repository.UnitOfWork
+import com.jbncode.angelitord.repository.AngelitoRepository
+import com.jbncode.angelitord.repository.UnitOfWork
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestore
 import dagger.Module

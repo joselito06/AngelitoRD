@@ -1,12 +1,10 @@
-package com.example.angelitord.repository
+package com.jbncode.angelitord.repository
 
-import com.example.angelitord.models.AngelitoGroup
-import com.example.angelitord.models.GroupStatus
-import com.example.angelitord.models.User
-import com.example.angelitord.utils.AngelitoAssigner
-import com.example.angelitord.utils.PreferencesManager
-import com.example.angelitord.viewmodel.SettingsUiState
-import com.google.firebase.auth.FirebaseUser
+import com.jbncode.angelitord.models.AngelitoGroup
+import com.jbncode.angelitord.models.GroupStatus
+import com.jbncode.angelitord.models.User
+import com.jbncode.angelitord.utils.AngelitoAssigner
+import com.jbncode.angelitord.utils.PreferencesManager
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.toObject

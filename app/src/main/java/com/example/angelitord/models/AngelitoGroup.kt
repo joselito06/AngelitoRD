@@ -1,4 +1,4 @@
-package com.example.angelitord.models
+package com.jbncode.angelitord.models
 
 import com.google.firebase.firestore.DocumentId
 

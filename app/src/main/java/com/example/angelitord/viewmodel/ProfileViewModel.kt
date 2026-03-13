@@ -1,9 +1,9 @@
-package com.example.angelitord.viewmodel
+package com.jbncode.angelitord.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.angelitord.models.User
-import com.example.angelitord.repository.UnitOfWork
+import com.jbncode.angelitord.models.User
+import com.jbncode.angelitord.repository.UnitOfWork
 import com.google.firebase.auth.FirebaseAuth
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
