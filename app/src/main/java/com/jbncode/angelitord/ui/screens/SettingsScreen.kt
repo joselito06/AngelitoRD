@@ -13,6 +13,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.jbncode.angelitord.ui.components.AppTopBar
@@ -33,6 +34,8 @@ fun SettingsScreen(
     val uiState by viewModel.uiState.collectAsState()
     val settings by viewModel.settings.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
+    val versionName = stringResource(id = com.jbncode.angelitord.R.string.app_version_name)
+
 
     // Debug: Imprimir cada vez que cambian las configuraciones
     LaunchedEffect(settings) {
@@ -180,7 +183,7 @@ fun SettingsScreen(
             SettingsClickableItem(
                 icon = Icons.Default.Info,
                 title = "Acerca de Angelito RD",
-                subtitle = "Versión 1.0.0",
+                subtitle = "Versión $versionName",
                 onClick = onNavigateToAbout
             )
 
