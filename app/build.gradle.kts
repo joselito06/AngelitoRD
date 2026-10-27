@@ -32,8 +32,10 @@ android {
             //buildConfigField("String", "INTERSTITIAL_AD_ID", "\"ca-app-pub-3940256099942544/1033173712\"")
             //resValue("string", "ad_banner_id", "ca-app-pub-3940256099942544/6300978111")
             //resValue("string", "interstitial_ad_id", "ca-app-pub-3940256099942544/1033173712")
-            resValue("string", "ad_banner_id", "ca-app-pub-7091067576578095/7680781798")
-            resValue("string", "interstitial_ad_id", "ca-app-pub-7091067576578095/6368388484")
+            resValue("string", "ad_banner_id", "ca-app-pub-3940256099942544/6300978111")
+            resValue("string", "interstitial_ad_id", "ca-app-pub-3940256099942544/1033173712")
+            resValue("string", "app_loaded_ad_id", "ca-app-pub-3940256099942544/9257395921")
+            resValue("string", "native_ad_id", "ca-app-pub-3940256099942544/9257395921")
         }
         release {
             isMinifyEnabled = true
@@ -43,6 +45,8 @@ android {
             )
             resValue("string", "ad_banner_id", "ca-app-pub-7091067576578095/7680781798")
             resValue("string", "interstitial_ad_id", "ca-app-pub-7091067576578095/6368388484")
+            resValue("string", "app_loaded_ad_id", "ca-app-pub-7091067576578095/2138990129")
+            resValue("string", "native_ad_id", "ca-app-pub-7091067576578095/9825908453")
         }
     }
     compileOptions {
