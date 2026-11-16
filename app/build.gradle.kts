@@ -28,6 +28,7 @@ android {
     buildTypes {
         debug {
             isMinifyEnabled = false
+            isShrinkResources = false
 
             //buildConfigField("String", "INTERSTITIAL_AD_ID", "\"ca-app-pub-3940256099942544/1033173712\"")
             //resValue("string", "ad_banner_id", "ca-app-pub-3940256099942544/6300978111")
@@ -39,6 +40,7 @@ android {
         }
         release {
             isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -49,6 +51,22 @@ android {
             resValue("string", "native_ad_id", "ca-app-pub-7091067576578095/9825908453")
         }
     }
+
+    flavorDimensions += "environment"
+    productFlavors {
+        create("dev") {
+            dimension = "environment"
+            applicationIdSuffix = ".dev"
+            versionNameSuffix = "-dev"
+            resValue("string", "app_name", "Angelito RD (Dev)")
+        }
+        create("prod") {
+            dimension = "environment"
+            // Mantiene el applicationId original: com.jbncode.angelitord
+            resValue("string", "app_name", "Angelito RD")
+        }
+    }
+
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
         targetCompatibility = JavaVersion.VERSION_17

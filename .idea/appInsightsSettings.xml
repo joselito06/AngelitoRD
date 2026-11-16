@@ -22,10 +22,10 @@
             <InsightsFilterSettings>
               <option name="connection">
                 <ConnectionSetting>
-                  <option name="appId" value="com.jbncode.angelitord" />
-                  <option name="mobileSdkAppId" value="1:988381345847:android:1afd6583d0d151df09e7b2" />
-                  <option name="projectId" value="angelitord-120de" />
-                  <option name="projectNumber" value="988381345847" />
+                  <option name="appId" value="com.jbncode.angelitord.dev" />
+                  <option name="mobileSdkAppId" value="1:193483478162:android:456e85fe4a625b5167424b" />
+                  <option name="projectId" value="angelitord-dev" />
+                  <option name="projectNumber" value="193483478162" />
                 </ConnectionSetting>
               </option>
               <option name="signal" value="SIGNAL_UNSPECIFIED" />
