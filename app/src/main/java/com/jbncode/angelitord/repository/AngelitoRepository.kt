@@ -443,76 +443,93 @@ class AngelitoRepository @Inject constructor(
     }
 
     /**
-     * Actualizar información del usuario
+     * Borrar los datos de la cuenta en Firestore antes de borrar el usuario de Auth. [C-06, C-07, C-08]
+     * Debe llamarse con la sesión todavía activa (las reglas lo exigen).
+     *
+     * En cada grupo del usuario (en una transacción):
+     * - Admin y único miembro: se elimina el grupo. [M-09]
+     * - Admin con otros miembros: la administración pasa al miembro más antiguo. [C-08]
+     * - Grupo sin sorteo: el usuario sale y se recalcula el estado.
+     * - Grupo sorteado: el usuario se queda para no romper el ciclo de regalos. [C-07]
+     *
+     * Si quedó en algún grupo sorteado, users/{uid} se anonimiza ("Usuario eliminado");
+     * si no, se borra. Siempre se borra user_settings/{uid}.
+     *
+     * Se puede repetir sin problema si falla a mitad: cada paso revisa el estado actual.
      */
-    suspend fun deleteUser(userId: String) : Result<Unit> = try {
-
-        // 1. Eliminar datos del usuario en Firestore
-        usersCollection
-            .document(userId)
-            .delete()
-            .await()
-
-        // 2. Eliminar configuraciones de usuario
-        userSettingsCollection
-            .document(userId)
-            .delete()
-            .await()
-
-        // 3. Eliminar grupos donde es admin
-        val adminGroups = groupsCollection
-            .whereEqualTo("adminId", userId)
-            .get()
-            .await()
-
-        adminGroups.documents.forEach { doc ->
-            doc.reference.delete().await()
-        }
-
-        // 4. Remover de grupos donde es miembro
-        val memberGroups = groupsCollection
+    suspend fun deleteAccountData(userId: String): Result<Unit> = try {
+        val groupRefs = groupsCollection
             .whereArrayContains("members", userId)
             .get()
             .await()
+            .documents
+            .map { it.reference }
 
-        memberGroups.documents.forEach { doc ->
-            val currentMembers = doc.get("members") as? List<*> ?: emptyList<String>()
-            val updatedMembers = currentMembers.filterNot { it == userId }
-            doc.reference.update("members", updatedMembers).await()
+        var staysInDrawnGroup = false
+
+        for (groupRef in groupRefs) {
+            val stays = firestore.runTransaction { transaction ->
+                val group = transaction.get(groupRef).toObject<AngelitoGroup>()
+                    ?: return@runTransaction false
+                if (!group.members.contains(userId)) return@runTransaction false
+
+                val isAdmin = group.adminId == userId
+                val isDrawn = group.status != GroupStatus.PENDING &&
+                        group.status != GroupStatus.READY
+                val others = group.members.filter { it != userId }
+                // Miembro más antiguo = el primero en members después del admin
+                val newAdminId = others.firstOrNull()
+
+                when {
+                    isAdmin && newAdminId == null -> {
+                        transaction.delete(groupRef)
+                        false
+                    }
+
+                    isDrawn -> {
+                        if (isAdmin) transaction.update(groupRef, "adminId", newAdminId)
+                        true
+                    }
+
+                    else -> {
+                        val newStatus = if (others.size >= 3) group.status else GroupStatus.PENDING
+                        val updates = mutableMapOf<String, Any>(
+                            "members" to others,
+                            "status" to newStatus
+                        )
+                        if (isAdmin && newAdminId != null) updates["adminId"] = newAdminId
+                        transaction.update(groupRef, updates)
+                        false
+                    }
+                }
+            }.await()
+
+            if (stays) staysInDrawnGroup = true
         }
 
-        // 5. Limpiar preferencias locales
-        preferencesManager.clearAll()
+        val userRef = usersCollection.document(userId)
+        if (staysInDrawnGroup) {
+            // set() sin merge reemplaza el documento: se borran correo, teléfono, avatar y token
+            userRef.set(
+                mapOf(
+                    "userId" to userId,
+                    "name" to "Usuario eliminado",
+                    "isAnonymized" to true,
+                    "deletedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+        } else {
+            userRef.delete().await()
+        }
 
-        // 6. Eliminar cuenta de Firebase Auth
-        usersCollection.document(userId).delete().await()
+        userSettingsCollection.document(userId).delete().await()
 
-        Result.success(Unit)
-
-    } catch (e: Exception) {
-        Result.failure(e)
-
-    }
-
-    /**
-     * Actualizar información del usuario
-     */
-    suspend fun deleteUserNew(userId: String) : Result<Unit> = try {
-        val user = usersCollection.document(userId)
-
-        user.update(mapOf(
-            "name" to "Usuario eliminado",
-            "email" to "deleted_${userId}@anonymized.local",
-            "avatarUrl" to null,
-            "deletedAt" to FieldValue.serverTimestamp(),
-            "isAnonymized" to true
-        ))
+        // Que este teléfono deje de recibir notificaciones. Si falla no detiene el borrado.
+        runCatching { FirebaseMessaging.getInstance().deleteToken().await() }
 
         Result.success(Unit)
-
     } catch (e: Exception) {
         Result.failure(e)
-
     }
 
 }

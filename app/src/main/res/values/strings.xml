@@ -8,4 +8,17 @@
     <string name="notification_permission_later">Ahora no</string>
     <string name="notification_permission_denied">Las notificaciones están desactivadas para AngelitoRD. Puedes activarlas en los ajustes del teléfono.</string>
     <string name="notification_permission_open_settings">Abrir ajustes</string>
+
+    <!-- Eliminar cuenta [C-06, C-07, C-08] -->
+    <string name="delete_account_title">Eliminar cuenta permanentemente</string>
+    <string name="delete_account_intro">Esta acción es irreversible:</string>
+    <string name="delete_account_item_data">• Se borran tus datos personales y tus configuraciones.</string>
+    <string name="delete_account_item_admin">• En los grupos que administras, la administración pasa al miembro más antiguo. Si eres el único miembro, el grupo se elimina.</string>
+    <string name="delete_account_item_drawn">• En los grupos ya sorteados aparecerás como “Usuario eliminado” para no romper el intercambio.</string>
+    <string name="delete_account_item_open">• De los demás grupos sales automáticamente.</string>
+    <string name="delete_account_no_recovery">No podrás recuperar tu cuenta después de eliminarla</string>
+    <string name="delete_account_password_label">Tu contraseña</string>
+    <string name="delete_account_password_hint">Por seguridad, confirma tu contraseña.</string>
+    <string name="delete_account_confirm">Eliminar mi cuenta</string>
+    <string name="delete_account_cancel">Cancelar</string>
 </resources>

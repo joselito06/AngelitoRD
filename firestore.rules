@@ -93,12 +93,22 @@ service cloud.firestore {
                (request.resource.data.members.size() >= 3 ? resource.data.status : 'PENDING');
       }
 
-      // Admin: puede editar todo menos transferir la administración.
+      // Pasar la administración: el nuevo admin es otra persona que YA era miembro
+      // del grupo y sigue siéndolo después del cambio. [M-06, M-07, C-08]
+      function isValidAdminTransfer() {
+        return request.resource.data.adminId != uid()
+          && request.resource.data.adminId in resource.data.members
+          && request.resource.data.adminId in request.resource.data.members;
+      }
+
+      // Admin: puede editar el grupo.
+      // - La administración solo pasa a alguien que ya es miembro. [C-08]
       // - Con el sorteo hecho, los miembros no cambian (primero se disuelve). [E-11, M-03]
       // - Al sortear (pasar a ASSIGNED), el grupo queda bloqueado. [S-04]
       function isAdminUpdate() {
         return uid() == resource.data.adminId
-          && request.resource.data.adminId == resource.data.adminId
+          && (request.resource.data.adminId == resource.data.adminId
+              || isValidAdminTransfer())
           && (isOpenForChanges()
               || request.resource.data.members == resource.data.members)
           && (request.resource.data.status != 'ASSIGNED'

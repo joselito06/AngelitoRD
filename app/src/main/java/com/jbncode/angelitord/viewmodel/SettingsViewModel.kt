@@ -10,7 +10,13 @@ import com.jbncode.angelitord.repository.UnitOfWork
 import com.jbncode.angelitord.utils.NotificationManagerHelper
 import com.jbncode.angelitord.utils.PreferencesManager
 import com.jbncode.angelitord.utils.VersionUtils
+import com.google.firebase.FirebaseNetworkException
+import com.google.firebase.FirebaseTooManyRequestsException
+import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
+import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException
+import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.remoteconfig.BuildConfig
 import com.google.firebase.remoteconfig.FirebaseRemoteConfig
@@ -373,33 +379,67 @@ class SettingsViewModel @Inject constructor(
     }
 
     /**
-     * Eliminar cuenta del usuario
+     * Eliminar cuenta del usuario. [C-06, C-07, C-08]
+     *
+     * Orden:
+     * 1. Volver a iniciar sesión con la contraseña (Firebase exige una sesión reciente
+     *    para borrar el usuario). Si la contraseña está mal, no se toca ningún dato.
+     * 2. Borrar/anonimizar los datos en Firestore (con la sesión activa, por las reglas).
+     * 3. Borrar el usuario de Firebase Auth (cierra la sesión y la app vuelve al login).
+     * 4. Limpiar las preferencias locales.
+     *
+     * Si algo falla, la cuenta sigue existiendo y el usuario puede reintentar.
      */
-    fun deleteAccount() {
+    fun deleteAccount(password: String) {
         viewModelScope.launch {
+            val user = firebaseAuth.currentUser
+            val email = user?.email
+            if (user == null || email == null) {
+                _uiState.value = SettingsUiState.Error("Usuario no autenticado")
+                return@launch
+            }
+            if (password.isBlank()) {
+                _uiState.value = SettingsUiState.Error("Ingresa tu contraseña para confirmar")
+                return@launch
+            }
+
+            _uiState.value = SettingsUiState.Loading
+
             try {
-                _uiState.value = SettingsUiState.Loading
+                // 1. Sesión reciente
+                user.reauthenticate(EmailAuthProvider.getCredential(email, password)).await()
 
-                val user = firebaseAuth.currentUser
-                if (user == null) {
-                    _uiState.value = SettingsUiState.Error("Usuario no autenticado")
-                    return@launch
-                }
+                // 2. Datos en Firestore
+                unitOfWork.angelitoRepository.deleteAccountData(user.uid).getOrThrow()
 
-                val userId = user.uid
+                // 3. Usuario de Firebase Auth (siempre al final)
+                user.delete().await()
 
-                // Eliminar datos de Firestore
-                val response = unitOfWork.angelitoRepository.deleteUser(userId)
-                if(response.isSuccess)
-                    _uiState.value = SettingsUiState.AccountDeleted
+                // 4. Preferencias locales
+                preferencesManager.clearAll()
 
-
+                _uiState.value = SettingsUiState.AccountDeleted
             } catch (e: Exception) {
-                _uiState.value = SettingsUiState.Error(
-                    "Error al eliminar cuenta: ${e.message}"
-                )
+                Log.w("SettingsViewModel", "Error al eliminar la cuenta", e)
+                _uiState.value = SettingsUiState.Error(deleteAccountErrorMessage(e))
             }
         }
+    }
+
+    private fun deleteAccountErrorMessage(e: Exception): String = when (e) {
+        is FirebaseAuthInvalidCredentialsException -> "Contraseña incorrecta"
+        is FirebaseTooManyRequestsException ->
+            "Demasiados intentos. Espera unos minutos y vuelve a intentarlo"
+        is FirebaseNetworkException ->
+            "Error de conexión. Verifica tu internet y vuelve a intentarlo"
+        is FirebaseFirestoreException ->
+            if (e.code == FirebaseFirestoreException.Code.UNAVAILABLE)
+                "Error de conexión. Verifica tu internet y vuelve a intentarlo"
+            else
+                "No se pudieron borrar tus datos. Tu cuenta no fue eliminada; vuelve a intentarlo"
+        is FirebaseAuthRecentLoginRequiredException ->
+            "Por seguridad, cierra sesión, vuelve a entrar e inténtalo de nuevo"
+        else -> "No se pudo eliminar la cuenta. Vuelve a intentarlo"
     }
 
     fun resetState() {

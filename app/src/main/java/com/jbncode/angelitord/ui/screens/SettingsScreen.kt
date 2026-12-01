@@ -15,6 +15,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
 import com.jbncode.angelitord.R
 import com.jbncode.angelitord.ui.components.AppTopBar
@@ -49,6 +52,8 @@ fun SettingsScreen(
 
     var showClearCacheDialog by remember { mutableStateOf(false) }
     var showDeleteAccountDialog by remember { mutableStateOf(false) }
+    // Error de eliminar cuenta: se muestra dentro del diálogo para poder reintentar
+    var deleteAccountError by remember { mutableStateOf<String?>(null) }
 
     // Activar notificaciones en Android 13+ sin permiso: pedirlo primero. [N-03]
     // Si lo niega (o lo negó para siempre), ofrecer abrir los ajustes del teléfono.
@@ -83,16 +88,23 @@ fun SettingsScreen(
                 viewModel.resetState()
             }
             is SettingsUiState.Error -> {
-                snackbarHostState.showSnackbar(
-                    state.message,
-                    duration = SnackbarDuration.Long
-                )
-                viewModel.resetState()
+                if (showDeleteAccountDialog) {
+                    deleteAccountError = state.message
+                    viewModel.resetState()
+                } else {
+                    snackbarHostState.showSnackbar(
+                        state.message,
+                        duration = SnackbarDuration.Long
+                    )
+                    viewModel.resetState()
+                }
             }
             is SettingsUiState.AccountDeleted -> {
-                // Navegar al login cuando se elimine la cuenta
+                // El usuario ya no existe en Auth: la sesión se cerró y AngelitoApp
+                // navega al login al ver currentUser == null.
+                showDeleteAccountDialog = false
                 viewModel.resetState()
-                onNavigateBack() // Esto cerrará la sesión
+                onNavigateBack()
             }
             else -> {}
         }
@@ -337,17 +349,15 @@ fun SettingsScreen(
     // Diálogo: Eliminar Cuenta
     if (showDeleteAccountDialog) {
         DeleteAccountDialog(
-            onDismiss = { showDeleteAccountDialog = false },
-            onConfirm = {
-                //viewModel.deleteAccount()
+            isDeleting = uiState is SettingsUiState.Loading,
+            errorMessage = deleteAccountError,
+            onDismiss = {
                 showDeleteAccountDialog = false
-
-                // Mostramos el mensaje de error/contacto
-                android.widget.Toast.makeText(
-                    context,
-                    "No se pudo proceder con la eliminación automática. Por favor, contacte a soporte para procesar su solicitud.",
-                    android.widget.Toast.LENGTH_LONG
-                ).show()
+                deleteAccountError = null
+            },
+            onConfirm = { password ->
+                deleteAccountError = null
+                viewModel.deleteAccount(password)
             }
         )
     }
@@ -499,13 +509,22 @@ fun SettingsClickableItem(
     }
 }
 
+/**
+ * Confirmar la eliminación de la cuenta pidiendo la contraseña,
+ * porque Firebase exige una sesión reciente para borrar el usuario. [C-06]
+ */
 @Composable
 fun DeleteAccountDialog(
+    isDeleting: Boolean,
+    errorMessage: String?,
     onDismiss: () -> Unit,
-    onConfirm: () -> Unit
+    onConfirm: (password: String) -> Unit
 ) {
+    var password by remember { mutableStateOf("") }
+
     AlertDialog(
-        onDismissRequest = onDismiss,
+        // Mientras se borra no se puede cerrar el diálogo
+        onDismissRequest = { if (!isDeleting) onDismiss() },
         icon = {
             Icon(
                 Icons.Default.Warning,
@@ -516,19 +535,19 @@ fun DeleteAccountDialog(
         },
         title = {
             Text(
-                "Eliminar Cuenta Permanentemente",
+                stringResource(R.string.delete_account_title),
                 color = MaterialTheme.colorScheme.error
             )
         },
         text = {
-            Column {
-                Text("Esta acción es IRREVERSIBLE y eliminará:")
+            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+                Text(stringResource(R.string.delete_account_intro))
                 Spacer(modifier = Modifier.height(12.dp))
 
-                DeletionWarningItem("• Todos tus grupos")
-                DeletionWarningItem("• Tus datos personales")
-                DeletionWarningItem("• Tu historial de intercambios")
-                DeletionWarningItem("• Todas tus configuraciones")
+                DeletionWarningItem(stringResource(R.string.delete_account_item_data))
+                DeletionWarningItem(stringResource(R.string.delete_account_item_admin))
+                DeletionWarningItem(stringResource(R.string.delete_account_item_drawn))
+                DeletionWarningItem(stringResource(R.string.delete_account_item_open))
 
                 Spacer(modifier = Modifier.height(12.dp))
                 Card(
@@ -548,28 +567,56 @@ fun DeleteAccountDialog(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "No podrás recuperar tu cuenta después de eliminarla",
+                            text = stringResource(R.string.delete_account_no_recovery),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onErrorContainer,
                             fontWeight = FontWeight.Bold
                         )
                     }
                 }
+
+                Spacer(modifier = Modifier.height(12.dp))
+                Text(
+                    text = stringResource(R.string.delete_account_password_hint),
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Spacer(modifier = Modifier.height(8.dp))
+                OutlinedTextField(
+                    value = password,
+                    onValueChange = { password = it },
+                    label = { Text(stringResource(R.string.delete_account_password_label)) },
+                    singleLine = true,
+                    enabled = !isDeleting,
+                    isError = errorMessage != null,
+                    supportingText = errorMessage?.let { { Text(it) } },
+                    visualTransformation = PasswordVisualTransformation(),
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                    modifier = Modifier.fillMaxWidth()
+                )
             }
         },
         confirmButton = {
             Button(
-                onClick = onConfirm,
+                onClick = { onConfirm(password) },
+                enabled = !isDeleting && password.isNotBlank(),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.error
                 )
             ) {
-                Text("Eliminar Mi Cuenta")
+                if (isDeleting) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(18.dp),
+                        strokeWidth = 2.dp,
+                        color = MaterialTheme.colorScheme.onError
+                    )
+                } else {
+                    Text(stringResource(R.string.delete_account_confirm))
+                }
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Cancelar")
+            TextButton(onClick = onDismiss, enabled = !isDeleting) {
+                Text(stringResource(R.string.delete_account_cancel))
             }
         }
     )
