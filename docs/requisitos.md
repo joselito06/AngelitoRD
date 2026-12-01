@@ -1,0 +1,201 @@
+# Requisitos — AngelitoRD
+
+Copia del cuadro de requisitos (hoja original: https://claude.ai/artifact/XYrTmLKTtzpuLbvwFvAKzj).
+Las reglas detalladas están en `docs/reglas-de-negocio.md`.
+
+**Tipo:** Existente = ya funciona · Corrección = existe pero con error · Nuevo = acordado · Sugerido = propuesta por confirmar
+**Fase:** 1 = Arreglos críticos · 2 = Funciones nuevas · 3 = Diseño y tutoriales · 4 = Documentación y calidad · — = ya existe
+
+Al terminar un requisito, cambia su Estado aquí y en la hoja.
+
+## Cuenta
+
+| ID | Requisito | Tipo | Estado | Prioridad | Fase | Rol | Notas técnicas |
+|---|---|---|---|---|---|---|---|
+| C-01 | Registro con nombre, correo y contraseña | Existente | Funciona | Alta | — | Usuario | AuthViewModel.signUp |
+| C-02 | Inicio de sesión con correo y contraseña | Existente | Funciona | Alta | — | Usuario | |
+| C-03 | Recuperar contraseña por correo | Existente | Funciona | Media | — | Usuario | ForgotPasswordDialog |
+| C-04 | Editar nombre y cambiar contraseña desde Perfil | Existente | Funciona | Media | — | Usuario | ProfileViewModel |
+| C-05 | Cerrar sesión | Existente | Funciona | Media | — | Usuario | Sugerido: cancelar suscripciones a temas de notificación al cerrar sesión |
+| C-06 | Eliminar cuenta: borrar datos y también el usuario de Firebase Auth | Corrección | Con error | Alta | 1 | Usuario | No borra el usuario de Auth (borra el doc users dos veces). Falla al borrar user_settings por falta de regla |
+| C-07 | Al eliminar cuenta en un grupo ya sorteado: anonimizar como "Usuario eliminado" en vez de sacarlo | Nuevo | No existe | Alta | 1 | Sistema | deleteUserNew existe pero no se usa. Mantiene el ciclo de regalos |
+| C-08 | Al eliminar cuenta siendo admin: pasar la administración al miembro más antiguo | Nuevo | No existe | Alta | 1 | Sistema | Hoy se borran todos sus grupos para todos los miembros |
+| C-09 | Guardar el token de notificaciones (FCM) del usuario al iniciar sesión y cuando cambie | Corrección | No existe | Alta | 1 | Sistema | onNewToken está vacío; fcmToken nunca se llena |
+| C-10 | Registrar la última actividad del usuario (lastActiveAt) al abrir la app | Nuevo | No existe | Media | 2 | Sistema | Necesario para detectar admin inactivo (M-10) |
+| C-11 | Iniciar sesión con Google | Sugerido | No existe | Media | 2 | Usuario | Reduce fricción en el registro |
+| C-12 | Verificación de correo al registrarse | Sugerido | No existe | Baja | 3 | Usuario | sendEmailVerification de Firebase Auth |
+| C-13 | Avatar con iniciales de color (o foto de perfil) | Sugerido | No existe | Media | 3 | Usuario | El campo avatarUrl existe pero no se usa |
+
+## Grupos
+
+| ID | Requisito | Tipo | Estado | Prioridad | Fase | Rol | Notas técnicas |
+|---|---|---|---|---|---|---|---|
+| G-01 | Crear grupo con nombre, presupuesto, fecha, descripción y lugar | Existente | Funciona | Alta | — | Admin | CreateGroupScreen |
+| G-02 | Quien crea el grupo es el admin y su primer miembro | Existente | Funciona | Alta | — | Admin | Las reglas nuevas exigen members == [creador] y estado PENDING |
+| G-03 | Validaciones: nombre obligatorio (máx. 50), presupuesto mayor que 0, fecha del evento en el futuro | Sugerido | Parcial | Media | 2 | Admin | Validar en la app y en las reglas de Firestore |
+| G-04 | Editar grupo (solo el admin) | Existente | Funciona | Alta | — | Admin | EditGroupScreen |
+| G-05 | Después del sorteo se puede editar nombre, descripción, fecha, lugar y presupuesto, avisando a los miembros | Nuevo | Parcial | Media | 2 | Admin | Hoy se edita sin avisar |
+| G-06 | Eliminar grupo (solo el admin), con confirmación | Existente | Funciona | Alta | — | Admin | |
+| G-07 | Notificar a los miembros cuando el admin elimina el grupo | Sugerido | No existe | Baja | 2 | Sistema | |
+| G-08 | Lista de mis grupos en la pantalla principal | Existente | Parcial | Alta | 2 | Usuario | No se actualiza sola; muestra "No tienes grupos aún" mientras carga |
+| G-09 | Datos en vivo, indicador de carga y deslizar hacia abajo para refrescar | Nuevo | No existe | Alta | 2 | Usuario | Usar escucha de cambios de Firestore (snapshot listeners) |
+| G-10 | Límite de miembros por grupo (ej. 50) | Sugerido | No existe | Baja | 2 | Sistema | Validar también en las reglas |
+| G-11 | Repetir grupo el próximo año con los mismos miembros | Sugerido | No existe | Baja | 4 | Admin | Crea un grupo nuevo y envía invitaciones a los mismos miembros |
+
+## Entrada al grupo
+
+| ID | Requisito | Tipo | Estado | Prioridad | Fase | Rol | Notas técnicas |
+|---|---|---|---|---|---|---|---|
+| E-01 | Unirse con código (hoy es el ID del documento de Firestore) | Existente | Parcial | Alta | 2 | Invitado | Código de ~20 caracteres, difícil de escribir. Lo reemplaza E-02 |
+| E-02 | Código corto de 6 caracteres sin caracteres confusos (ej. K7P-QX4) | Nuevo | No existe | Alta | 2 | Admin | Colección invite_codes/{código} → groupId. Quien no es miembro no lee el grupo |
+| E-03 | Enlace que abre la app directo (ej. angelitord.web.app/j/K7PQX4); sin la app, abre página con botón a Google Play | Nuevo | No existe | Alta | 2 | Invitado | Android App Links + Firebase Hosting. No usar Firebase Dynamic Links (apagado en 2025) |
+| E-04 | Código QR del enlace en la pantalla del grupo | Nuevo | No existe | Media | 2 | Admin | Cualquier cámara lo lee; no hace falta lector dentro de la app |
+| E-05 | Pantalla de unirse: 6 casillas, mayúsculas automáticas, ignora guiones y espacios, detecta código copiado | Nuevo | No existe | Media | 2 | Invitado | JoinGroupScreen |
+| E-06 | Vista previa del grupo antes de solicitar: nombre, organizador, miembros y fecha | Nuevo | No existe | Media | 2 | Invitado | Datos mínimos guardados junto al código de invitación |
+| E-07 | Solicitud de entrada: el invitado solicita y el admin acepta o rechaza | Nuevo | No existe | Alta | 2 | Invitado / Admin | Subcolección join_requests/{uid}. Al aceptar, el admin agrega al miembro en una transacción |
+| E-08 | El invitado ve "Esperando aprobación" en su pantalla principal y puede cancelar la solicitud | Nuevo | No existe | Media | 2 | Invitado | |
+| E-09 | El admin ve las solicitudes con Aceptar, Rechazar y Aceptar todas, con contador en el grupo | Nuevo | No existe | Alta | 2 | Admin | |
+| E-10 | Rechazar y bloquear: lista de bloqueados que también incluye a los expulsados | Nuevo | No existe | Media | 2 | Admin | Hoy un expulsado puede volver a entrar con el mismo código |
+| E-11 | Solo se puede solicitar entrada si el grupo no está sorteado ni bloqueado | Corrección | Con error | Alta | 1 | Sistema | Error actual: entrar a un grupo sorteado lo regresaba a READY y rompía el sorteo |
+| E-12 | Al bloquear el grupo o hacer el sorteo, se cancelan las solicitudes pendientes | Nuevo | No existe | Media | 2 | Sistema | |
+| E-13 | Aprobación automática opcional por grupo (apagada por defecto) | Nuevo | No existe | Baja | 3 | Admin | Para grupos de confianza, como la familia |
+| E-14 | Generar código nuevo; el anterior deja de funcionar | Nuevo | No existe | Media | 2 | Admin | |
+| E-15 | Compartir invitación por WhatsApp, correo, SMS, Telegram, copiar y otras apps | Existente | Funciona | Media | — | Admin | ShareHelper |
+| E-16 | Mensaje de invitación con el enlace primero y el código como alternativa | Nuevo | No existe | Media | 2 | Admin | Actualizar generateInvitationMessage |
+| E-17 | No permitir que la misma persona esté dos veces en el grupo | Existente | Funciona | Alta | — | Sistema | |
+
+## Miembros y administración
+
+| ID | Requisito | Tipo | Estado | Prioridad | Fase | Rol | Notas técnicas |
+|---|---|---|---|---|---|---|---|
+| M-01 | El admin bloquea y desbloquea el grupo para que no entre nadie más | Corrección | Con error | Alta | 1 | Admin | Probable: el modelo guarda "locked" y la app escribe "isLocked". Usar @PropertyName. Validar también en reglas |
+| M-02 | El admin expulsa miembros antes del sorteo | Existente | Funciona | Alta | — | Admin | |
+| M-03 | Después del sorteo, para expulsar a alguien el admin primero disuelve el sorteo | Existente | Funciona | Alta | — | Admin | Documentar como regla de negocio |
+| M-04 | El invitado puede salir del grupo antes del sorteo | Existente | Funciona | Alta | — | Invitado | |
+| M-05 | Después del sorteo el invitado no puede salir (salvo grupo abandonado: M-10 a M-12) | Existente | Funciona | Alta | — | Invitado | El error E-11 lo rompía |
+| M-06 | Transferir la administración voluntariamente a otro miembro | Nuevo | No existe | Alta | 2 | Admin | El nuevo admin recibe notificación; el anterior queda como miembro |
+| M-07 | Al salir, el admin elige a quién pasar la administración; si no elige, pasa al miembro más antiguo | Nuevo | No existe | Alta | 2 | Admin | Más antiguo = primero en la lista members después del admin |
+| M-08 | Si el sorteo ya se hizo, el admin que sale sigue participando; solo deja la administración | Nuevo | No existe | Alta | 2 | Admin | Para salir del todo debe disolver el sorteo primero |
+| M-09 | Si no quedan otros miembros, el grupo se elimina | Nuevo | No existe | Media | 2 | Sistema | |
+| M-10 | "Reclamar administración": si el admin no abre la app en 30 días y el evento no ha pasado, un miembro puede volverse admin | Nuevo | No existe | Media | 2 | Invitado | Depende de lastActiveAt (C-10). Validar en reglas con la hora del servidor |
+| M-11 | Salida libre si la fecha del evento pasó hace más de 7 días | Nuevo | No existe | Media | 2 | Invitado | Condición A de grupo abandonado |
+| M-12 | Salida libre si el grupo no tiene fecha y pasaron 60 días desde el sorteo | Nuevo | No existe | Media | 2 | Invitado | Condición B. Requiere drawnAt (S-05) |
+| M-13 | Ocultar un grupo completado de mi lista (solo cambia lo que yo veo) | Nuevo | No existe | Baja | 2 | Usuario | Guardar lista de grupos ocultos en el perfil del usuario |
+| M-14 | El admin ve quién ya abrió su angelito, sin ver a quién le tocó | Sugerido | No existe | Media | 3 | Admin | Depende de A-05 |
+
+## Sorteo
+
+| ID | Requisito | Tipo | Estado | Prioridad | Fase | Rol | Notas técnicas |
+|---|---|---|---|---|---|---|---|
+| S-01 | Sorteo con mínimo 3 miembros, solo el admin y solo en estado READY | Existente | Funciona | Alta | — | Admin | Las reglas de Firestore deben exigirlo también |
+| S-02 | Nadie se toca a sí mismo y todos dan y reciben | Existente | Funciona | Alta | — | Sistema | AngelitoAssigner |
+| S-03 | Asignaciones privadas: cada miembro solo puede leer la suya | Corrección | Con error | Alta | 1 | Sistema | Hoy el mapa completo está en el documento del grupo. Mover a assignments/{giverId}; idealmente sorteo en Cloud Function |
+| S-04 | Bloquear el grupo automáticamente al hacer el sorteo | Sugerido | No existe | Alta | 1 | Sistema | Evita entradas después del sorteo |
+| S-05 | Guardar la fecha del sorteo (drawnAt) | Nuevo | No existe | Media | 2 | Sistema | Necesario para M-12 |
+| S-06 | Disolver el sorteo y volver a sortear cuando el admin quiera | Existente | Funciona | Alta | — | Admin | dissolveDraw |
+| S-07 | Al disolver: avisar cuántos ya vieron su angelito y notificar a todos | Sugerido | No existe | Media | 2 | Admin | |
+| S-08 | No permitir disolver después de la fecha del evento | Sugerido | No existe | Baja | 2 | Sistema | |
+| S-09 | Exclusiones: personas que no pueden tocarse entre sí (ej. parejas) | Sugerido | No existe | Media | 3 | Admin | Agregar restricción en AngelitoAssigner |
+| S-10 | Opción de admin "solo organizo" (no participa en el sorteo) | Sugerido | No existe | Baja | 3 | Admin | |
+| S-11 | Botón con texto "Realizar sorteo" en vez de solo un ícono | Sugerido | Parcial | Media | 3 | Admin | ExtendedFloatingActionButton |
+
+## Mi angelito
+
+| ID | Requisito | Tipo | Estado | Prioridad | Fase | Rol | Notas técnicas |
+|---|---|---|---|---|---|---|---|
+| A-01 | Ver a quién le regalo | Corrección | Parcial | Alta | 1 | Miembro | Solo funciona en estado ASSIGNED; adaptar a la nueva subcolección de asignaciones |
+| A-02 | Lista de deseos por miembro, visible para quien le regala | Sugerido | No existe | Alta | 2 | Miembro | Subcolección wishlist o campo en el miembro del grupo |
+| A-03 | Mostrar presupuesto, fecha y lugar junto a mi angelito | Sugerido | No existe | Media | 3 | Miembro | |
+| A-04 | Animación al revelar (caja de regalo que se abre) | Sugerido | No existe | Media | 3 | Miembro | |
+| A-05 | Registrar cuándo cada miembro abrió su angelito (viewedAt) | Sugerido | No existe | Media | 2 | Sistema | Necesario para M-14 y S-07 |
+| A-06 | Chat anónimo con mi angelito | Sugerido | No existe | Baja | 4 | Miembro | Opcional, para más adelante |
+
+## Ciclo de vida del grupo
+
+| ID | Requisito | Tipo | Estado | Prioridad | Fase | Rol | Notas técnicas |
+|---|---|---|---|---|---|---|---|
+| V-01 | Estados PENDING (esperando), READY (listo) y ASSIGNED (sorteado) | Existente | Funciona | Alta | — | Sistema | |
+| V-02 | Estado REVEALED: el día del evento el admin revela quién le regaló a quién | Sugerido | No existe | Media | 3 | Admin | El estado existe en el código pero nunca se activa |
+| V-03 | Estado COMPLETED automático 7 días después del evento | Nuevo | No existe | Media | 2 | Sistema | El estado existe pero nunca se activa. Puede calcularse al abrir o con función programada |
+| V-04 | Grupos completados en una sección aparte de "Archivados" | Sugerido | No existe | Baja | 3 | Usuario | |
+| V-05 | Cuenta regresiva hacia el evento en la tarjeta y el detalle del grupo | Sugerido | No existe | Media | 3 | Usuario | |
+
+## Notificaciones
+
+| ID | Requisito | Tipo | Estado | Prioridad | Fase | Rol | Notas técnicas |
+|---|---|---|---|---|---|---|---|
+| N-01 | Enviar notificaciones desde Cloud Functions con la API HTTP v1 (la clave nunca en la app) | Corrección | Con error | Alta | 1 | Sistema | Hoy usa la API antigua (apagada en 2024), clave vacía y llamada en el hilo principal |
+| N-02 | Mostrar la notificación cuando la app está abierta | Corrección | Con error | Alta | 1 | Sistema | Código comentado en AngelitoFirebaseMessagingService |
+| N-03 | Pedir permiso de notificaciones en Android 13 o más nuevo | Corrección | No existe | Alta | 1 | Usuario | Solo se revisa el permiso, nunca se pide; sin él no llega ninguna notificación |
+| N-04 | Aviso al admin cuando llega una solicitud de entrada | Nuevo | No existe | Alta | 2 | Admin | |
+| N-05 | Aviso al invitado cuando su solicitud es aceptada o rechazada | Sugerido | No existe | Media | 2 | Invitado | |
+| N-06 | Aviso a todos cuando se hace o se disuelve el sorteo | Corrección | Con error | Alta | 1 | Sistema | Existe la intención en el código pero no llega |
+| N-07 | Aviso al nuevo admin cuando recibe la administración | Nuevo | No existe | Media | 2 | Admin | |
+| N-08 | Recordatorios antes del evento (7 días y 1 día antes) | Sugerido | No existe | Media | 3 | Sistema | Función programada en Cloud Functions |
+| N-09 | Al tocar una notificación se abre el grupo correspondiente | Sugerido | No existe | Media | 2 | Usuario | |
+| N-10 | Ajustes de notificaciones, vibración y sonido | Existente | Parcial | Media | 1 | Usuario | Funciona en el teléfono, pero guardar en user_settings falla por falta de regla |
+
+## Seguridad y datos
+
+| ID | Requisito | Tipo | Estado | Prioridad | Fase | Rol | Notas técnicas |
+|---|---|---|---|---|---|---|---|
+| SD-01 | Reglas de Firestore corregidas: paréntesis del caso READY, consultas solo de mis grupos, regla para user_settings | Corrección | Con error | Alta | 1 | Sistema | Versión corregida en firestore.rules. Probar en el Rules Playground antes de publicar |
+| SD-02 | Corregir el nombre de los campos isLocked e isAnonymized con @PropertyName | Corrección | Con error | Alta | 1 | Sistema | Firestore los guarda como locked y anonymized |
+| SD-03 | Reglas de Firestore para solicitudes, códigos, asignaciones, transferencia y grupo abandonado | Nuevo | No existe | Alta | 2 | Sistema | Cada regla de negocio debe validarse en el servidor, no solo en la app |
+| SD-04 | Guardar firestore.rules en el repositorio y publicarlo con Firebase CLI | Sugerido | No existe | Alta | 1 | Sistema | |
+| SD-05 | Separar datos privados del perfil (correo, token) de los públicos (nombre, avatar) | Sugerido | No existe | Media | 2 | Sistema | Hoy cualquier usuario con sesión puede leer el correo de todos |
+| SD-06 | Firebase App Check para bloquear apps modificadas | Sugerido | No existe | Media | 3 | Sistema | |
+
+## Configuración, ubicación y anuncios
+
+| ID | Requisito | Tipo | Estado | Prioridad | Fase | Rol | Notas técnicas |
+|---|---|---|---|---|---|---|---|
+| CF-01 | Tema oscuro | Existente | Funciona | Media | — | Usuario | |
+| CF-02 | Guardar la configuración en Firestore | Corrección | Con error | Media | 1 | Usuario | Falta regla para user_settings (incluida en SD-01) |
+| CF-03 | Limpiar caché | Existente | Funciona | Baja | — | Usuario | |
+| CF-04 | Forzar actualización con versión mínima en Remote Config | Existente | Funciona | Alta | — | Sistema | Cambiar intervalo de consulta de 30 s a 1 hora en producción |
+| CF-05 | Versión de la app en inglés | Sugerido | No existe | Baja | 4 | Usuario | Requiere UI-07 |
+| U-01 | Elegir el lugar del evento en un mapa (OpenStreetMap) | Existente | Funciona | Media | — | Admin | OSMLocationPickerDialog |
+| U-02 | Abrir la ubicación en la app de mapas | Existente | Funciona | Media | — | Miembro | |
+| U-03 | Quitar la tarjeta de ubicación repetida en el detalle del grupo | Corrección | Con error | Baja | 3 | Miembro | Se muestran LocationCard y OSMEventLocationCard a la vez |
+| AD-01 | Banner en la pantalla principal y en el detalle del grupo | Existente | Funciona | Media | — | Sistema | IDs de prueba en debug y reales en release |
+| AD-02 | Mover el anuncio de pantalla completa que sale justo antes del sorteo | Sugerido | Parcial | Media | 3 | Sistema | Ej. mostrarlo al salir del detalle o después de ver mi angelito |
+
+## Diseño
+
+| ID | Requisito | Tipo | Estado | Prioridad | Fase | Rol | Notas técnicas |
+|---|---|---|---|---|---|---|---|
+| UI-01 | Paleta de marca navideña (rojo, verde, dorado) y dynamicColor = false | Sugerido | No existe | Alta | 3 | Usuario | Hoy en Android 12+ la app toma los colores del fondo de pantalla; la paleta propia es el morado de plantilla |
+| UI-02 | Barra de estado compatible con Android 15 (pantalla borde a borde) | Corrección | Con error | Baja | 3 | Usuario | window.statusBarColor ya no tiene efecto |
+| UI-03 | Indicador de pasos en el detalle del grupo: Crear → Invitar → Sortear → Intercambio | Sugerido | No existe | Alta | 3 | Usuario | También funciona como tutorial (T-03) |
+| UI-04 | Avatares con iniciales de colores en la lista de miembros | Sugerido | No existe | Media | 3 | Usuario | Ver C-13 |
+| UI-05 | Tarjetas de la pantalla principal con miembros que faltan, días para el evento y presupuesto | Sugerido | Parcial | Media | 3 | Usuario | |
+| UI-06 | Pantalla sin grupos con ilustración y botones "Crear grupo" y "Unirme" | Sugerido | Parcial | Media | 3 | Usuario | Reemplaza el diálogo del botón + |
+| UI-07 | Mover todos los textos a strings.xml | Sugerido | No existe | Media | 3 | Sistema | Hoy están escritos en el código |
+| UI-08 | Accesibilidad: descripciones de íconos, tamaño de toque y contraste | Sugerido | Parcial | Media | 3 | Usuario | Muchos íconos tienen contentDescription = null |
+| UI-09 | Pantalla de inicio (splash) con el logo | Sugerido | No existe | Baja | 3 | Usuario | API de Splash Screen de Android 12 |
+
+## Tutoriales y ayuda
+
+| ID | Requisito | Tipo | Estado | Prioridad | Fase | Rol | Notas técnicas |
+|---|---|---|---|---|---|---|---|
+| T-01 | Introducción de 3 o 4 pantallas la primera vez que se abre la app | Sugerido | No existe | Alta | 3 | Usuario | Crea o únete → invita → sortea → regala. Guardar en PreferencesManager que ya se mostró |
+| T-02 | Consejos en contexto la primera vez que el admin entra a su grupo | Sugerido | No existe | Media | 3 | Admin | Invita → espera a 3 personas → sortea |
+| T-03 | Mensaje de "qué toca hacer ahora" según el estado del grupo | Sugerido | Parcial | Media | 3 | Usuario | Hoy existe GroupStatusCard; integrarlo con UI-03 |
+| T-04 | Guía "Cómo funciona" dentro de la app | Sugerido | No existe | Media | 3 | Usuario | Hoy el botón de tutoriales solo abre YouTube |
+| T-05 | Actualizar Preguntas Frecuentes: rehacer sorteo, solicitudes, transferencia y grupo abandonado | Corrección | Con error | Media | 3 | Usuario | La FAQ dice que el sorteo no se puede rehacer, pero existe Disolver sorteo |
+| T-06 | Enlace al canal de YouTube | Existente | Funciona | Baja | — | Usuario | |
+| T-07 | Contactar soporte por correo | Existente | Funciona | Media | — | Usuario | |
+
+## Documentación y calidad
+
+| ID | Requisito | Tipo | Estado | Prioridad | Fase | Rol | Notas técnicas |
+|---|---|---|---|---|---|---|---|
+| D-01 | README del proyecto: qué hace, cómo está organizado y cómo configurarlo | Sugerido | No existe | Alta | 4 | Equipo | Incluir google-services.json, variantes debug/release e IDs de anuncios |
+| D-02 | Documento de reglas de negocio | Nuevo | Funciona | Alta | 1 | Equipo | docs/reglas-de-negocio.md |
+| D-03 | Modelo de datos de Firestore y reglas documentados en docs/ | Sugerido | No existe | Media | 4 | Equipo | |
+| D-04 | CHANGELOG / notas de versión | Sugerido | No existe | Baja | 4 | Equipo | |
+| D-05 | Pruebas unitarias de AngelitoAssigner y de los ViewModels | Sugerido | No existe | Media | 4 | Equipo | Hoy solo hay pruebas de ejemplo |
+| D-06 | Corregir el paquete de las pruebas (com.example → com.jbncode) | Corrección | Con error | Baja | 4 | Equipo | |
+| D-07 | Limpieza: quitar UnitOfWork, código comentado, FirebaseAuth en pantallas y OkHttp en el ViewModel | Sugerido | Parcial | Media | 4 | Equipo | |
+| D-08 | Eventos de Analytics en momentos clave (grupo creado, solicitud, sorteo) | Sugerido | No existe | Baja | 4 | Equipo | La dependencia de Analytics ya está en el proyecto |

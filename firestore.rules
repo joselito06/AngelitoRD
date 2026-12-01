@@ -1,0 +1,108 @@
+rules_version = '2';
+
+// Reglas de Firestore para AngelitoRD
+// Versión "parche inmediato": compatibles con el código actual de la app.
+// Cuando las asignaciones se muevan a una subcolección (fase 1),
+// se debe restringir también la lectura del grupo (ver nota en angelito_groups).
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ====================================
+    // Helpers
+    // ====================================
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function uid() {
+      return request.auth.uid;
+    }
+
+    // Solo cambiaron estas claves del documento
+    function changedOnly(keys) {
+      return request.resource.data.diff(resource.data).affectedKeys().hasOnly(keys);
+    }
+
+    // Estado que corresponde según la cantidad de miembros
+    function statusFor(members) {
+      return members.size() >= 3 ? 'READY' : 'PENDING';
+    }
+
+    function isOpenForChanges() {
+      return resource.data.status in ['PENDING', 'READY'];
+    }
+
+    // ====================================
+    // Colección de USUARIOS
+    // ====================================
+    match /users/{userId} {
+      // Los miembros necesitan ver nombres de los demás.
+      // Pendiente: separar email/fcmToken en un documento privado.
+      allow read: if isSignedIn();
+      allow create, update, delete: if isSignedIn() && uid() == userId;
+    }
+
+    // ====================================
+    // Configuración de cada usuario (antes no tenía regla => todo denegado)
+    // ====================================
+    match /user_settings/{userId} {
+      allow read, write: if isSignedIn() && uid() == userId;
+    }
+
+    // ====================================
+    // Colección de GRUPOS DE ANGELITO
+    // ====================================
+    match /angelito_groups/{groupId} {
+
+      // GET de un documento: necesario hoy para unirse con el código.
+      // NOTA: mientras "assignments" viva en este documento, quien tenga el
+      // código puede leer el sorteo completo. Se cierra en la fase 1
+      // (asignaciones en subcolección + códigos de invitación).
+      allow get: if isSignedIn();
+
+      // LIST (consultas): solo grupos donde soy miembro.
+      // Coincide con whereArrayContains("members", uid) de la app.
+      allow list: if isSignedIn() && uid() in resource.data.members;
+
+      // CREAR: el creador es admin, único miembro, estado inicial y sin sorteo
+      allow create: if isSignedIn()
+        && request.resource.data.adminId == uid()
+        && request.resource.data.members == [uid()]
+        && request.resource.data.status == 'PENDING'
+        && request.resource.data.get('assignments', {}).size() == 0;
+
+      // Unirse: solo me agrego yo al final, nada más cambia
+      function isJoining() {
+        return !(uid() in resource.data.members)
+          && changedOnly(['members', 'status'])
+          && request.resource.data.members == resource.data.members.concat([uid()])
+          && isOpenForChanges()
+          && resource.data.get('isLocked', false) != true
+          && request.resource.data.status == statusFor(request.resource.data.members);
+      }
+
+      // Salir: solo me quito yo, antes del sorteo, y no soy el admin
+      function isLeaving() {
+        return uid() in resource.data.members
+          && uid() != resource.data.adminId
+          && changedOnly(['members', 'status'])
+          && request.resource.data.members == resource.data.members.removeAll([uid()])
+          && isOpenForChanges()
+          && request.resource.data.status ==
+               (request.resource.data.members.size() >= 3 ? resource.data.status : 'PENDING');
+      }
+
+      // Admin: puede editar todo menos transferir la administración
+      function isAdminUpdate() {
+        return uid() == resource.data.adminId
+          && request.resource.data.adminId == resource.data.adminId;
+      }
+
+      allow update: if isSignedIn() && (isAdminUpdate() || isJoining() || isLeaving());
+
+      // ELIMINAR: solo el admin
+      allow delete: if isSignedIn() && uid() == resource.data.adminId;
+    }
+  }
+}
