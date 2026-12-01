@@ -1,22 +1,26 @@
 package com.jbncode.angelitord.viewmodel
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.firestore.FirebaseFirestore
+import com.jbncode.angelitord.repository.UnitOfWork
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withTimeoutOrNull
 import javax.inject.Inject
 
 @HiltViewModel
 class AuthViewModel @Inject constructor(
     private val firebaseAuth: FirebaseAuth,
-    private val firestore: FirebaseFirestore
+    private val firestore: FirebaseFirestore,
+    private val unitOfWork: UnitOfWork
 ) : ViewModel() {
     private val _authState = MutableStateFlow<AuthState>(AuthState.Initial)
     val authState: StateFlow<AuthState> = _authState.asStateFlow()
@@ -28,6 +32,20 @@ class AuthViewModel @Inject constructor(
         // Observar cambios en el estado de autenticación
         firebaseAuth.addAuthStateListener { auth ->
             _currentUser.value = auth.currentUser
+        }
+
+        // Sesión guardada de una vez anterior: refrescar el token FCM [C-09]
+        firebaseAuth.currentUser?.uid?.let { syncFcmToken(it) }
+    }
+
+    /**
+     * Guardar el token de notificaciones del usuario en users/{uid}. [C-09]
+     * Si falla no afecta el inicio de sesión; se reintenta al abrir la app.
+     */
+    private fun syncFcmToken(userId: String) {
+        viewModelScope.launch {
+            unitOfWork.angelitoRepository.saveFcmToken(userId)
+                .onFailure { Log.w(TAG, "No se pudo guardar el token FCM", it) }
         }
     }
 
@@ -61,6 +79,7 @@ class AuthViewModel @Inject constructor(
                 val result = firebaseAuth.signInWithEmailAndPassword(email, password).await()
 
                 if (result.user != null) {
+                    syncFcmToken(result.user!!.uid)
                     _authState.value = AuthState.Success("¡Bienvenido!")
                     _currentUser.value = result.user
                 } else {
@@ -137,6 +156,9 @@ class AuthViewModel @Inject constructor(
                         .set(user)
                         .await()
 
+                    // Después de crear el documento, para que set() no borre el token
+                    syncFcmToken(userId)
+
                     _authState.value = AuthState.Success("¡Cuenta creada exitosamente!")
                     _currentUser.value = result.user
                 } else {
@@ -162,9 +184,20 @@ class AuthViewModel @Inject constructor(
      * Cerrar sesión
      */
     fun signOut() {
-        firebaseAuth.signOut()
-        _currentUser.value = null
-        _authState.value = AuthState.Initial
+        val userId = firebaseAuth.currentUser?.uid
+        viewModelScope.launch {
+            // Quitar el token antes de cerrar sesión (después las reglas ya no lo permiten),
+            // para que este teléfono no reciba notificaciones del usuario anterior. [C-09]
+            // Sin conexión no se espera más de 3 segundos.
+            if (userId != null) {
+                withTimeoutOrNull(3_000) {
+                    unitOfWork.angelitoRepository.clearFcmToken(userId)
+                }
+            }
+            firebaseAuth.signOut()
+            _currentUser.value = null
+            _authState.value = AuthState.Initial
+        }
     }
 
     /**
@@ -218,6 +251,10 @@ class AuthViewModel @Inject constructor(
      */
     fun resetAuthState() {
         _authState.value = AuthState.Initial
+    }
+
+    private companion object {
+        const val TAG = "AuthViewModel"
     }
 }
 

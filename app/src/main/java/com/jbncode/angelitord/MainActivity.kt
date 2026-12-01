@@ -33,6 +33,8 @@ import androidx.navigation.compose.rememberNavController
 import com.jbncode.angelitord.models.AngelitoGroup
 import com.jbncode.angelitord.models.GroupStatus
 import com.jbncode.angelitord.ui.components.AppTopBarWithLogo
+import com.jbncode.angelitord.ui.components.NotificationPermissionPrompt
+import com.jbncode.angelitord.ui.components.needsNotificationPermission
 import com.jbncode.angelitord.ui.components.UserProfileMenu
 import com.jbncode.angelitord.ui.screens.AboutScreen
 import com.jbncode.angelitord.ui.screens.CreateGroupScreen
@@ -186,6 +188,7 @@ fun AngelitoApp(
                 groupViewModel = groupViewModel,
                 authViewModel = authViewModel,
                 profileViewModel = profileViewModel,
+                settingsViewModel = settingsViewModel,
                 onCreateGroupClick = {
                     navController.navigate("create_group")
                 },
@@ -322,6 +325,7 @@ fun HomeScreenWithScaffold(
     groupViewModel: GroupViewModel,
     authViewModel: AuthViewModel,
     profileViewModel: ProfileViewModel,
+    settingsViewModel: SettingsViewModel,
     onCreateGroupClick: () -> Unit,
     onJoinGroupClick: () -> Unit,
     onGroupClick: (String) -> Unit,
@@ -329,6 +333,27 @@ fun HomeScreenWithScaffold(
     onNavigateToSettings: () -> Unit
 ) {
     var showOptionsDialog by remember { mutableStateOf(false) }
+
+    // Pedir el permiso de notificaciones cuando ya tiene sentido: el usuario
+    // tiene al menos un grupo (lo creó o se unió). Una sola vez. [N-03]
+    val context = LocalContext.current
+    val groups by groupViewModel.userGroups.collectAsState()
+    var showNotificationPrompt by remember { mutableStateOf(false) }
+    LaunchedEffect(groups.isNotEmpty()) {
+        if (groups.isNotEmpty() &&
+            context.needsNotificationPermission() &&
+            settingsViewModel.shouldAskNotificationPermission()
+        ) {
+            showNotificationPrompt = true
+        }
+    }
+    NotificationPermissionPrompt(
+        visible = showNotificationPrompt,
+        onFinished = {
+            showNotificationPrompt = false
+            settingsViewModel.markNotificationPermissionAsked()
+        }
+    )
 
     val currentUser = FirebaseAuth.getInstance().currentUser
     val userInfo by profileViewModel.userInfo.collectAsState()

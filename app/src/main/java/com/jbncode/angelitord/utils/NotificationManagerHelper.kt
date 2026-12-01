@@ -3,12 +3,15 @@ package com.jbncode.angelitord.utils
 import android.Manifest
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.app.PendingIntent
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
+import com.jbncode.angelitord.MainActivity
 import com.jbncode.angelitord.R
 import com.google.firebase.messaging.FirebaseMessaging
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -99,21 +102,76 @@ class NotificationManagerHelper @Inject constructor(
     }
 
     /**
+     * En Android 13+ hace falta el permiso POST_NOTIFICATIONS. [N-03]
+     */
+    fun hasPostNotificationsPermission(): Boolean {
+        return Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
+                ActivityCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.POST_NOTIFICATIONS
+                ) == PackageManager.PERMISSION_GRANTED
+    }
+
+    /**
+     * Mostrar una notificación push recibida con la app abierta. [N-02]
+     * Al tocarla abre MainActivity con los datos del mensaje como extras
+     * (por ejemplo "groupId", para abrir el grupo en N-09).
+     */
+    fun showPushNotification(title: String, body: String, data: Map<String, String>) {
+        if (!preferencesManager.notificationsEnabled) return
+        if (!hasPostNotificationsPermission()) return
+
+        val notificationId = System.currentTimeMillis().toInt()
+
+        val intent = Intent(context, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP
+            data.forEach { (key, value) -> putExtra(key, value) }
+        }
+
+        // requestCode distinto por notificación para que cada una lleve sus propios extras
+        val pendingIntent = PendingIntent.getActivity(
+            context,
+            notificationId,
+            intent,
+            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+        )
+
+        val notification = NotificationCompat.Builder(context, CHANNEL_ID)
+            .setSmallIcon(R.drawable.ic_notification)
+            .setColor(context.getColor(R.color.notification_color))
+            .setContentTitle(title)
+            .setContentText(body)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
+            .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setAutoCancel(true)
+            .setContentIntent(pendingIntent)
+            .build()
+
+        notifySafely(notificationId, notification)
+    }
+
+    /**
+     * El permiso se revisa antes con hasPostNotificationsPermission(), pero el usuario
+     * puede quitarlo en cualquier momento: si pasa, no se muestra y no se cae la app.
+     */
+    private fun notifySafely(id: Int, notification: android.app.Notification) {
+        try {
+            NotificationManagerCompat.from(context).notify(id, notification)
+        } catch (e: SecurityException) {
+            android.util.Log.w("NotificationHelper", "Sin permiso para mostrar notificaciones", e)
+        }
+    }
+
+    /**
      * Mostrar notificación local de prueba
      */
     fun showTestNotification() {
         if (!preferencesManager.notificationsEnabled) return
 
         // Verificar permisos en Android 13+
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (ActivityCompat.checkSelfPermission(
-                    context,
-                    Manifest.permission.POST_NOTIFICATIONS
-                ) != PackageManager.PERMISSION_GRANTED
-            ) {
-                return
-            }
-        }
+        if (!hasPostNotificationsPermission()) return
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
@@ -138,10 +196,7 @@ class NotificationManagerHelper @Inject constructor(
             }
             .build()
 
-        NotificationManagerCompat.from(context).notify(
-            System.currentTimeMillis().toInt(),
-            notification
-        )
+        notifySafely(System.currentTimeMillis().toInt(), notification)
     }
 
     /**

@@ -16,7 +16,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.jbncode.angelitord.R
 import com.jbncode.angelitord.ui.components.AppTopBar
+import com.jbncode.angelitord.ui.components.needsNotificationPermission
+import com.jbncode.angelitord.ui.components.openAppNotificationSettings
+import com.jbncode.angelitord.ui.components.rememberNotificationPermissionRequester
+import kotlinx.coroutines.launch
 import com.jbncode.angelitord.viewmodel.SettingsUiState
 import com.jbncode.angelitord.viewmodel.SettingsViewModel
 
@@ -44,6 +49,29 @@ fun SettingsScreen(
 
     var showClearCacheDialog by remember { mutableStateOf(false) }
     var showDeleteAccountDialog by remember { mutableStateOf(false) }
+
+    // Activar notificaciones en Android 13+ sin permiso: pedirlo primero. [N-03]
+    // Si lo niega (o lo negó para siempre), ofrecer abrir los ajustes del teléfono.
+    val scope = rememberCoroutineScope()
+    val permissionDeniedMessage = stringResource(R.string.notification_permission_denied)
+    val openSettingsLabel = stringResource(R.string.notification_permission_open_settings)
+    val requestNotificationPermission = rememberNotificationPermissionRequester { granted ->
+        viewModel.markNotificationPermissionAsked()
+        if (granted) {
+            viewModel.updateNotificationsSetting(true)
+        } else {
+            scope.launch {
+                val result = snackbarHostState.showSnackbar(
+                    message = permissionDeniedMessage,
+                    actionLabel = openSettingsLabel,
+                    duration = SnackbarDuration.Long
+                )
+                if (result == SnackbarResult.ActionPerformed) {
+                    context.openAppNotificationSettings()
+                }
+            }
+        }
+    }
 
     LaunchedEffect(uiState) {
         when (val state = uiState) {
@@ -97,7 +125,13 @@ fun SettingsScreen(
                 title = "Notificaciones Push",
                 subtitle = "Recibir notificaciones de sorteos y eventos",
                 checked = settings.notificationsEnabled,
-                onCheckedChange = { viewModel.updateNotificationsSetting(it) }
+                onCheckedChange = { enabled ->
+                    if (enabled && context.needsNotificationPermission()) {
+                        requestNotificationPermission()
+                    } else {
+                        viewModel.updateNotificationsSetting(enabled)
+                    }
+                }
             )
 
             SettingsSwitchItem(

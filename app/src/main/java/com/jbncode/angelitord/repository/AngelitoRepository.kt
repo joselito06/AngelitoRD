@@ -7,7 +7,9 @@ import com.jbncode.angelitord.utils.AngelitoAssigner
 import com.jbncode.angelitord.utils.PreferencesManager
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.toObject
+import com.google.firebase.messaging.FirebaseMessaging
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 
@@ -398,6 +400,34 @@ class AngelitoRepository @Inject constructor(
         } else {
             Result.failure(Exception("Usuario no encontrado"))
         }
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    /**
+     * Guardar el token de notificaciones (FCM) en users/{uid}. [C-09]
+     * Si no se pasa el token, se pide a Firebase Messaging.
+     * Se usa merge para no borrar el resto del documento.
+     */
+    suspend fun saveFcmToken(userId: String, token: String? = null): Result<Unit> = try {
+        val fcmToken = token ?: FirebaseMessaging.getInstance().token.await()
+        usersCollection.document(userId)
+            .set(mapOf("fcmToken" to fcmToken), SetOptions.merge())
+            .await()
+        Result.success(Unit)
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    /**
+     * Quitar el token de notificaciones al cerrar sesión, para que este
+     * teléfono no siga recibiendo notificaciones del usuario. [C-09]
+     */
+    suspend fun clearFcmToken(userId: String): Result<Unit> = try {
+        usersCollection.document(userId)
+            .update("fcmToken", FieldValue.delete())
+            .await()
+        Result.success(Unit)
     } catch (e: Exception) {
         Result.failure(e)
     }

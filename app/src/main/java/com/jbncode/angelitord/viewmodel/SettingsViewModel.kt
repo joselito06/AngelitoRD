@@ -149,6 +149,17 @@ class SettingsViewModel @Inject constructor(
     }
 
     /**
+     * Mostrar la explicación del permiso de notificaciones solo una vez,
+     * y solo si el usuario no apagó las notificaciones en la app. [N-03]
+     */
+    fun shouldAskNotificationPermission(): Boolean =
+        !preferencesManager.notificationPermissionAsked && preferencesManager.notificationsEnabled
+
+    fun markNotificationPermissionAsked() {
+        preferencesManager.notificationPermissionAsked = true
+    }
+
+    /**
      * Actualizar configuración de notificaciones
      */
     fun updateNotificationsSetting(enabled: Boolean) {

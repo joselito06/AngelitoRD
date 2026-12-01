@@ -19,6 +19,7 @@ class PreferencesManager @Inject constructor(
         private const val KEY_SOUND_ENABLED = "sound_enabled"
         private const val KEY_DARK_THEME_ENABLED = "dark_theme_enabled"
         private const val KEY_ANALYTICS_ENABLED = "analytics_enabled"
+        private const val KEY_NOTIFICATION_PERMISSION_ASKED = "notification_permission_asked"
     }
 
     // Notificaciones
@@ -45,6 +46,11 @@ class PreferencesManager @Inject constructor(
     var analyticsEnabled: Boolean
         get() = prefs.getBoolean(KEY_ANALYTICS_ENABLED, true)
         set(value) = prefs.edit().putBoolean(KEY_ANALYTICS_ENABLED, value).apply()
+
+    // Ya se mostró la explicación para pedir el permiso de notificaciones [N-03]
+    var notificationPermissionAsked: Boolean
+        get() = prefs.getBoolean(KEY_NOTIFICATION_PERMISSION_ASKED, false)
+        set(value) = prefs.edit().putBoolean(KEY_NOTIFICATION_PERMISSION_ASKED, value).apply()
 
     /**
      * Cargar todas las configuraciones

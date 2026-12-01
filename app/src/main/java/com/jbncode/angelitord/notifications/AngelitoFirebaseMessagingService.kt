@@ -1,69 +1,67 @@
 package com.jbncode.angelitord.notifications
 
-import android.app.NotificationChannel
-import android.app.NotificationManager
+import android.util.Log
+import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
+import com.jbncode.angelitord.R
+import com.jbncode.angelitord.repository.AngelitoRepository
+import com.jbncode.angelitord.utils.NotificationManagerHelper
+import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import javax.inject.Inject
 
-
+@AndroidEntryPoint
 class AngelitoFirebaseMessagingService : FirebaseMessagingService() {
+
+    @Inject lateinit var notificationHelper: NotificationManagerHelper
+    @Inject lateinit var repository: AngelitoRepository
+    @Inject lateinit var firebaseAuth: FirebaseAuth
+
+    // No se cancela en onDestroy: el servicio puede destruirse justo después de
+    // onNewToken y el guardado del token debe terminar igual.
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    /**
+     * Con la app abierta, Android no muestra la notificación solo: hay que mostrarla aquí. [N-02]
+     * Con la app en segundo plano, los mensajes con "notification" los muestra el sistema
+     * (canal e ícono por defecto en el AndroidManifest) y los de solo datos llegan aquí.
+     */
     override fun onMessageReceived(message: RemoteMessage) {
         super.onMessageReceived(message)
 
-        message.notification?.let {
-            showNotification(
-                title = it.title ?: "Angelito RD",
-                body = it.body ?: "",
-                data = message.data
-            )
-        }
+        val title = message.notification?.title
+            ?: message.data["title"]
+            ?: getString(R.string.app_name)
+        val body = message.notification?.body
+            ?: message.data["body"]
+            ?: return
+
+        notificationHelper.showPushNotification(
+            title = title,
+            body = body,
+            data = message.data
+        )
     }
 
+    /**
+     * El token cambió: guardarlo en users/{uid} si hay sesión. [C-09]
+     * Si no hay sesión, se guarda la próxima vez que el usuario inicie sesión.
+     */
     override fun onNewToken(token: String) {
         super.onNewToken(token)
-        // Actualizar el token en Firebase Firestore para este usuario
-        // Esto se debe hacer en el ViewModel/Repository cuando el usuario inicie sesión
+        val userId = firebaseAuth.currentUser?.uid ?: return
+
+        serviceScope.launch {
+            repository.saveFcmToken(userId, token)
+                .onFailure { Log.w(TAG, "No se pudo guardar el token FCM", it) }
+        }
     }
 
-    private fun showNotification(title: String, body: String, data: Map<String, String>) {
-        val channelId = "angelito_channel"
-        val notificationManager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
-
-        // Crear canal de notificación para Android 8.0+
-        val channel = NotificationChannel(
-            channelId,
-            "Notificaciones de Angelito",
-            NotificationManager.IMPORTANCE_HIGH
-        ).apply {
-            description = "Notificaciones sobre sorteos y actualizaciones de grupos"
-        }
-        notificationManager.createNotificationChannel(channel)
-
-        /*// Intent para abrir la app al tocar la notificación
-        val intent = Intent(this, Class.forName("com.angelitord.MainActivity")).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK
-            data.forEach { (key, value) ->
-                putExtra(key, value)
-            }
-        }
-
-        val pendingIntent = PendingIntent.getActivity(
-            this,
-            0,
-            intent,
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        )
-
-        val notification = NotificationCompat.Builder(this, channelId)
-            .setSmallIcon(R.drawable.ic_notification) // Debes crear este icono
-            .setContentTitle(title)
-            .setContentText(body)
-            .setStyle(NotificationCompat.BigTextStyle().bigText(body))
-            .setPriority(NotificationCompat.PRIORITY_HIGH)
-            .setAutoCancel(true)
-            .setContentIntent(pendingIntent)
-            .build()
-
-        notificationManager.notify(System.currentTimeMillis().toInt(), notification)*/
+    private companion object {
+        const val TAG = "AngelitoFCM"
     }
 }

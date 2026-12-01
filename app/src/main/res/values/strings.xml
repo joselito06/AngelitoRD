@@ -1,3 +1,11 @@
 <resources>
     <string name="app_name">AngelitoRD</string>
+
+    <!-- Permiso de notificaciones [N-03] -->
+    <string name="notification_permission_title">¿Te avisamos del sorteo?</string>
+    <string name="notification_permission_message">Activa las notificaciones para saber cuándo se haga el sorteo de tus grupos, cuando cambien la fecha o el lugar del evento y cuando se acerque el día del intercambio.</string>
+    <string name="notification_permission_accept">Activar</string>
+    <string name="notification_permission_later">Ahora no</string>
+    <string name="notification_permission_denied">Las notificaciones están desactivadas para AngelitoRD. Puedes activarlas en los ajustes del teléfono.</string>
+    <string name="notification_permission_open_settings">Abrir ajustes</string>
 </resources>
