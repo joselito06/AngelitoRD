@@ -1,6 +1,7 @@
 package com.jbncode.angelitord.models
 
 import androidx.annotation.Keep
+import com.google.firebase.firestore.PropertyName
 import java.security.Timestamp
 @Keep
 data class User(
@@ -12,5 +13,6 @@ data class User(
     val fcmToken: String = "", // Para notificaciones push
     val createdAt: Long = System.currentTimeMillis(),
     val deletedAt: Timestamp? = null,
-    val isAnonymized: Boolean = false
+    @get:PropertyName("isAnonymized") @set:PropertyName("isAnonymized")
+    var isAnonymized: Boolean = false // [SD-02]
 )

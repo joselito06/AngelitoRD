@@ -2,6 +2,7 @@ package com.jbncode.angelitord.models
 
 import androidx.annotation.Keep
 import com.google.firebase.firestore.DocumentId
+import com.google.firebase.firestore.PropertyName
 
 @Keep
 data class AngelitoGroup(
@@ -17,7 +18,8 @@ data class AngelitoGroup(
     val description: String = "",
     val createdAt: Long = System.currentTimeMillis(),
     val revealedAt: Long? = null, // Cuando se revelen los angelitos
-    val isLocked: Boolean = false, // Si está bloqueado no pueden unirse más personas
+    @get:PropertyName("isLocked") @set:PropertyName("isLocked")
+    var isLocked: Boolean = false, // Si está bloqueado no pueden unirse más personas [M-01, SD-02]
     val locationName: String = "", // Nombre del lugar (ej: "Casa de Juan")
     val locationLatitude: Double? = null, // Latitud para el mapa
     val locationLongitude: Double? = null, // Longitud para el mapa

@@ -12,7 +12,7 @@ import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 
 class AngelitoRepository @Inject constructor(
-    firestore: FirebaseFirestore,
+    private val firestore: FirebaseFirestore,
     private val preferencesManager: PreferencesManager
 ) {
     private val groupsCollection = firestore.collection("angelito_groups")
@@ -58,32 +58,42 @@ class AngelitoRepository @Inject constructor(
     }
 
     /**
-     * Agregar miembro al grupo
+     * Agregar miembro al grupo.
+     * Solo si el grupo está abierto: sin sorteo (PENDING/READY) y sin bloqueo. [E-11, M-01]
+     * Se hace en una transacción para que nadie entre mientras se hace el sorteo.
      */
     suspend fun addMemberToGroup(groupId: String, userId: String): Result<Unit> {
         return try {
             val groupRef = groupsCollection.document(groupId)
-            val group = groupRef.get().await().toObject<AngelitoGroup>() ?: return Result.failure(
-                Exception("Grupo no encontrado")
-            )
 
-            if (group.isLocked) {
-                return Result.failure(Exception("Este grupo está bloqueado y no acepta nuevos miembros"))
-            }
+            firestore.runTransaction { transaction ->
+                val group = transaction.get(groupRef).toObject<AngelitoGroup>()
+                    ?: throw Exception("Grupo no encontrado")
 
-            if (group.members.contains(userId)) {
-                return Result.failure(Exception("El usuario ya está en el grupo"))
-            }
+                if (group.members.contains(userId)) {
+                    throw Exception("El usuario ya está en el grupo")
+                }
 
-            val updatedMembers = group.members + userId
-            val newStatus = if (updatedMembers.size >= 3) GroupStatus.READY else GroupStatus.PENDING
+                if (group.status != GroupStatus.PENDING && group.status != GroupStatus.READY) {
+                    throw Exception("Este grupo ya hizo el sorteo y no acepta nuevos miembros")
+                }
 
-            groupRef.update(
-                mapOf(
-                    "members" to updatedMembers,
-                    "status" to newStatus
+                if (group.isLocked) {
+                    throw Exception("Este grupo está bloqueado y no acepta nuevos miembros")
+                }
+
+                // El grupo está abierto: el estado solo puede ser PENDING o READY
+                val updatedMembers = group.members + userId
+                val newStatus = if (updatedMembers.size >= 3) GroupStatus.READY else GroupStatus.PENDING
+
+                transaction.update(
+                    groupRef,
+                    mapOf(
+                        "members" to updatedMembers,
+                        "status" to newStatus
+                    )
                 )
-            ).await()
+            }.await()
 
             Result.success(Unit)
         } catch (e: Exception) {
@@ -163,33 +173,40 @@ class AngelitoRepository @Inject constructor(
     }
 
     /**
-     * Realizar el sorteo de angelitos
+     * Realizar el sorteo de angelitos.
+     * Al sortear, el grupo se bloquea automáticamente. [S-04]
+     * Se hace en una transacción para que el sorteo use la lista de miembros real.
      */
     suspend fun performDraw(groupId: String): Result<Map<String, String>> {
         return try {
             val groupRef = groupsCollection.document(groupId)
-            val group = groupRef.get().await().toObject<AngelitoGroup>() ?: return Result.failure(
-                Exception("Grupo no encontrado")
-            )
 
-            if (group.status != GroupStatus.READY) {
-                return Result.failure(Exception("El grupo no está listo para el sorteo"))
-            }
+            val assignments = firestore.runTransaction { transaction ->
+                val group = transaction.get(groupRef).toObject<AngelitoGroup>()
+                    ?: throw Exception("Grupo no encontrado")
 
-            if (group.members.size < 3) {
-                return Result.failure(Exception("Se necesitan al menos 3 miembros"))
-            }
+                if (group.status != GroupStatus.READY) {
+                    throw Exception("El grupo no está listo para el sorteo")
+                }
 
-            // Generar asignaciones
-            val assignments = AngelitoAssigner.assignAngelitos(group.members)
+                if (group.members.size < 3) {
+                    throw Exception("Se necesitan al menos 3 miembros")
+                }
 
-            // Actualizar en Firebase
-            groupRef.update(
-                mapOf(
-                    "assignments" to assignments,
-                    "status" to GroupStatus.ASSIGNED
+                // Generar asignaciones
+                val assignments = AngelitoAssigner.assignAngelitos(group.members)
+
+                transaction.update(
+                    groupRef,
+                    mapOf(
+                        "assignments" to assignments,
+                        "status" to GroupStatus.ASSIGNED,
+                        "isLocked" to true
+                    )
                 )
-            ).await()
+
+                assignments
+            }.await()
 
             Result.success(assignments)
         } catch (e: Exception) {

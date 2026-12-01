@@ -93,10 +93,17 @@ service cloud.firestore {
                (request.resource.data.members.size() >= 3 ? resource.data.status : 'PENDING');
       }
 
-      // Admin: puede editar todo menos transferir la administración
+      // Admin: puede editar todo menos transferir la administración.
+      // - Con el sorteo hecho, los miembros no cambian (primero se disuelve). [E-11, M-03]
+      // - Al sortear (pasar a ASSIGNED), el grupo queda bloqueado. [S-04]
       function isAdminUpdate() {
         return uid() == resource.data.adminId
-          && request.resource.data.adminId == resource.data.adminId;
+          && request.resource.data.adminId == resource.data.adminId
+          && (isOpenForChanges()
+              || request.resource.data.members == resource.data.members)
+          && (request.resource.data.status != 'ASSIGNED'
+              || resource.data.status == 'ASSIGNED'
+              || request.resource.data.get('isLocked', false) == true);
       }
 
       allow update: if isSignedIn() && (isAdminUpdate() || isJoining() || isLeaving());
