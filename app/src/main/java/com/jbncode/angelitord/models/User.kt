@@ -13,6 +13,7 @@ data class User(
     val fcmToken: String = "", // Para notificaciones push
     val createdAt: Long = System.currentTimeMillis(),
     val deletedAt: Timestamp? = null, // Cuenta eliminada (anonimizada) [C-07]
+    val lastActiveAt: Timestamp? = null, // Última vez que abrió la app (hora del servidor) [C-10]
     @get:PropertyName("isAnonymized") @set:PropertyName("isAnonymized")
     var isAnonymized: Boolean = false // [SD-02]
 )

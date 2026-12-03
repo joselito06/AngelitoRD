@@ -24,7 +24,7 @@ Al terminar un requisito, cambia su Estado aquí y en la hoja.
 | C-07 | Al eliminar cuenta en un grupo ya sorteado: anonimizar como "Usuario eliminado" en vez de sacarlo | Nuevo | Funciona | Alta | 1 | Sistema | Hecho: el usuario se queda en members de los grupos sorteados y users/{uid} se reemplaza por { name: "Usuario eliminado", isAnonymized, deletedAt } sin datos personales. deletedAt pasó a com.google.firebase.Timestamp. Ver S-12 |
 | C-08 | Al eliminar cuenta siendo admin: pasar la administración al miembro más antiguo | Nuevo | Funciona | Alta | 1 | Sistema | Hecho: pasa al primero en members después del admin; si era el único miembro, el grupo se elimina (M-09). Regla isValidAdminTransfer: solo a alguien que ya es miembro |
 | C-09 | Guardar el token de notificaciones (FCM) del usuario al iniciar sesión y cuando cambie | Corrección | Funciona | Alta | 1 | Sistema | Hecho: se guarda en users/{uid} (merge) al iniciar sesión, al registrarse, al abrir la app con sesión y en onNewToken; se borra al cerrar sesión. Con el plan Spark solo sirve para anuncios desde la consola (N-01) |
-| C-10 | Registrar la última actividad del usuario (lastActiveAt) al abrir la app | Nuevo | No existe | Media | 2 | Sistema | Necesario para detectar admin inactivo (M-10) |
+| C-10 | Registrar la última actividad del usuario (lastActiveAt) al abrir la app | Nuevo | Funciona | Media | 2 | Sistema | Hecho: users/{uid}.lastActiveAt con la hora del servidor, como máximo 1 escritura al día (el día se guarda en el teléfono; se llama en MainActivity.onStart y al iniciar sesión). Reglas: solo puede ser request.time o quedar igual, para que M-10 no se pueda falsear |
 | C-11 | Iniciar sesión con Google | Sugerido | No existe | Media | 2 | Usuario | Reduce fricción en el registro |
 | C-12 | Verificación de correo al registrarse | Sugerido | No existe | Baja | 3 | Usuario | sendEmailVerification de Firebase Auth |
 | C-13 | Avatar con iniciales de color (o foto de perfil) | Sugerido | No existe | Media | 3 | Usuario | El campo avatarUrl existe pero no se usa |
@@ -112,7 +112,7 @@ Al terminar un requisito, cambia su Estado aquí y en la hoja.
 | A-02 | Lista de deseos por miembro, visible para quien le regala | Sugerido | No existe | Alta | 2 | Miembro | Subcolección wishlist o campo en el miembro del grupo |
 | A-03 | Mostrar presupuesto, fecha y lugar junto a mi angelito | Sugerido | No existe | Media | 3 | Miembro | |
 | A-04 | Animación al revelar (caja de regalo que se abre) | Sugerido | No existe | Media | 3 | Miembro | |
-| A-05 | Registrar cuándo cada miembro abrió su angelito (viewedAt) | Sugerido | No existe | Media | 2 | Sistema | Necesario para M-14 y S-07 |
+| A-05 | Registrar cuándo cada miembro abrió su angelito (viewedAt) | Sugerido | Funciona | Media | 2 | Sistema | Hecho: assignments/{uid}.viewedAt la primera vez que lo abre (1 escritura). Reglas: solo quien da, una vez, solo ese campo y con la hora del servidor. Ojo para M-14 y S-07: el admin no puede leer assignments de otros (verían receiverId); harán falta un campo aparte en el grupo (por ejemplo, viewedBy) |
 | A-06 | Chat anónimo con mi angelito | Sugerido | Descartado | Baja | 4 | Miembro | Descartado por costo: muchas lecturas y escrituras de Firestore en el plan Spark |
 
 ## Ciclo de vida del grupo

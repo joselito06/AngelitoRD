@@ -7,6 +7,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.firestore.FirebaseFirestore
 import com.jbncode.angelitord.repository.UnitOfWork
+import com.jbncode.angelitord.utils.PreferencesManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -14,13 +15,15 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
+import java.time.LocalDate
 import javax.inject.Inject
 
 @HiltViewModel
 class AuthViewModel @Inject constructor(
     private val firebaseAuth: FirebaseAuth,
     private val firestore: FirebaseFirestore,
-    private val unitOfWork: UnitOfWork
+    private val unitOfWork: UnitOfWork,
+    private val preferencesManager: PreferencesManager
 ) : ViewModel() {
     private val _authState = MutableStateFlow<AuthState>(AuthState.Initial)
     val authState: StateFlow<AuthState> = _authState.asStateFlow()
@@ -36,6 +39,28 @@ class AuthViewModel @Inject constructor(
 
         // Sesión guardada de una vez anterior: refrescar el token FCM [C-09]
         firebaseAuth.currentUser?.uid?.let { syncFcmToken(it) }
+    }
+
+    private var lastActiveInFlight = false
+
+    /**
+     * Guardar lastActiveAt como máximo una vez al día (1 escritura al día por usuario). [C-10]
+     * Se llama cada vez que la app pasa a primer plano (MainActivity.onStart) y al iniciar
+     * sesión; el día ya guardado en el teléfono evita escribir de nuevo.
+     */
+    fun recordDailyActivity() {
+        val userId = firebaseAuth.currentUser?.uid ?: return
+        val today = LocalDate.now().toString()
+        if (lastActiveInFlight || preferencesManager.getLastActiveDay(userId) == today) return
+
+        lastActiveInFlight = true
+        viewModelScope.launch {
+            unitOfWork.angelitoRepository.saveLastActive(userId)
+                // Solo se marca el día si se guardó; si no, se reintenta la próxima vez
+                .onSuccess { preferencesManager.setLastActiveDay(userId, today) }
+                .onFailure { Log.w(TAG, "No se pudo guardar lastActiveAt", it) }
+            lastActiveInFlight = false
+        }
     }
 
     /**
@@ -80,6 +105,7 @@ class AuthViewModel @Inject constructor(
 
                 if (result.user != null) {
                     syncFcmToken(result.user!!.uid)
+                    recordDailyActivity()
                     _authState.value = AuthState.Success("¡Bienvenido!")
                     _currentUser.value = result.user
                 } else {
@@ -158,6 +184,7 @@ class AuthViewModel @Inject constructor(
 
                     // Después de crear el documento, para que set() no borre el token
                     syncFcmToken(userId)
+                    recordDailyActivity()
 
                     // Nombre también en Auth: al crear o entrar a un grupo no hay que leer
                     // users/{uid} para llenar memberNames [P-01]

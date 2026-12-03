@@ -117,7 +117,8 @@ Las tres condiciones se validan en `firestore.rules` con la hora del servidor (`
 ## 9. Mi angelito
 
 1. ✅ Cada miembro ve solo a quién le regala, en estados `ASSIGNED` y `REVEALED`. [A-01]
-2. 🆕 Se registra cuándo lo abrió (`viewedAt`). El admin ve **quién ya lo abrió**, pero nunca a quién le tocó. [A-05, M-14]
+2. ✅ Se registra cuándo lo abrió (`viewedAt` en su propia asignación, una sola vez, con la hora del servidor). [A-05]
+   - 🆕 El admin ve **quién ya lo abrió**, pero nunca a quién le tocó. [M-14]
 3. 🆕 Lista de deseos por miembro, visible para quien le regala. [A-02]
 4. 🆕 En `REVEALED` todos ven la lista completa de quién le regaló a quién. [V-02]
 
@@ -127,7 +128,7 @@ Las tres condiciones se validan en `firestore.rules` con la hora del servidor (`
 2. ✅ En grupos ya sorteados, el usuario eliminado se **anonimiza** ("Usuario eliminado") en vez de sacarlo, para no romper el ciclo. [C-07]
 3. ✅ En grupos donde era admin, la administración pasa al miembro más antiguo; si era el único miembro, el grupo se elimina. [C-08, M-09]
 4. ✅ El token de notificaciones (FCM) se guarda al iniciar sesión y cuando cambia, y se borra al cerrar sesión. [C-09]
-5. 🆕 Se guarda `lastActiveAt` al abrir la app. [C-10]
+5. ✅ Se guarda `lastActiveAt` (hora del servidor) al abrir la app, como máximo una vez al día. [C-10]
 6. 🆕 Los datos privados (correo, token) se separan de los públicos (nombre, avatar). Los miembros de un grupo solo ven nombre y avatar de los demás. [SD-05]
 
 ## 11. Notificaciones

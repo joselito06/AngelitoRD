@@ -23,6 +23,18 @@ class PreferencesManager @Inject constructor(
         private const val KEY_NOTIFICATION_PERMISSION_ASKED = "notification_permission_asked"
         private const val KEY_SEEN_DRAWS = "seen_draws"
         private const val KEY_GROUP_SNAPSHOT_PREFIX = "group_snapshot_"
+        private const val KEY_LAST_ACTIVE_DAY_PREFIX = "last_active_day_"
+    }
+
+    /**
+     * Día (yyyy-MM-dd, hora del teléfono) en que se guardó lastActiveAt por última vez.
+     * Solo sirve para escribir como máximo una vez al día; la fecha real la pone el servidor. [C-10]
+     */
+    fun getLastActiveDay(userId: String): String? =
+        prefs.getString(KEY_LAST_ACTIVE_DAY_PREFIX + userId, null)
+
+    fun setLastActiveDay(userId: String, day: String) {
+        prefs.edit().putString(KEY_LAST_ACTIVE_DAY_PREFIX + userId, day).apply()
     }
 
     // ---- Avisos de sorteo (sin push entre usuarios) [N-01, N-06] ----

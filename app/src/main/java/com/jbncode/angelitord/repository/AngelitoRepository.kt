@@ -365,10 +365,18 @@ class AngelitoRepository @Inject constructor(
                 return Result.failure(Exception("Aún no se han asignado los angelitos"))
             }
 
-            val receiverId = assignmentsCollection(groupId).document(userId)
-                .get().await()
-                .getString("receiverId")
+            val assignmentRef = assignmentsCollection(groupId).document(userId)
+            val assignment = assignmentRef.get().await()
+            val receiverId = assignment.getString("receiverId")
                 ?: return Result.failure(Exception("No tienes asignación en este grupo"))
+
+            // A-05: la primera vez que lo abre, guardar viewedAt (1 escritura, una sola vez).
+            // Las reglas solo lo dejan escribir una vez. Si falla, igual se muestra el angelito.
+            if (!assignment.contains("viewedAt")) {
+                runCatching {
+                    assignmentRef.update("viewedAt", FieldValue.serverTimestamp()).await()
+                }
+            }
 
             // El nombre sale de memberNames (sin leer users/); solo grupos viejos sin migrar lo leen [P-01]
             val receiver = group.memberNames[receiverId]
@@ -594,6 +602,19 @@ class AngelitoRepository @Inject constructor(
         } else {
             Result.failure(Exception("Usuario no encontrado"))
         }
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    /**
+     * Guardar la última actividad del usuario con la hora del servidor. [C-10]
+     * Lo llama la app como máximo una vez al día (ver AuthViewModel.recordDailyActivity).
+     */
+    suspend fun saveLastActive(userId: String): Result<Unit> = try {
+        usersCollection.document(userId)
+            .set(mapOf("lastActiveAt" to FieldValue.serverTimestamp()), SetOptions.merge())
+            .await()
+        Result.success(Unit)
     } catch (e: Exception) {
         Result.failure(e)
     }

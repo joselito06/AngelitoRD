@@ -40,7 +40,19 @@ service cloud.firestore {
       // Los miembros necesitan ver nombres de los demás.
       // Pendiente: separar email/fcmToken en un documento privado.
       allow read: if isSignedIn();
-      allow create, update, delete: if isSignedIn() && uid() == userId;
+
+      // lastActiveAt [C-10] siempre es la hora del servidor (no la del teléfono):
+      // de él dependerá "Reclamar administración" (M-10), así que no se puede falsear.
+      function lastActiveOk() {
+        return !('lastActiveAt' in request.resource.data)
+          || request.resource.data.lastActiveAt == request.time
+          || (resource != null
+              && 'lastActiveAt' in resource.data
+              && request.resource.data.lastActiveAt == resource.data.lastActiveAt);
+      }
+
+      allow create, update: if isSignedIn() && uid() == userId && lastActiveOk();
+      allow delete: if isSignedIn() && uid() == userId;
     }
 
     // ====================================
@@ -246,8 +258,13 @@ service cloud.firestore {
           && (!existsAfter(groupPath())
               || groupAfter().status in ['READY', 'PENDING']);
 
-        // MODIFICAR: nadie por ahora (viewedAt llegará con A-05).
-        allow update: if false;
+        // MODIFICAR: solo quien da, para marcar viewedAt UNA vez, con la hora del
+        // servidor, sin tocar nada más (receiverId no cambia). [A-05]
+        allow update: if isSignedIn()
+          && uid() == giverId
+          && !('viewedAt' in resource.data)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['viewedAt'])
+          && request.resource.data.viewedAt == request.time;
       }
     }
   }

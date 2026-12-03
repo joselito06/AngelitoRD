@@ -71,6 +71,14 @@ import kotlin.getValue
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     val settingsViewModel: SettingsViewModel by viewModels()
+    // La misma instancia que usa AngelitoApp con hiltViewModel()
+    private val authViewModel: AuthViewModel by viewModels()
+
+    override fun onStart() {
+        super.onStart()
+        // Última actividad, como máximo una vez al día [C-10]
+        authViewModel.recordDailyActivity()
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
