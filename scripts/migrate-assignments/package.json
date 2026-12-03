@@ -1,0 +1,13 @@
+{
+  "name": "angelitord-migrate-assignments",
+  "private": true,
+  "description": "Migración de una sola vez: mueve el mapa assignments de cada grupo a angelito_groups/{id}/assignments/{giverId} [S-03]",
+  "main": "migrate.js",
+  "scripts": {
+    "dry-run": "node migrate.js",
+    "apply": "node migrate.js --apply"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.0"
+  }
+}
