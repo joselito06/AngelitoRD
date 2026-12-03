@@ -33,6 +33,9 @@ import androidx.navigation.compose.rememberNavController
 import com.jbncode.angelitord.models.AngelitoGroup
 import com.jbncode.angelitord.models.GroupStatus
 import com.jbncode.angelitord.ui.components.AppTopBarWithLogo
+import com.jbncode.angelitord.ui.components.DrawNoticeBanner
+import com.jbncode.angelitord.utils.hasUnseenDraw
+import com.jbncode.angelitord.utils.toDrawState
 import com.jbncode.angelitord.ui.components.NotificationPermissionPrompt
 import com.jbncode.angelitord.ui.components.needsNotificationPermission
 import com.jbncode.angelitord.ui.components.UserProfileMenu
@@ -496,6 +499,7 @@ fun HomeScreen(
 ) {
     val currentUser = FirebaseAuth.getInstance().currentUser
     val groups by viewModel.userGroups.collectAsState()
+    val seenDraws by viewModel.seenDraws.collectAsState()
     var groupToDelete by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(currentUser?.uid) {
@@ -511,6 +515,7 @@ fun HomeScreen(
             } else {
                 GroupsList(
                     groups = groups,
+                    seenDraws = seenDraws,
                     onGroupClick = onGroupClick,
                     onDeleteGroup = { groupId ->
                         groupToDelete = groupId
@@ -607,6 +612,7 @@ fun EmptyGroupsScreen() {
 @Composable
 fun GroupsList(
     groups: List<AngelitoGroup>,
+    seenDraws: Set<String>,
     onGroupClick: (String) -> Unit,
     onDeleteGroup: (String) -> Unit
 ) {
@@ -627,6 +633,7 @@ fun GroupsList(
             SwipeToDeleteGroupCard(
                 group = group,
                 isAdmin = isAdmin,
+                hasUnseenDraw = group.toDrawState().hasUnseenDraw(seenDraws),
                 onClick = { onGroupClick(group.groupId) },
                 onDelete = { onDeleteGroup(group.groupId) }
             )
@@ -639,6 +646,7 @@ fun GroupsList(
 fun SwipeToDeleteGroupCard(
     group: AngelitoGroup,
     isAdmin: Boolean,
+    hasUnseenDraw: Boolean,
     onClick: () -> Unit,
     onDelete: () -> Unit
 ) {
@@ -678,7 +686,7 @@ fun SwipeToDeleteGroupCard(
             }
         }
     ) {
-        GroupCard(group = group, onClick = onClick, isAdmin = isAdmin)
+        GroupCard(group = group, onClick = onClick, isAdmin = isAdmin, hasUnseenDraw = hasUnseenDraw)
     }
 }
 
@@ -687,7 +695,8 @@ fun SwipeToDeleteGroupCard(
 fun GroupCard(
     group: AngelitoGroup,
     onClick: () -> Unit,
-    isAdmin: Boolean = false
+    isAdmin: Boolean = false,
+    hasUnseenDraw: Boolean = false
 ) {
     Card(
         onClick = onClick,
@@ -767,6 +776,12 @@ fun GroupCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary
                 )
+            }
+
+            // N-06: "¡Ya se hizo el sorteo! Mira tu angelito" (tocar la tarjeta abre el grupo)
+            if (hasUnseenDraw) {
+                Spacer(modifier = Modifier.height(8.dp))
+                DrawNoticeBanner()
             }
         }
     }

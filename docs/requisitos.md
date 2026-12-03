@@ -101,8 +101,8 @@ Al terminar un requisito, cambia su Estado aquí y en la hoja.
 | S-09 | Exclusiones: personas que no pueden tocarse entre sí (ej. parejas) | Sugerido | No existe | Media | 3 | Admin | Agregar restricción en AngelitoAssigner |
 | S-10 | Opción de admin "solo organizo" (no participa en el sorteo) | Sugerido | No existe | Baja | 3 | Admin | |
 | S-11 | Botón con texto "Realizar sorteo" en vez de solo un ícono | Sugerido | Parcial | Media | 3 | Admin | ExtendedFloatingActionButton |
-| S-12 | Al disolver el sorteo, quitar del grupo a los usuarios anonimizados ("Usuario eliminado") | Nuevo | No existe | Media | 2 | Sistema | Solo se quedan para no romper el ciclo (C-07); sin sorteo ya no hacen falta. Recalcular el estado si quedan menos de 3 |
-| S-13 | Decidir si el grupo se desbloquea al disolver el sorteo | Nuevo | Por decidir | Media | 2 | Admin | Hoy sigue bloqueado y el admin lo desbloquea a mano. Las reglas de negocio no lo dicen |
+| S-12 | Al disolver el sorteo, quitar del grupo a los usuarios anonimizados ("Usuario eliminado") | Nuevo | Funciona | Media | 2 | Sistema | Hecho: dissolveDraw los quita de members y recalcula el estado. Los IDs salen de los miembros ya cargados (sin lecturas extra). Regla isDissolvingAndShrinking: al disolver solo se pueden quitar miembros, nunca al admin |
+| S-13 | Al disolver el sorteo, el grupo sigue bloqueado | Nuevo | Funciona | Media | 2 | Admin | Decidido: sigue bloqueado. El admin ve "El grupo sigue bloqueado. Desbloquéalo si quieres que entren más personas" |
 
 ## Mi angelito
 
@@ -129,12 +129,12 @@ Al terminar un requisito, cambia su Estado aquí y en la hoja.
 
 | ID | Requisito | Tipo | Estado | Prioridad | Fase | Rol | Notas técnicas |
 |---|---|---|---|---|---|---|---|
-| N-01 | Avisos entre usuarios sin servidor: avisos dentro de la app + revisión periódica con WorkManager y notificación local. FCM solo para anuncios desde la consola | Corrección | No existe | Alta | 1 | Sistema | Decisión plan Spark: sin Cloud Functions, así que no hay push entre usuarios. La clave nunca va en la app. Quitar sendGroupNotification, la clave vacía y OkHttp de GroupViewModel (D-07). La revisión periódica lee Firestore: intervalo largo y solo los grupos del usuario (P-01 a P-03) |
+| N-01 | Avisos entre usuarios sin servidor: avisos dentro de la app + revisión periódica con WorkManager y notificación local. FCM solo para anuncios desde la consola | Corrección | Funciona | Alta | 1 | Sistema | Hecho: sin sendGroupNotification, sin clave y sin OkHttp. GroupChangesWorker (WorkManager, cada ~12 h, solo con internet) lee una vez los grupos del usuario (1 lectura por grupo, mínimo 1; nada si no hay sesión, notificaciones apagadas o sin permiso), compara con lo guardado en el teléfono y muestra una notificación local que abre la app. La lógica está en utils/DrawNotices.kt con pruebas |
 | N-02 | Mostrar la notificación cuando la app está abierta | Corrección | Funciona | Alta | 1 | Sistema | Hecho: AngelitoFirebaseMessagingService usa NotificationManagerHelper.showPushNotification; respeta el ajuste de la app y el permiso, y al tocarla abre MainActivity con los datos (groupId listo para N-09). También muestra mensajes de solo datos |
 | N-03 | Pedir permiso de notificaciones en Android 13 o más nuevo | Corrección | Funciona | Alta | 1 | Usuario | Hecho: NotificationPermissionPrompt explica antes de pedir; sale una vez cuando el usuario ya tiene un grupo. En Configuración se pide al activar el interruptor y, si se niega, ofrece abrir los ajustes |
 | N-04 | Aviso al admin cuando llega una solicitud de entrada | Nuevo | No existe | Alta | 2 | Admin | Con el método de N-01: contador en el grupo + revisión periódica con notificación local |
 | N-05 | Aviso al invitado cuando su solicitud es aceptada o rechazada | Sugerido | No existe | Media | 2 | Invitado | Con el método de N-01 |
-| N-06 | Aviso a todos cuando se hace o se disuelve el sorteo | Corrección | No existe | Alta | 1 | Sistema | Con el método de N-01: la revisión periódica detecta el cambio de estado (drawnAt) y muestra una notificación local; dentro de la app, aviso en el grupo |
+| N-06 | Aviso a todos cuando se hace o se disuelve el sorteo | Corrección | Funciona | Alta | 1 | Sistema | Hecho: aviso "¡Ya se hizo el sorteo! Mira tu angelito" en la tarjeta y el detalle hasta ver el angelito de ese sorteo (marca groupId:drawnAt guardada en el teléfono), más la notificación local de N-01 al hacerse, rehacerse o disolverse. Lo ya visto en la app no se vuelve a notificar |
 | N-07 | Aviso al nuevo admin cuando recibe la administración | Nuevo | No existe | Media | 2 | Admin | Con el método de N-01 |
 | N-08 | Recordatorios antes del evento (7 días y 1 día antes) | Sugerido | No existe | Media | 3 | Sistema | Notificaciones locales programadas en el teléfono con la fecha del evento (WorkManager/AlarmManager). Reprogramar si cambia la fecha |
 | N-09 | Al tocar una notificación se abre el grupo correspondiente | Sugerido | No existe | Media | 2 | Usuario | |
@@ -147,7 +147,7 @@ Al terminar un requisito, cambia su Estado aquí y en la hoja.
 | SD-01 | Reglas de Firestore corregidas: paréntesis del caso READY, consultas solo de mis grupos, regla para user_settings | Corrección | Con error | Alta | 1 | Sistema | Versión corregida en firestore.rules. Probar en el Rules Playground antes de publicar |
 | SD-02 | Corregir el nombre de los campos isLocked e isAnonymized con @PropertyName | Corrección | Funciona | Alta | 1 | Sistema | Hecho: @get:/@set:PropertyName en AngelitoGroup.isLocked y User.isAnonymized (pasaron a var). Sin migración: toggleGroupLock ya escribía isLocked |
 | SD-03 | Reglas de Firestore para solicitudes, códigos, asignaciones, transferencia y grupo abandonado | Nuevo | Parcial | Alta | 2 | Sistema | Hechas: asignaciones (S-03) y transferencia de admin (C-08). Faltan: solicitudes, códigos y grupo abandonado. Cada regla de negocio debe validarse en el servidor, no solo en la app |
-| SD-04 | Guardar firestore.rules en el repositorio y publicarlo con Firebase CLI | Sugerido | No existe | Alta | 1 | Sistema | |
+| SD-04 | Guardar firestore.rules en el repositorio y publicarlo con Firebase CLI | Sugerido | Funciona | Alta | 1 | Sistema | Hecho: firebase.json (solo Firestore) y .firebaserc con alias dev (angelitord-dev) y prod (angelitord-120de). Desplegar con `firebase deploy --only firestore:rules --project <dev\|prod>`. Pasos en docs/publicacion.md |
 | SD-05 | Separar datos privados del perfil (correo, token) de los públicos (nombre, avatar) | Sugerido | No existe | Media | 2 | Sistema | Hoy cualquier usuario con sesión puede leer el correo de todos |
 | SD-06 | Firebase App Check para bloquear apps modificadas | Sugerido | No existe | Media | 3 | Sistema | |
 
@@ -166,7 +166,7 @@ Al terminar un requisito, cambia su Estado aquí y en la hoja.
 | CF-01 | Tema oscuro | Existente | Funciona | Media | — | Usuario | |
 | CF-02 | Guardar la configuración en Firestore | Corrección | Con error | Media | 1 | Usuario | Falta regla para user_settings (incluida en SD-01) |
 | CF-03 | Limpiar caché | Existente | Funciona | Baja | — | Usuario | |
-| CF-04 | Forzar actualización con versión mínima en Remote Config | Existente | Funciona | Alta | — | Sistema | Cambiar intervalo de consulta de 30 s a 1 hora en producción |
+| CF-04 | Forzar actualización con versión mínima en Remote Config | Existente | Funciona | Alta | — | Sistema | Hecho: intervalo de consulta de 1 hora en release y 30 s en debug (BuildConfig.DEBUG) |
 | CF-05 | Versión de la app en inglés | Sugerido | No existe | Baja | 4 | Usuario | Requiere UI-07 |
 | U-01 | Elegir el lugar del evento en un mapa (OpenStreetMap) | Existente | Funciona | Media | — | Admin | OSMLocationPickerDialog |
 | U-02 | Abrir la ubicación en la app de mapas | Existente | Funciona | Media | — | Miembro | |
@@ -210,5 +210,5 @@ Al terminar un requisito, cambia su Estado aquí y en la hoja.
 | D-04 | CHANGELOG / notas de versión | Sugerido | No existe | Baja | 4 | Equipo | |
 | D-05 | Pruebas unitarias de AngelitoAssigner y de los ViewModels | Sugerido | No existe | Media | 4 | Equipo | Hoy solo hay pruebas de ejemplo |
 | D-06 | Corregir el paquete de las pruebas (com.example → com.jbncode) | Corrección | Con error | Baja | 4 | Equipo | |
-| D-07 | Limpieza: quitar UnitOfWork, código comentado, FirebaseAuth en pantallas y OkHttp en el ViewModel | Sugerido | Parcial | Media | 4 | Equipo | |
+| D-07 | Limpieza: quitar UnitOfWork, código comentado, FirebaseAuth en pantallas y OkHttp en el ViewModel | Sugerido | Parcial | Media | 4 | Equipo | OkHttp ya se quitó (N-01). Faltan UnitOfWork, código comentado y FirebaseAuth en pantallas |
 | D-08 | Eventos de Analytics en momentos clave (grupo creado, solicitud, sorteo) | Sugerido | No existe | Baja | 4 | Equipo | La dependencia de Analytics ya está en el proyecto |

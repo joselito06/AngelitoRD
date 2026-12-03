@@ -8,10 +8,17 @@ import com.jbncode.angelitord.utils.PreferencesManager
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
+import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.toObject
 import com.google.firebase.messaging.FirebaseMessaging
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
+
+/** Resultado de disolver el sorteo: cuántos "Usuario eliminado" se quitaron y si el grupo sigue bloqueado. */
+data class DissolveDrawResult(
+    val removedAnonymized: Int,
+    val stillLocked: Boolean
+)
 
 class AngelitoRepository @Inject constructor(
     private val firestore: FirebaseFirestore,
@@ -261,12 +268,18 @@ class AngelitoRepository @Inject constructor(
     }
 
     /**
-     * Obtener todos los grupos donde el usuario es miembro
+     * Obtener todos los grupos donde el usuario es miembro.
+     * Una sola consulta: cuesta 1 lectura por grupo devuelto (mínimo 1 si no hay ninguno).
+     *
+     * @param source SERVER para la revisión periódica (no usar la caché del teléfono).
      */
-    suspend fun getUserGroups(userId: String): Result<List<AngelitoGroup>> = try {
+    suspend fun getUserGroups(
+        userId: String,
+        source: Source = Source.DEFAULT
+    ): Result<List<AngelitoGroup>> = try {
         val groups = groupsCollection
             .whereArrayContains("members", userId)
-            .get()
+            .get(source)
             .await()
             .documents
             .mapNotNull { it.toObject<AngelitoGroup>() }
@@ -337,9 +350,21 @@ class AngelitoRepository @Inject constructor(
     }
 
     /**
-     * Disolver sorteo (reiniciar el grupo al estado READY o PENDING)
+     * Disolver sorteo (reiniciar el grupo al estado READY o PENDING).
+     *
+     * - Borra las asignaciones en la misma operación. [S-03]
+     * - Quita de members a los usuarios anonimizados ("Usuario eliminado"): solo seguían en el
+     *   grupo para no romper el ciclo, y sin sorteo ya no hacen falta. [S-12]
+     * - El grupo sigue bloqueado si lo estaba (decisión S-13).
+     *
+     * @param anonymizedMemberIds miembros con isAnonymized = true. Los pasa el ViewModel con los
+     *   miembros que ya cargó, para no leer otra vez cada documento de users (cuidar lecturas).
      */
-    suspend fun dissolveDraw(groupId: String, adminId: String): Result<Unit> {
+    suspend fun dissolveDraw(
+        groupId: String,
+        adminId: String,
+        anonymizedMemberIds: Set<String> = emptySet()
+    ): Result<DissolveDrawResult> {
         return try {
             val groupRef = groupsCollection.document(groupId)
             val group = groupRef.get().await().toObject<AngelitoGroup>() ?: return Result.failure(
@@ -354,8 +379,14 @@ class AngelitoRepository @Inject constructor(
                 return Result.failure(Exception("No hay sorteo para disolver"))
             }
 
-            // Calcular nuevo status
-            val newStatus = if (group.members.size >= 3) GroupStatus.READY else GroupStatus.PENDING
+            // S-12: quitar a los anonimizados (nunca al admin)
+            val toRemove = anonymizedMemberIds
+                .filter { it in group.members && it != group.adminId }
+                .toSet()
+            val remainingMembers = group.members.filterNot { it in toRemove }
+
+            // Calcular nuevo status con los miembros que quedan
+            val newStatus = if (remainingMembers.size >= 3) GroupStatus.READY else GroupStatus.PENDING
 
             // Borrar las asignaciones y regresar el estado en la misma operación. [S-03]
             // No hace falta leerlas: los IDs son los de members (no cambian después del sorteo).
@@ -366,6 +397,7 @@ class AngelitoRepository @Inject constructor(
             batch.update(
                 groupRef,
                 mapOf(
+                    "members" to remainingMembers,
                     "status" to newStatus,
                     "revealedAt" to null,
                     "drawnAt" to null,
@@ -375,7 +407,12 @@ class AngelitoRepository @Inject constructor(
             )
             batch.commit().await()
 
-            Result.success(Unit)
+            Result.success(
+                DissolveDrawResult(
+                    removedAnonymized = toRemove.size,
+                    stillLocked = group.isLocked
+                )
+            )
         } catch (e: Exception) {
             Result.failure(e)
         }

@@ -107,9 +107,20 @@ service cloud.firestore {
           || request.resource.data.get('assignments', {}) == resource.data.get('assignments', {});
       }
 
+      // Disolver el sorteo: el grupo sorteado vuelve a READY/PENDING y solo se
+      // pueden QUITAR miembros (los "Usuario eliminado"), nunca agregar. [S-12]
+      // Quitar a otro al disolver equivale a disolver y luego expulsar (M-03).
+      function isDissolvingAndShrinking() {
+        return resource.data.status in ['ASSIGNED', 'REVEALED']
+          && request.resource.data.status in ['READY', 'PENDING']
+          && resource.data.members.hasAll(request.resource.data.members)
+          && resource.data.adminId in request.resource.data.members;
+      }
+
       // Admin: puede editar el grupo.
       // - La administración solo pasa a alguien que ya es miembro. [C-08]
-      // - Con el sorteo hecho, los miembros no cambian (primero se disuelve). [E-11, M-03]
+      // - Con el sorteo hecho, los miembros no cambian (primero se disuelve); al
+      //   disolver solo se pueden quitar. [E-11, M-03, S-12]
       // - Al sortear (pasar a ASSIGNED), el grupo queda bloqueado y sin mapa
       //   de asignaciones en el documento. [S-04, S-03]
       function isAdminUpdate() {
@@ -117,7 +128,8 @@ service cloud.firestore {
           && (request.resource.data.adminId == resource.data.adminId
               || isValidAdminTransfer())
           && (isOpenForChanges()
-              || request.resource.data.members == resource.data.members)
+              || request.resource.data.members == resource.data.members
+              || isDissolvingAndShrinking())
           && keepsNoNewAssignmentsMap()
           && (request.resource.data.status != 'ASSIGNED'
               || resource.data.status == 'ASSIGNED'

@@ -9,7 +9,8 @@ Toda la interfaz y los mensajes para el usuario van **en español**.
 
 - `docs/reglas-de-negocio.md` — reglas de negocio acordadas. Es la fuente de verdad: si el código o las reglas de Firestore no coinciden, se corrige el código.
 - `docs/requisitos.md` — los 132 requisitos con ID (C-01, E-07, S-03…), estado actual, prioridad y fase. Usa los IDs en commits y PRs.
-- `firestore.rules` — reglas de seguridad de Firestore. Mantenerlas en sincronía con las reglas de negocio.
+- `firestore.rules` — reglas de seguridad de Firestore. Mantenerlas en sincronía con las reglas de negocio. Se despliegan con Firebase CLI (`firebase.json`, `.firebaserc`: alias `dev` y `prod`).
+- `docs/publicacion.md` — pasos exactos para publicar una versión, probar las reglas y volver atrás.
 
 ## Tecnología
 
@@ -32,7 +33,7 @@ app/src/main/java/com/jbncode/angelitord/
   ui/components/           componentes reutilizables
   ui/theme/                colores, tipografía, tema
   utils/                   AngelitoAssigner (sorteo), ShareHelper, AdManager, NotificationManagerHelper, PreferencesManager
-  notifications/           AngelitoFirebaseMessagingService
+  notifications/           AngelitoFirebaseMessagingService, GroupChangesWorker (revisión periódica)
 scripts/migrate-assignments/  migración de una sola vez (Node + Admin SDK, corre en la computadora)
 ```
 
@@ -58,20 +59,19 @@ Colecciones de Firestore: `angelito_groups` (con la subcolección `assignments/{
 
 ## Errores conocidos (fase 1, prioridad alta)
 
-1. **N-01 / N-06** `GroupViewModel.sendGroupNotification` usa la API antigua de FCM (apagada) con OkHttp y una clave vacía. Quitarlo (y OkHttp) y reemplazarlo por avisos dentro de la app + WorkManager.
-2. **SD-01** Las reglas antiguas de Firestore tenían huecos graves; la versión corregida está en `firestore.rules` y falta publicarla (ver "Orden de publicación").
+1. **SD-01** Las reglas antiguas de Firestore tenían huecos graves; la versión corregida está en `firestore.rules` y falta publicarla (ver "Orden de publicación").
 
 ## Orden de publicación
 
-Cuando un cambio toca `firestore.rules` o el modelo de datos, las versiones viejas de la app pueden dejar de funcionar. Publicar en este orden:
+Cuando un cambio toca `firestore.rules` o el modelo de datos, las versiones viejas de la app pueden dejar de funcionar. Publicar en este orden (detalle en `docs/publicacion.md`; siempre probar antes en `--project dev`):
 
 1. **App nueva** en Google Play y subir `min_version_required` en Remote Config (la pantalla de actualización obligatoria ya existe).
-2. **Reglas:** `firebase deploy --only firestore:rules`.
+2. **Reglas:** `firebase deploy --only firestore:rules --project prod`.
 3. **Migración de datos**, si hace falta (por ejemplo, `scripts/migrate-assignments`: primero `npm run dry-run`, luego `npm run apply`).
 
 ## Plan por fases
 
-1. Arreglos críticos (los de arriba + reglas de negocio documentadas). Ya hechos: M-01, SD-02, E-11, S-04, N-02, N-03, C-06 a C-09, S-03, A-01.
+1. Arreglos críticos (los de arriba + reglas de negocio documentadas). Ya hechos: M-01, SD-02, E-11, S-04, N-01, N-02, N-03, N-06, C-06 a C-09, S-03, A-01, S-12, S-13.
 2. Funciones nuevas: solicitudes de entrada, código corto + enlace + QR, transferencia de admin, grupo abandonado, datos en vivo, lista de deseos, ahorro de lecturas (P-01 a P-03).
 3. Diseño y tutoriales: paleta de marca, indicador de pasos, introducción inicial, consejos en contexto.
 4. Documentación y calidad: README, pruebas, limpieza de código.

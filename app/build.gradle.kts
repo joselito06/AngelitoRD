@@ -77,6 +77,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true // BuildConfig.DEBUG para Remote Config [CF-04]
     }
 }
 
@@ -92,9 +93,11 @@ dependencies {
 
     //
     implementation(libs.openstreetmap.oms)
-    implementation(libs.squareup.okhttp)
     implementation("com.google.android.gms:play-services-location:21.3.0")
     implementation("org.json:json:20251224")
+
+    // WorkManager: revisión periódica de grupos (avisos sin push) [N-01]
+    implementation(libs.androidx.work.runtime.ktx)
 
     //Navigation
     implementation(libs.navigation.compose)

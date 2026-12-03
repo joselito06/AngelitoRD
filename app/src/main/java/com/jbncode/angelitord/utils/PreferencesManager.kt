@@ -3,6 +3,7 @@ package com.jbncode.angelitord.utils
 import android.content.Context
 import android.content.SharedPreferences
 import dagger.hilt.android.qualifiers.ApplicationContext
+import org.json.JSONObject
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -20,6 +21,38 @@ class PreferencesManager @Inject constructor(
         private const val KEY_DARK_THEME_ENABLED = "dark_theme_enabled"
         private const val KEY_ANALYTICS_ENABLED = "analytics_enabled"
         private const val KEY_NOTIFICATION_PERMISSION_ASKED = "notification_permission_asked"
+        private const val KEY_SEEN_DRAWS = "seen_draws"
+        private const val KEY_GROUP_SNAPSHOT_PREFIX = "group_snapshot_"
+    }
+
+    // ---- Avisos de sorteo (sin push entre usuarios) [N-01, N-06] ----
+
+    /** Sorteos cuyo angelito ya vio el usuario en este teléfono (claves de drawKey()). */
+    val seenDraws: Set<String>
+        get() = prefs.getStringSet(KEY_SEEN_DRAWS, emptySet())?.toSet() ?: emptySet()
+
+    fun markDrawSeen(drawKey: String) {
+        prefs.edit().putStringSet(KEY_SEEN_DRAWS, seenDraws + drawKey).apply()
+    }
+
+    /**
+     * Último estado conocido de los sorteos de cada grupo del usuario (groupId -> drawKey).
+     * Lo usan la app al cargar grupos y la revisión periódica para saber qué cambió.
+     */
+    fun getGroupSnapshot(userId: String): Map<String, String> {
+        val json = prefs.getString(KEY_GROUP_SNAPSHOT_PREFIX + userId, null) ?: return emptyMap()
+        return try {
+            val obj = JSONObject(json)
+            obj.keys().asSequence().associateWith { obj.getString(it) }
+        } catch (e: Exception) {
+            emptyMap()
+        }
+    }
+
+    fun saveGroupSnapshot(userId: String, snapshot: Map<String, String>) {
+        prefs.edit()
+            .putString(KEY_GROUP_SNAPSHOT_PREFIX + userId, JSONObject(snapshot).toString())
+            .apply()
     }
 
     // Notificaciones

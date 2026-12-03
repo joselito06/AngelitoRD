@@ -58,7 +58,7 @@ Leyenda: ✅ ya funciona así · 🔧 existe pero hay que corregirlo · 🆕 por
 ### 4.3 Bloqueo
 1. ✅ Solo el admin bloquea y desbloquea el grupo. Bloqueado = no se aceptan solicitudes nuevas. [M-01]
 2. ✅ Al hacer el sorteo, el grupo se bloquea automáticamente. [S-04]
-3. ❓ Por decidir: si al disolver el sorteo el grupo se desbloquea solo. Hoy sigue bloqueado y el admin lo desbloquea a mano. [S-13]
+3. ✅ Al disolver el sorteo, el grupo **sigue bloqueado**. El admin ve "El grupo sigue bloqueado. Desbloquéalo si quieres que entren más personas" y lo desbloquea a mano si quiere. [S-13]
 
 ## 5. Salir y expulsar
 
@@ -105,12 +105,13 @@ Las tres condiciones se validan en `firestore.rules` con la hora del servidor (`
 4. Al sortear: [S-04, S-05, N-06]
    - ✅ se guarda `drawnAt` y el grupo se bloquea;
    - 🆕 se cancelan las solicitudes pendientes [E-12];
-   - 🆕 los miembros se enteran con un aviso dentro de la app y con la revisión periódica en el teléfono (sección 11).
+   - ✅ los miembros se enteran con el aviso "¡Ya se hizo el sorteo! Mira tu angelito" en la tarjeta y en el detalle del grupo (hasta que ven su angelito de ese sorteo) y con la revisión periódica en el teléfono (sección 11).
 5. ✅ El admin puede **disolver** el sorteo y volver a sortear cuando quiera. Se borran las asignaciones en la misma operación. [S-06]
-   - 🆕 Antes de confirmar, la app le dice cuántos miembros ya vieron su angelito; los miembros se enteran como en el punto 4. [S-07]
+   - 🆕 Antes de confirmar, la app le dice cuántos miembros ya vieron su angelito. [S-07]
+   - ✅ Los miembros se enteran con la revisión periódica en el teléfono (sección 11). [N-06]
    - 🆕 No se puede disolver después de la fecha del evento. [S-08]
-   - 🆕 Al disolver, se quitan del grupo los usuarios anonimizados ("Usuario eliminado"): solo seguían ahí para no romper el ciclo. Si quedan menos de 3, el grupo vuelve a `PENDING`. [S-12]
-   - ❓ Por decidir: si el grupo se desbloquea al disolver (sección 4.3). [S-13]
+   - ✅ Al disolver, se quitan del grupo los usuarios anonimizados ("Usuario eliminado"): solo seguían ahí para no romper el ciclo. Si quedan menos de 3, el grupo vuelve a `PENDING`. Las reglas solo dejan **quitar** miembros al disolver, nunca agregar. [S-12]
+   - ✅ El grupo **sigue bloqueado** al disolver; la app se lo avisa al admin (sección 4.3). [S-13]
 6. 🆕 Opcionales: exclusiones (personas que no pueden tocarse, ej. parejas) [S-09] y admin "solo organizo" que no participa [S-10].
 
 ## 9. Mi angelito
@@ -135,8 +136,8 @@ Seguimos en el plan **Spark**, sin Cloud Functions, así que **no hay notificaci
 
 Cómo se entera cada persona:
 
-1. 🆕 **Dentro de la app:** avisos en la pantalla principal y en el grupo (por ejemplo, contador de solicitudes o "Ya se hizo el sorteo").
-2. 🆕 **Revisión periódica en el teléfono:** WorkManager revisa de vez en cuando los grupos del usuario y, si algo cambió, muestra una **notificación local**. El intervalo es largo para cuidar las lecturas de Firestore. [N-01, P-03]
+1. ✅ **Dentro de la app:** avisos en la pantalla principal y en el grupo. Hecho para el sorteo ("¡Ya se hizo el sorteo! Mira tu angelito"); falta para solicitudes y transferencia. Lo ya visto se guarda en el teléfono.
+2. ✅ **Revisión periódica en el teléfono:** WorkManager, cada ~12 horas y solo con internet, lee una vez los grupos del usuario (1 lectura por grupo, mínimo 1) y, si se hizo o se disolvió un sorteo, muestra una **notificación local** que abre la app. No lee nada si no hay sesión, si el usuario apagó las notificaciones o si no hay permiso. Lo que el usuario ya vio en la app no se vuelve a avisar. [N-01, N-06, P-03]
 3. 🆕 **Recordatorios del evento:** notificaciones locales programadas en el teléfono con la fecha del evento; se reprograman si la fecha cambia. [N-08]
 4. ✅ **FCM solo para anuncios** que se envían a mano desde la consola de Firebase (por ejemplo, a todos los usuarios). La notificación se muestra también con la app abierta, y se pide el permiso en Android 13+. [N-02, N-03, C-09]
 

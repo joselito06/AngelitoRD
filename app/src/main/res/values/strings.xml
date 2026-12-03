@@ -21,4 +21,19 @@
     <string name="delete_account_password_hint">Por seguridad, confirma tu contraseña.</string>
     <string name="delete_account_confirm">Eliminar mi cuenta</string>
     <string name="delete_account_cancel">Cancelar</string>
+
+    <!-- Avisos de sorteo sin push entre usuarios [N-01, N-06] -->
+    <string name="draw_notice_unseen">¡Ya se hizo el sorteo! Mira tu angelito</string>
+    <string name="draw_notice_drawn_title">¡Ya se hizo el sorteo! 🎁</string>
+    <string name="draw_notice_drawn_body">En “%1$s” ya puedes ver a quién le regalas.</string>
+    <string name="draw_notice_dissolved_title">Se disolvió el sorteo</string>
+    <string name="draw_notice_dissolved_body">El sorteo de “%1$s” se disolvió. Espera a que el admin sortee de nuevo.</string>
+
+    <!-- Disolver sorteo [S-12, S-13] -->
+    <string name="dissolve_done">Sorteo disuelto. El grupo está listo para sortear de nuevo.</string>
+    <string name="dissolve_still_locked">Sorteo disuelto. El grupo sigue bloqueado. Desbloquéalo si quieres que entren más personas.</string>
+    <plurals name="dissolve_removed_anonymized">
+        <item quantity="one">Se quitó a 1 usuario eliminado del grupo.</item>
+        <item quantity="other">Se quitaron %d usuarios eliminados del grupo.</item>
+    </plurals>
 </resources>

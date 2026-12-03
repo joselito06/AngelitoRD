@@ -23,6 +23,9 @@ import com.jbncode.angelitord.models.EventLocation
 import com.jbncode.angelitord.models.GroupStatus
 import com.jbncode.angelitord.models.User
 import com.jbncode.angelitord.ui.components.AppTopBar
+import com.jbncode.angelitord.ui.components.DrawNoticeBanner
+import com.jbncode.angelitord.utils.hasUnseenDraw
+import com.jbncode.angelitord.utils.toDrawState
 import com.jbncode.angelitord.ui.components.OSMEventLocationCard
 import com.jbncode.angelitord.utils.AdManager
 import com.jbncode.angelitord.utils.ShareHelper
@@ -50,6 +53,7 @@ fun GroupDetailScreen(
     val group by viewModel.currentGroup.collectAsState()
     val members by viewModel.groupMembers.collectAsState()
     val uiState by viewModel.uiState.collectAsState()
+    val seenDraws by viewModel.seenDraws.collectAsState()
 
     var showShareDialog by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
@@ -94,7 +98,28 @@ fun GroupDetailScreen(
                 viewModel.resetState()
             }
             is GroupUiState.DrawDissolved -> {
-                snackbarHostState.showSnackbar("Sorteo disuelto. El grupo está listo para sortear de nuevo.")
+                val result = (uiState as GroupUiState.DrawDissolved).result
+                // S-13: el grupo sigue bloqueado al disolver; se le avisa al admin
+                val message = buildString {
+                    append(
+                        context.getString(
+                            if (result.stillLocked) R.string.dissolve_still_locked
+                            else R.string.dissolve_done
+                        )
+                    )
+                    // S-12: se quitaron los "Usuario eliminado"
+                    if (result.removedAnonymized > 0) {
+                        append(" ")
+                        append(
+                            context.resources.getQuantityString(
+                                R.plurals.dissolve_removed_anonymized,
+                                result.removedAnonymized,
+                                result.removedAnonymized
+                            )
+                        )
+                    }
+                }
+                snackbarHostState.showSnackbar(message, duration = SnackbarDuration.Long)
                 viewModel.resetState()
             }
             is GroupUiState.GroupUpdated -> {
@@ -295,6 +320,15 @@ fun GroupDetailScreen(
                                     groupData.status == GroupStatus.REVEALED) &&
                             currentUserId != null
                         ) {
+                            // N-06: aviso hasta que el usuario vea su angelito de este sorteo
+                            if (groupData.toDrawState().hasUnseenDraw(seenDraws)) {
+                                item {
+                                    DrawNoticeBanner(
+                                        onClick = { viewModel.getMyAssignment(groupId, currentUserId) }
+                                    )
+                                    Spacer(modifier = Modifier.height(8.dp))
+                                }
+                            }
                             item {
                                 MyAssignmentCard(
                                     onClick = { viewModel.getMyAssignment(groupId, currentUserId) }
