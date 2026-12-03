@@ -5,6 +5,9 @@ Las reglas detalladas están en `docs/reglas-de-negocio.md`.
 
 **Tipo:** Existente = ya funciona · Corrección = existe pero con error · Nuevo = acordado · Sugerido = propuesta por confirmar
 **Fase:** 1 = Arreglos críticos · 2 = Funciones nuevas · 3 = Diseño y tutoriales · 4 = Documentación y calidad · — = ya existe
+**Estado:** Funciona · Parcial · Con error · No existe · Por decidir · Descartado
+
+**Plan de Firebase:** seguimos en el plan gratis **Spark** (decisión del 2 de diciembre de 2026). No se usan Cloud Functions ni nada que requiera Blaze, y se cuida la cantidad de lecturas de Firestore. Por eso no hay notificaciones push entre usuarios (ver Notificaciones).
 
 Al terminar un requisito, cambia su Estado aquí y en la hoja.
 
@@ -17,10 +20,10 @@ Al terminar un requisito, cambia su Estado aquí y en la hoja.
 | C-03 | Recuperar contraseña por correo | Existente | Funciona | Media | — | Usuario | ForgotPasswordDialog |
 | C-04 | Editar nombre y cambiar contraseña desde Perfil | Existente | Funciona | Media | — | Usuario | ProfileViewModel |
 | C-05 | Cerrar sesión | Existente | Funciona | Media | — | Usuario | Sugerido: cancelar suscripciones a temas de notificación al cerrar sesión |
-| C-06 | Eliminar cuenta: borrar datos y también el usuario de Firebase Auth | Corrección | Con error | Alta | 1 | Usuario | No borra el usuario de Auth (borra el doc users dos veces). Falla al borrar user_settings por falta de regla |
-| C-07 | Al eliminar cuenta en un grupo ya sorteado: anonimizar como "Usuario eliminado" en vez de sacarlo | Nuevo | No existe | Alta | 1 | Sistema | deleteUserNew existe pero no se usa. Mantiene el ciclo de regalos |
-| C-08 | Al eliminar cuenta siendo admin: pasar la administración al miembro más antiguo | Nuevo | No existe | Alta | 1 | Sistema | Hoy se borran todos sus grupos para todos los miembros |
-| C-09 | Guardar el token de notificaciones (FCM) del usuario al iniciar sesión y cuando cambie | Corrección | No existe | Alta | 1 | Sistema | onNewToken está vacío; fcmToken nunca se llena |
+| C-06 | Eliminar cuenta: borrar datos y también el usuario de Firebase Auth | Corrección | Funciona | Alta | 1 | Usuario | Hecho: el diálogo pide la contraseña y se vuelve a iniciar sesión antes de tocar datos. Orden: reautenticar → deleteAccountData (grupos, users, user_settings, token) → user.delete() → limpiar preferencias. Si falla, la cuenta sigue y se puede reintentar |
+| C-07 | Al eliminar cuenta en un grupo ya sorteado: anonimizar como "Usuario eliminado" en vez de sacarlo | Nuevo | Funciona | Alta | 1 | Sistema | Hecho: el usuario se queda en members de los grupos sorteados y users/{uid} se reemplaza por { name: "Usuario eliminado", isAnonymized, deletedAt } sin datos personales. deletedAt pasó a com.google.firebase.Timestamp. Ver S-12 |
+| C-08 | Al eliminar cuenta siendo admin: pasar la administración al miembro más antiguo | Nuevo | Funciona | Alta | 1 | Sistema | Hecho: pasa al primero en members después del admin; si era el único miembro, el grupo se elimina (M-09). Regla isValidAdminTransfer: solo a alguien que ya es miembro |
+| C-09 | Guardar el token de notificaciones (FCM) del usuario al iniciar sesión y cuando cambie | Corrección | Funciona | Alta | 1 | Sistema | Hecho: se guarda en users/{uid} (merge) al iniciar sesión, al registrarse, al abrir la app con sesión y en onNewToken; se borra al cerrar sesión. Con el plan Spark solo sirve para anuncios desde la consola (N-01) |
 | C-10 | Registrar la última actividad del usuario (lastActiveAt) al abrir la app | Nuevo | No existe | Media | 2 | Sistema | Necesario para detectar admin inactivo (M-10) |
 | C-11 | Iniciar sesión con Google | Sugerido | No existe | Media | 2 | Usuario | Reduce fricción en el registro |
 | C-12 | Verificación de correo al registrarse | Sugerido | No existe | Baja | 3 | Usuario | sendEmailVerification de Firebase Auth |
@@ -56,7 +59,7 @@ Al terminar un requisito, cambia su Estado aquí y en la hoja.
 | E-08 | El invitado ve "Esperando aprobación" en su pantalla principal y puede cancelar la solicitud | Nuevo | No existe | Media | 2 | Invitado | |
 | E-09 | El admin ve las solicitudes con Aceptar, Rechazar y Aceptar todas, con contador en el grupo | Nuevo | No existe | Alta | 2 | Admin | |
 | E-10 | Rechazar y bloquear: lista de bloqueados que también incluye a los expulsados | Nuevo | No existe | Media | 2 | Admin | Hoy un expulsado puede volver a entrar con el mismo código |
-| E-11 | Solo se puede solicitar entrada si el grupo no está sorteado ni bloqueado | Corrección | Con error | Alta | 1 | Sistema | Error actual: entrar a un grupo sorteado lo regresaba a READY y rompía el sorteo |
+| E-11 | Solo se puede solicitar entrada si el grupo no está sorteado ni bloqueado | Corrección | Funciona | Alta | 1 | Sistema | Hecho: addMemberToGroup en una transacción rechaza grupos sorteados o bloqueados y ya no cambia el estado de un grupo sorteado. En reglas: con sorteo, los miembros no cambian |
 | E-12 | Al bloquear el grupo o hacer el sorteo, se cancelan las solicitudes pendientes | Nuevo | No existe | Media | 2 | Sistema | |
 | E-13 | Aprobación automática opcional por grupo (apagada por defecto) | Nuevo | No existe | Baja | 3 | Admin | Para grupos de confianza, como la familia |
 | E-14 | Generar código nuevo; el anterior deja de funcionar | Nuevo | No existe | Media | 2 | Admin | |
@@ -68,7 +71,7 @@ Al terminar un requisito, cambia su Estado aquí y en la hoja.
 
 | ID | Requisito | Tipo | Estado | Prioridad | Fase | Rol | Notas técnicas |
 |---|---|---|---|---|---|---|---|
-| M-01 | El admin bloquea y desbloquea el grupo para que no entre nadie más | Corrección | Con error | Alta | 1 | Admin | Probable: el modelo guarda "locked" y la app escribe "isLocked". Usar @PropertyName. Validar también en reglas |
+| M-01 | El admin bloquea y desbloquea el grupo para que no entre nadie más | Corrección | Funciona | Alta | 1 | Admin | Hecho: el modelo lee isLocked con @PropertyName (SD-02); las reglas (isJoining) ya lo validaban |
 | M-02 | El admin expulsa miembros antes del sorteo | Existente | Funciona | Alta | — | Admin | |
 | M-03 | Después del sorteo, para expulsar a alguien el admin primero disuelve el sorteo | Existente | Funciona | Alta | — | Admin | Documentar como regla de negocio |
 | M-04 | El invitado puede salir del grupo antes del sorteo | Existente | Funciona | Alta | — | Invitado | |
@@ -90,7 +93,7 @@ Al terminar un requisito, cambia su Estado aquí y en la hoja.
 | S-01 | Sorteo con mínimo 3 miembros, solo el admin y solo en estado READY | Existente | Funciona | Alta | — | Admin | Las reglas de Firestore deben exigirlo también |
 | S-02 | Nadie se toca a sí mismo y todos dan y reciben | Existente | Funciona | Alta | — | Sistema | AngelitoAssigner |
 | S-03 | Asignaciones privadas: cada miembro solo puede leer la suya | Corrección | Funciona | Alta | 1 | Sistema | Hecho: assignments/{giverId} con reglas (solo la propia; todas en REVEALED). Falta publicar: app nueva + min_version_required, luego reglas, luego scripts/migrate-assignments. RIESGO ACEPTADO (sin plan Blaze): el sorteo se genera en el teléfono del admin, que con una app modificada podría verlo o arreglarlo. Para cerrarlo: Cloud Function |
-| S-04 | Bloquear el grupo automáticamente al hacer el sorteo | Sugerido | No existe | Alta | 1 | Sistema | Evita entradas después del sorteo |
+| S-04 | Bloquear el grupo automáticamente al hacer el sorteo | Sugerido | Funciona | Alta | 1 | Sistema | Hecho: performDraw guarda isLocked = true en la misma transacción; las reglas exigen el bloqueo al pasar a ASSIGNED. Ver S-13 |
 | S-05 | Guardar la fecha del sorteo (drawnAt) | Nuevo | Funciona | Media | 2 | Sistema | Hecho junto con S-03 (serverTimestamp al sortear; se limpia al disolver). Necesario para M-12 |
 | S-06 | Disolver el sorteo y volver a sortear cuando el admin quiera | Existente | Funciona | Alta | — | Admin | dissolveDraw |
 | S-07 | Al disolver: avisar cuántos ya vieron su angelito y notificar a todos | Sugerido | No existe | Media | 2 | Admin | |
@@ -98,6 +101,8 @@ Al terminar un requisito, cambia su Estado aquí y en la hoja.
 | S-09 | Exclusiones: personas que no pueden tocarse entre sí (ej. parejas) | Sugerido | No existe | Media | 3 | Admin | Agregar restricción en AngelitoAssigner |
 | S-10 | Opción de admin "solo organizo" (no participa en el sorteo) | Sugerido | No existe | Baja | 3 | Admin | |
 | S-11 | Botón con texto "Realizar sorteo" en vez de solo un ícono | Sugerido | Parcial | Media | 3 | Admin | ExtendedFloatingActionButton |
+| S-12 | Al disolver el sorteo, quitar del grupo a los usuarios anonimizados ("Usuario eliminado") | Nuevo | No existe | Media | 2 | Sistema | Solo se quedan para no romper el ciclo (C-07); sin sorteo ya no hacen falta. Recalcular el estado si quedan menos de 3 |
+| S-13 | Decidir si el grupo se desbloquea al disolver el sorteo | Nuevo | Por decidir | Media | 2 | Admin | Hoy sigue bloqueado y el admin lo desbloquea a mano. Las reglas de negocio no lo dicen |
 
 ## Mi angelito
 
@@ -108,7 +113,7 @@ Al terminar un requisito, cambia su Estado aquí y en la hoja.
 | A-03 | Mostrar presupuesto, fecha y lugar junto a mi angelito | Sugerido | No existe | Media | 3 | Miembro | |
 | A-04 | Animación al revelar (caja de regalo que se abre) | Sugerido | No existe | Media | 3 | Miembro | |
 | A-05 | Registrar cuándo cada miembro abrió su angelito (viewedAt) | Sugerido | No existe | Media | 2 | Sistema | Necesario para M-14 y S-07 |
-| A-06 | Chat anónimo con mi angelito | Sugerido | No existe | Baja | 4 | Miembro | Opcional, para más adelante |
+| A-06 | Chat anónimo con mi angelito | Sugerido | Descartado | Baja | 4 | Miembro | Descartado por costo: muchas lecturas y escrituras de Firestore en el plan Spark |
 
 ## Ciclo de vida del grupo
 
@@ -116,7 +121,7 @@ Al terminar un requisito, cambia su Estado aquí y en la hoja.
 |---|---|---|---|---|---|---|---|
 | V-01 | Estados PENDING (esperando), READY (listo) y ASSIGNED (sorteado) | Existente | Funciona | Alta | — | Sistema | |
 | V-02 | Estado REVEALED: el día del evento el admin revela quién le regaló a quién | Sugerido | No existe | Media | 3 | Admin | El estado existe en el código pero nunca se activa |
-| V-03 | Estado COMPLETED automático 7 días después del evento | Nuevo | No existe | Media | 2 | Sistema | El estado existe pero nunca se activa. Puede calcularse al abrir o con función programada |
+| V-03 | Estado COMPLETED automático 7 días después del evento | Nuevo | No existe | Media | 2 | Sistema | Se calcula en la app con la fecha del evento (sin Cloud Functions). Las reglas usan request.time para validar lo que depende de él (M-11) |
 | V-04 | Grupos completados en una sección aparte de "Archivados" | Sugerido | No existe | Baja | 3 | Usuario | |
 | V-05 | Cuenta regresiva hacia el evento en la tarjeta y el detalle del grupo | Sugerido | No existe | Media | 3 | Usuario | |
 
@@ -124,14 +129,14 @@ Al terminar un requisito, cambia su Estado aquí y en la hoja.
 
 | ID | Requisito | Tipo | Estado | Prioridad | Fase | Rol | Notas técnicas |
 |---|---|---|---|---|---|---|---|
-| N-01 | Enviar notificaciones desde Cloud Functions con la API HTTP v1 (la clave nunca en la app) | Corrección | Con error | Alta | 1 | Sistema | Hoy usa la API antigua (apagada en 2024), clave vacía y llamada en el hilo principal |
-| N-02 | Mostrar la notificación cuando la app está abierta | Corrección | Con error | Alta | 1 | Sistema | Código comentado en AngelitoFirebaseMessagingService |
-| N-03 | Pedir permiso de notificaciones en Android 13 o más nuevo | Corrección | No existe | Alta | 1 | Usuario | Solo se revisa el permiso, nunca se pide; sin él no llega ninguna notificación |
-| N-04 | Aviso al admin cuando llega una solicitud de entrada | Nuevo | No existe | Alta | 2 | Admin | |
-| N-05 | Aviso al invitado cuando su solicitud es aceptada o rechazada | Sugerido | No existe | Media | 2 | Invitado | |
-| N-06 | Aviso a todos cuando se hace o se disuelve el sorteo | Corrección | Con error | Alta | 1 | Sistema | Existe la intención en el código pero no llega |
-| N-07 | Aviso al nuevo admin cuando recibe la administración | Nuevo | No existe | Media | 2 | Admin | |
-| N-08 | Recordatorios antes del evento (7 días y 1 día antes) | Sugerido | No existe | Media | 3 | Sistema | Función programada en Cloud Functions |
+| N-01 | Avisos entre usuarios sin servidor: avisos dentro de la app + revisión periódica con WorkManager y notificación local. FCM solo para anuncios desde la consola | Corrección | No existe | Alta | 1 | Sistema | Decisión plan Spark: sin Cloud Functions, así que no hay push entre usuarios. La clave nunca va en la app. Quitar sendGroupNotification, la clave vacía y OkHttp de GroupViewModel (D-07). La revisión periódica lee Firestore: intervalo largo y solo los grupos del usuario (P-01 a P-03) |
+| N-02 | Mostrar la notificación cuando la app está abierta | Corrección | Funciona | Alta | 1 | Sistema | Hecho: AngelitoFirebaseMessagingService usa NotificationManagerHelper.showPushNotification; respeta el ajuste de la app y el permiso, y al tocarla abre MainActivity con los datos (groupId listo para N-09). También muestra mensajes de solo datos |
+| N-03 | Pedir permiso de notificaciones en Android 13 o más nuevo | Corrección | Funciona | Alta | 1 | Usuario | Hecho: NotificationPermissionPrompt explica antes de pedir; sale una vez cuando el usuario ya tiene un grupo. En Configuración se pide al activar el interruptor y, si se niega, ofrece abrir los ajustes |
+| N-04 | Aviso al admin cuando llega una solicitud de entrada | Nuevo | No existe | Alta | 2 | Admin | Con el método de N-01: contador en el grupo + revisión periódica con notificación local |
+| N-05 | Aviso al invitado cuando su solicitud es aceptada o rechazada | Sugerido | No existe | Media | 2 | Invitado | Con el método de N-01 |
+| N-06 | Aviso a todos cuando se hace o se disuelve el sorteo | Corrección | No existe | Alta | 1 | Sistema | Con el método de N-01: la revisión periódica detecta el cambio de estado (drawnAt) y muestra una notificación local; dentro de la app, aviso en el grupo |
+| N-07 | Aviso al nuevo admin cuando recibe la administración | Nuevo | No existe | Media | 2 | Admin | Con el método de N-01 |
+| N-08 | Recordatorios antes del evento (7 días y 1 día antes) | Sugerido | No existe | Media | 3 | Sistema | Notificaciones locales programadas en el teléfono con la fecha del evento (WorkManager/AlarmManager). Reprogramar si cambia la fecha |
 | N-09 | Al tocar una notificación se abre el grupo correspondiente | Sugerido | No existe | Media | 2 | Usuario | |
 | N-10 | Ajustes de notificaciones, vibración y sonido | Existente | Parcial | Media | 1 | Usuario | Funciona en el teléfono, pero guardar en user_settings falla por falta de regla |
 
@@ -140,11 +145,19 @@ Al terminar un requisito, cambia su Estado aquí y en la hoja.
 | ID | Requisito | Tipo | Estado | Prioridad | Fase | Rol | Notas técnicas |
 |---|---|---|---|---|---|---|---|
 | SD-01 | Reglas de Firestore corregidas: paréntesis del caso READY, consultas solo de mis grupos, regla para user_settings | Corrección | Con error | Alta | 1 | Sistema | Versión corregida en firestore.rules. Probar en el Rules Playground antes de publicar |
-| SD-02 | Corregir el nombre de los campos isLocked e isAnonymized con @PropertyName | Corrección | Con error | Alta | 1 | Sistema | Firestore los guarda como locked y anonymized |
+| SD-02 | Corregir el nombre de los campos isLocked e isAnonymized con @PropertyName | Corrección | Funciona | Alta | 1 | Sistema | Hecho: @get:/@set:PropertyName en AngelitoGroup.isLocked y User.isAnonymized (pasaron a var). Sin migración: toggleGroupLock ya escribía isLocked |
 | SD-03 | Reglas de Firestore para solicitudes, códigos, asignaciones, transferencia y grupo abandonado | Nuevo | Parcial | Alta | 2 | Sistema | Hechas: asignaciones (S-03) y transferencia de admin (C-08). Faltan: solicitudes, códigos y grupo abandonado. Cada regla de negocio debe validarse en el servidor, no solo en la app |
 | SD-04 | Guardar firestore.rules en el repositorio y publicarlo con Firebase CLI | Sugerido | No existe | Alta | 1 | Sistema | |
 | SD-05 | Separar datos privados del perfil (correo, token) de los públicos (nombre, avatar) | Sugerido | No existe | Media | 2 | Sistema | Hoy cualquier usuario con sesión puede leer el correo de todos |
 | SD-06 | Firebase App Check para bloquear apps modificadas | Sugerido | No existe | Media | 3 | Sistema | |
+
+## Costo (plan Spark)
+
+| ID | Requisito | Tipo | Estado | Prioridad | Fase | Rol | Notas técnicas |
+|---|---|---|---|---|---|---|---|
+| P-01 | Guardar memberNames en el grupo para no leer el documento de cada usuario | Nuevo | No existe | Alta | 2 | Sistema | Hoy getGroupMembers lee users/{uid} uno por uno. Mantenerlo al entrar, salir, cambiar nombre y anonimizar (C-07). Validar en reglas que cada uno solo cambia su propio nombre |
+| P-02 | Escuchas en vivo (snapshot listeners) solo con la pantalla visible | Nuevo | No existe | Alta | 2 | Sistema | Quitar la escucha al salir de la pantalla o pasar a segundo plano (por ejemplo, con collectAsStateWithLifecycle). Aplica a G-09 |
+| P-03 | Revisar el uso de Firestore en diciembre (temporada alta) | Nuevo | No existe | Alta | 2 | Equipo | Consola de Firebase > Firestore > Uso. Comparar lecturas diarias con la cuota gratis (50 000 lecturas al día) y ajustar P-01, P-02 y el intervalo de N-01 |
 
 ## Configuración, ubicación y anuncios
 

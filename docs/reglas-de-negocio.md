@@ -23,7 +23,7 @@ Leyenda: ✅ ya funciona así · 🔧 existe pero hay que corregirlo · 🆕 por
 | `READY` | Listo para sortear (3 o más) | Automático al llegar a 3 miembros |
 | `ASSIGNED` | Sorteo hecho | El admin realiza el sorteo |
 | `REVEALED` | Se reveló quién le regaló a quién | 🆕 El admin lo activa el día del evento [V-02] |
-| `COMPLETED` | Evento terminado | 🆕 Automático 7 días después de la fecha del evento [V-03] |
+| `COMPLETED` | Evento terminado | 🆕 Automático 7 días después de la fecha del evento. Lo calcula la app con la fecha del evento (sin Cloud Functions) [V-03] |
 
 "Grupo abierto" = estado `PENDING` o `READY` **y** no bloqueado.
 
@@ -56,8 +56,9 @@ Leyenda: ✅ ya funciona así · 🔧 existe pero hay que corregirlo · 🆕 por
 9. ✅ Una persona no puede estar dos veces en el mismo grupo. [E-17]
 
 ### 4.3 Bloqueo
-1. 🔧 Solo el admin bloquea y desbloquea el grupo. Bloqueado = no se aceptan solicitudes nuevas. [M-01]
-2. 🆕 Al hacer el sorteo, el grupo se bloquea automáticamente. [S-04]
+1. ✅ Solo el admin bloquea y desbloquea el grupo. Bloqueado = no se aceptan solicitudes nuevas. [M-01]
+2. ✅ Al hacer el sorteo, el grupo se bloquea automáticamente. [S-04]
+3. ❓ Por decidir: si al disolver el sorteo el grupo se desbloquea solo. Hoy sigue bloqueado y el admin lo desbloquea a mano. [S-13]
 
 ## 5. Salir y expulsar
 
@@ -77,7 +78,7 @@ Si al salir o expulsar quedan menos de 3 miembros, el grupo vuelve a `PENDING`.
 2. 🆕 **El admin no puede salir sin dejar admin.** Al tocar "Salir", la app le pide elegir a quién pasarle la administración. Si no elige, pasa al **miembro más antiguo** (el primero en `members` después del admin). [M-07]
 3. 🆕 Si el sorteo ya se hizo, el admin que sale **sigue participando** en el sorteo; solo deja la administración. Para salir del todo, primero disuelve el sorteo. [M-08]
 4. 🆕 Si no quedan otros miembros, el grupo se elimina. [M-09]
-5. 🆕 Si el admin **elimina su cuenta**, la administración pasa al miembro más antiguo en cada uno de sus grupos (no se borran los grupos). [C-08]
+5. ✅ Si el admin **elimina su cuenta**, la administración pasa al miembro más antiguo en cada uno de sus grupos (no se borran los grupos). [C-08]
 
 ## 7. Grupo abandonado
 
@@ -97,41 +98,58 @@ Las tres condiciones se validan en `firestore.rules` con la hora del servidor (`
 
 1. ✅ Solo el admin, solo en estado `READY`, mínimo 3 miembros. [S-01]
 2. ✅ Nadie se toca a sí mismo y todos dan y reciben. [S-02]
-3. 🔧 **Las asignaciones son secretas:** cada miembro solo puede leer la suya. Se guardan en `angelito_groups/{id}/assignments/{giverId}`, no en el documento del grupo. Idealmente el sorteo lo hace una Cloud Function. [S-03]
-4. 🆕 Al sortear: se guarda `drawnAt`, el grupo se bloquea, se cancelan las solicitudes pendientes y se notifica a todos. [S-04, S-05, N-06]
-5. ✅ El admin puede **disolver** el sorteo y volver a sortear cuando quiera. [S-06]
-   - 🆕 Antes de confirmar, la app le dice cuántos miembros ya vieron su angelito, y se notifica a todos al disolver. [S-07]
+3. ✅ **Las asignaciones son secretas:** cada miembro solo puede leer la suya. Se guardan en `angelito_groups/{id}/assignments/{giverId}` = `{ receiverId }`, nunca en el documento del grupo. [S-03]
+   - El sorteo se hace **en la app del admin**, en una sola transacción, porque seguimos en el plan Spark (sin Cloud Functions).
+   - Las reglas exigen que las asignaciones se creen solo en el mismo sorteo (el grupo pasa de `READY` a `ASSIGNED`), que quien da y quien recibe sean miembros distintos, y que nadie las modifique. Solo el admin las borra, al disolver o al eliminar el grupo.
+   - ⚠️ **Riesgo aceptado:** el teléfono del admin genera el sorteo completo. La app no se lo muestra ni lo guarda en el grupo, pero con una app modificada el admin podría verlo o arreglarlo. Las reglas no pueden revisar el sorteo completo (que todos den y reciban una vez); eso lo garantiza `AngelitoAssigner`. Para cerrar el riesgo haría falta una Cloud Function (plan Blaze).
+4. Al sortear: [S-04, S-05, N-06]
+   - ✅ se guarda `drawnAt` y el grupo se bloquea;
+   - 🆕 se cancelan las solicitudes pendientes [E-12];
+   - 🆕 los miembros se enteran con un aviso dentro de la app y con la revisión periódica en el teléfono (sección 11).
+5. ✅ El admin puede **disolver** el sorteo y volver a sortear cuando quiera. Se borran las asignaciones en la misma operación. [S-06]
+   - 🆕 Antes de confirmar, la app le dice cuántos miembros ya vieron su angelito; los miembros se enteran como en el punto 4. [S-07]
    - 🆕 No se puede disolver después de la fecha del evento. [S-08]
+   - 🆕 Al disolver, se quitan del grupo los usuarios anonimizados ("Usuario eliminado"): solo seguían ahí para no romper el ciclo. Si quedan menos de 3, el grupo vuelve a `PENDING`. [S-12]
+   - ❓ Por decidir: si el grupo se desbloquea al disolver (sección 4.3). [S-13]
 6. 🆕 Opcionales: exclusiones (personas que no pueden tocarse, ej. parejas) [S-09] y admin "solo organizo" que no participa [S-10].
 
 ## 9. Mi angelito
 
-1. 🔧 Cada miembro ve solo a quién le regala, en estados `ASSIGNED` y `REVEALED`. [A-01]
+1. ✅ Cada miembro ve solo a quién le regala, en estados `ASSIGNED` y `REVEALED`. [A-01]
 2. 🆕 Se registra cuándo lo abrió (`viewedAt`). El admin ve **quién ya lo abrió**, pero nunca a quién le tocó. [A-05, M-14]
 3. 🆕 Lista de deseos por miembro, visible para quien le regala. [A-02]
 4. 🆕 En `REVEALED` todos ven la lista completa de quién le regaló a quién. [V-02]
 
 ## 10. Cuentas
 
-1. 🔧 Eliminar cuenta borra los datos y también el usuario de Firebase Auth. [C-06]
-2. 🆕 En grupos ya sorteados, el usuario eliminado se **anonimiza** ("Usuario eliminado") en vez de sacarlo, para no romper el ciclo. [C-07]
-3. 🆕 En grupos donde era admin, la administración pasa al miembro más antiguo. [C-08]
-4. 🔧 El token de notificaciones (FCM) se guarda al iniciar sesión y cuando cambia. [C-09]
+1. ✅ Eliminar cuenta borra los datos y también el usuario de Firebase Auth. Antes se pide la contraseña, porque Firebase exige una sesión reciente. [C-06]
+2. ✅ En grupos ya sorteados, el usuario eliminado se **anonimiza** ("Usuario eliminado") en vez de sacarlo, para no romper el ciclo. [C-07]
+3. ✅ En grupos donde era admin, la administración pasa al miembro más antiguo; si era el único miembro, el grupo se elimina. [C-08, M-09]
+4. ✅ El token de notificaciones (FCM) se guarda al iniciar sesión y cuando cambia, y se borra al cerrar sesión. [C-09]
 5. 🆕 Se guarda `lastActiveAt` al abrir la app. [C-10]
 6. 🆕 Los datos privados (correo, token) se separan de los públicos (nombre, avatar). Los miembros de un grupo solo ven nombre y avatar de los demás. [SD-05]
 
 ## 11. Notificaciones
 
-Todas se envían desde **Cloud Functions** (API HTTP v1). La app nunca contiene claves de servidor. [N-01]
+Seguimos en el plan **Spark**, sin Cloud Functions, así que **no hay notificaciones push entre usuarios**. La app nunca contiene claves de servidor. [N-01]
 
-| Evento | Quién la recibe |
-|---|---|
-| Nueva solicitud de entrada | Admin [N-04] |
-| Solicitud aceptada o rechazada | Solicitante [N-05] |
-| Sorteo realizado o disuelto | Todos los miembros [N-06] |
-| Recibes la administración | Nuevo admin [N-07] |
-| Cambio de fecha, lugar o presupuesto después del sorteo | Todos los miembros [G-05] |
-| Grupo eliminado | Todos los miembros [G-07] |
-| Recordatorio 7 días y 1 día antes del evento | Todos los miembros [N-08] |
+Cómo se entera cada persona:
+
+1. 🆕 **Dentro de la app:** avisos en la pantalla principal y en el grupo (por ejemplo, contador de solicitudes o "Ya se hizo el sorteo").
+2. 🆕 **Revisión periódica en el teléfono:** WorkManager revisa de vez en cuando los grupos del usuario y, si algo cambió, muestra una **notificación local**. El intervalo es largo para cuidar las lecturas de Firestore. [N-01, P-03]
+3. 🆕 **Recordatorios del evento:** notificaciones locales programadas en el teléfono con la fecha del evento; se reprograman si la fecha cambia. [N-08]
+4. ✅ **FCM solo para anuncios** que se envían a mano desde la consola de Firebase (por ejemplo, a todos los usuarios). La notificación se muestra también con la app abierta, y se pide el permiso en Android 13+. [N-02, N-03, C-09]
+
+| Evento | Quién se entera | Cómo |
+|---|---|---|
+| Nueva solicitud de entrada | Admin [N-04] | 1 y 2 |
+| Solicitud aceptada o rechazada | Solicitante [N-05] | 1 y 2 |
+| Sorteo realizado o disuelto | Todos los miembros [N-06] | 1 y 2 |
+| Recibes la administración | Nuevo admin [N-07] | 1 y 2 |
+| Cambio de fecha, lugar o presupuesto después del sorteo | Todos los miembros [G-05] | 1 y 2 |
+| Grupo eliminado | Todos los miembros [G-07] | 1 (el grupo desaparece de la lista) |
+| Recordatorio 7 días y 1 día antes del evento | Todos los miembros [N-08] | 3 |
+
+Los avisos pueden llegar con retraso (lo decide Android con la revisión periódica); no son instantáneos.
 
 Tocar una notificación abre el grupo correspondiente. [N-09]
