@@ -29,6 +29,9 @@
     <string name="draw_notice_dissolved_title">Se disolvió el sorteo</string>
     <string name="draw_notice_dissolved_body">El sorteo de “%1$s” se disolvió. Espera a que el admin sortee de nuevo.</string>
 
+    <!-- Miembros [P-01, C-07] -->
+    <string name="member_deleted">Usuario eliminado</string>
+
     <!-- Disolver sorteo [S-12, S-13] -->
     <string name="dissolve_done">Sorteo disuelto. El grupo está listo para sortear de nuevo.</string>
     <string name="dissolve_still_locked">Sorteo disuelto. El grupo sigue bloqueado. Desbloquéalo si quieres que entren más personas.</string>

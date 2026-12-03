@@ -12,6 +12,9 @@ data class AngelitoGroup(
     val groupName: String = "",
     val adminId: String = "", // Usuario creador/administrador
     val members: List<String> = emptyList(), // Lista de IDs de usuarios
+    // uid -> nombre, para mostrar la lista de miembros sin leer cada users/{uid}. [P-01]
+    // "" = usuario eliminado (anonimizado) [C-07]. Puede faltar en grupos viejos sin migrar.
+    val memberNames: Map<String, String> = emptyMap(),
     val status: GroupStatus = GroupStatus.PENDING,
     // Las asignaciones NO van aquí: están en angelito_groups/{id}/assignments/{giverId}
     // y cada miembro solo puede leer la suya. [S-03]

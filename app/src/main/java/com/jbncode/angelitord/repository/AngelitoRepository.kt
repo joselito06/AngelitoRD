@@ -5,12 +5,18 @@ import com.jbncode.angelitord.models.GroupStatus
 import com.jbncode.angelitord.models.User
 import com.jbncode.angelitord.utils.AngelitoAssigner
 import com.jbncode.angelitord.utils.PreferencesManager
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.UserProfileChangeRequest
+import com.google.firebase.firestore.AggregateSource
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.toObject
 import com.google.firebase.messaging.FirebaseMessaging
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 
@@ -22,11 +28,105 @@ data class DissolveDrawResult(
 
 class AngelitoRepository @Inject constructor(
     private val firestore: FirebaseFirestore,
-    private val preferencesManager: PreferencesManager
+    private val preferencesManager: PreferencesManager,
+    private val auth: FirebaseAuth
 ) {
     private val groupsCollection = firestore.collection("angelito_groups")
     private val usersCollection = firestore.collection("users")
     private val userSettingsCollection = firestore.collection("user_settings")
+
+    /** Clave de memberNames en las actualizaciones ("memberNames.<uid>"). [P-01] */
+    private fun memberNameField(userId: String) = "memberNames.$userId"
+
+    /**
+     * Nombre del usuario actual para memberNames. [P-01]
+     * Usa el displayName de Firebase Auth (0 lecturas). Si no lo tiene (cuentas viejas),
+     * lee users/{uid} una vez y lo guarda en Auth para no volver a leerlo.
+     */
+    private suspend fun ownDisplayName(userId: String): String {
+        auth.currentUser
+            ?.takeIf { it.uid == userId }
+            ?.displayName
+            ?.takeIf { it.isNotBlank() }
+            ?.let { return it }
+
+        val name = usersCollection.document(userId).get().await().getString("name").orEmpty()
+        if (name.isNotBlank()) setAuthDisplayName(name)
+        // "" está reservado para usuarios eliminados [C-07]
+        return name.ifBlank { "Participante" }
+    }
+
+    /** Guarda el nombre también en Firebase Auth (sin lecturas de Firestore). */
+    suspend fun setAuthDisplayName(name: String) {
+        runCatching {
+            auth.currentUser
+                ?.updateProfile(UserProfileChangeRequest.Builder().setDisplayName(name).build())
+                ?.await()
+        }
+    }
+
+    // ---- Escuchas en vivo [G-09, P-02] ----
+    // Se quitan solas cuando nadie las escucha (el ViewModel usa WhileSubscribed y la
+    // pantalla collectAsStateWithLifecycle): solo leen mientras la pantalla está visible.
+
+    /** Grupos del usuario en vivo. 1 lectura por grupo al empezar y 1 por cada cambio. */
+    fun observeUserGroups(userId: String): Flow<List<AngelitoGroup>> = callbackFlow {
+        val registration = groupsCollection
+            .whereArrayContains("members", userId)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    close(error)
+                    return@addSnapshotListener
+                }
+                if (snapshot != null) {
+                    trySend(snapshot.documents.mapNotNull { it.toObject<AngelitoGroup>() })
+                }
+            }
+        awaitClose { registration.remove() }
+    }
+
+    /** Un grupo en vivo; emite null si el grupo ya no existe. 1 lectura al empezar y 1 por cambio. */
+    fun observeGroup(groupId: String): Flow<AngelitoGroup?> = callbackFlow {
+        val registration = groupsCollection.document(groupId)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    close(error)
+                    return@addSnapshotListener
+                }
+                if (snapshot != null) {
+                    trySend(snapshot.toObject<AngelitoGroup>()?.copy(groupId = snapshot.id))
+                }
+            }
+        awaitClose { registration.remove() }
+    }
+
+    /** Cantidad de grupos del usuario con una consulta de conteo: 1 lectura, no 1 por grupo. */
+    suspend fun getUserGroupCount(userId: String): Result<Int> = try {
+        val count = groupsCollection
+            .whereArrayContains("members", userId)
+            .count()
+            .get(AggregateSource.SERVER)
+            .await()
+            .count
+        Result.success(count.toInt())
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    /**
+     * Completar memberNames en grupos viejos (migración al abrir el grupo). [P-01]
+     * Las reglas solo dejan: al admin, agregar entradas que faltan; a los demás, la suya.
+     */
+    suspend fun fillMemberNames(groupId: String, names: Map<String, String>): Result<Unit> = try {
+        if (names.isNotEmpty()) {
+            groupsCollection.document(groupId)
+                .update(names.mapKeys { (userId, _) -> memberNameField(userId) })
+                .await()
+        }
+        Result.success(Unit)
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
 
 
     /**
@@ -48,6 +148,7 @@ class AngelitoRepository @Inject constructor(
             groupName = groupName,
             adminId = adminId,
             members = listOf(adminId),
+            memberNames = mapOf(adminId to ownDisplayName(adminId)), // [P-01]
             status = GroupStatus.PENDING,
             budget = budget,
             eventDate = eventDate,
@@ -74,6 +175,7 @@ class AngelitoRepository @Inject constructor(
     suspend fun addMemberToGroup(groupId: String, userId: String): Result<Unit> {
         return try {
             val groupRef = groupsCollection.document(groupId)
+            val myName = ownDisplayName(userId) // [P-01]
 
             firestore.runTransaction { transaction ->
                 val group = transaction.get(groupRef).toObject<AngelitoGroup>()
@@ -99,7 +201,8 @@ class AngelitoRepository @Inject constructor(
                     groupRef,
                     mapOf(
                         "members" to updatedMembers,
-                        "status" to newStatus
+                        "status" to newStatus,
+                        memberNameField(userId) to myName // [P-01]
                     )
                 )
             }.await()
@@ -147,7 +250,8 @@ class AngelitoRepository @Inject constructor(
             groupRef.update(
                 mapOf(
                     "members" to updatedMembers,
-                    "status" to newStatus
+                    "status" to newStatus,
+                    memberNameField(userId) to FieldValue.delete() // [P-01]
                 )
             ).await()
 
@@ -246,9 +350,15 @@ class AngelitoRepository @Inject constructor(
      * Obtener a quién le regala el usuario (solo su propia asignación). [A-01]
      * Funciona con el sorteo hecho (ASSIGNED) y después de revelarlo (REVEALED).
      */
-    suspend fun getMyAssignment(groupId: String, userId: String): Result<User?> {
+    suspend fun getMyAssignment(
+        groupId: String,
+        userId: String,
+        knownGroup: AngelitoGroup? = null
+    ): Result<User?> {
         return try {
-            val group = groupsCollection.document(groupId).get().await().toObject<AngelitoGroup>()
+            // El grupo que ya está escuchando la pantalla: sin volver a leerlo [P-02]
+            val group = knownGroup?.takeIf { it.groupId == groupId }
+                ?: groupsCollection.document(groupId).get().await().toObject<AngelitoGroup>()
                 ?: return Result.failure(Exception("Grupo no encontrado"))
 
             if (group.status != GroupStatus.ASSIGNED && group.status != GroupStatus.REVEALED) {
@@ -260,7 +370,10 @@ class AngelitoRepository @Inject constructor(
                 .getString("receiverId")
                 ?: return Result.failure(Exception("No tienes asignación en este grupo"))
 
-            val receiver = usersCollection.document(receiverId).get().await().toObject<User>()
+            // El nombre sale de memberNames (sin leer users/); solo grupos viejos sin migrar lo leen [P-01]
+            val receiver = group.memberNames[receiverId]
+                ?.let { name -> User(userId = receiverId, name = name, isAnonymized = name.isEmpty()) }
+                ?: usersCollection.document(receiverId).get().await().toObject<User>()
             Result.success(receiver)
         } catch (e: Exception) {
             Result.failure(e)
@@ -308,9 +421,13 @@ class AngelitoRepository @Inject constructor(
     /**
      * Obtener información de usuarios del grupo
      */
+    /**
+     * Leer usuarios uno por uno (1 lectura cada uno). Desde P-01 solo se usa para los
+     * miembros que todavía no tienen nombre en memberNames (grupos viejos).
+     */
     suspend fun getGroupMembers(memberIds: List<String>): Result<List<User>> = try {
         val users = memberIds.mapNotNull { userId ->
-            usersCollection.document(userId).get().await().toObject<User>()
+            usersCollection.document(userId).get().await().toObject<User>()?.copy(userId = userId)
         }
         Result.success(users)
     } catch (e: Exception) {
@@ -394,17 +511,17 @@ class AngelitoRepository @Inject constructor(
             group.members.forEach { memberId ->
                 batch.delete(assignmentsCollection(groupId).document(memberId))
             }
-            batch.update(
-                groupRef,
-                mapOf(
-                    "members" to remainingMembers,
-                    "status" to newStatus,
-                    "revealedAt" to null,
-                    "drawnAt" to null,
-                    // Borra el mapa de la versión anterior si el grupo lo tenía
-                    "assignments" to FieldValue.delete()
-                )
+            val updates = mutableMapOf<String, Any?>(
+                "members" to remainingMembers,
+                "status" to newStatus,
+                "revealedAt" to null,
+                "drawnAt" to null,
+                // Borra el mapa de la versión anterior si el grupo lo tenía
+                "assignments" to FieldValue.delete()
             )
+            // También sus nombres en memberNames [P-01]
+            toRemove.forEach { updates[memberNameField(it)] = FieldValue.delete() }
+            batch.update(groupRef, updates)
             batch.commit().await()
 
             Result.success(
@@ -514,6 +631,16 @@ class AngelitoRepository @Inject constructor(
      */
     suspend fun updateUserInfo(userId: String, name: String): Result<Unit> = try {
         usersCollection.document(userId).update("name", name).await()
+        setAuthDisplayName(name)
+
+        // P-01: cambiar mi nombre en memberNames de cada grupo (1 lectura por grupo, solo al
+        // cambiar el nombre). Las reglas solo dejan cambiar la entrada propia.
+        val groupDocs = groupsCollection.whereArrayContains("members", userId).get().await().documents
+        if (groupDocs.isNotEmpty()) {
+            val batch = firestore.batch()
+            groupDocs.forEach { batch.update(it.reference, memberNameField(userId), name) }
+            batch.commit().await()
+        }
         Result.success(Unit)
     } catch (e: Exception) {
         Result.failure(e)
@@ -564,7 +691,10 @@ class AngelitoRepository @Inject constructor(
                     }
 
                     isDrawn -> {
-                        if (isAdmin) transaction.update(groupRef, "adminId", newAdminId)
+                        // Se queda en el grupo como "Usuario eliminado": nombre vacío [C-07, P-01]
+                        val updates = mutableMapOf<String, Any>(memberNameField(userId) to "")
+                        if (isAdmin && newAdminId != null) updates["adminId"] = newAdminId
+                        transaction.update(groupRef, updates)
                         true
                     }
 
@@ -572,7 +702,8 @@ class AngelitoRepository @Inject constructor(
                         val newStatus = if (others.size >= 3) group.status else GroupStatus.PENDING
                         val updates = mutableMapOf<String, Any>(
                             "members" to others,
-                            "status" to newStatus
+                            "status" to newStatus,
+                            memberNameField(userId) to FieldValue.delete() // [P-01]
                         )
                         if (isAdmin && newAdminId != null) updates["adminId"] = newAdminId
                         transaction.update(groupRef, updates)

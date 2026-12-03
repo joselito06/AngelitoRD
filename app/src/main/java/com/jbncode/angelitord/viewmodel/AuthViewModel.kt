@@ -159,6 +159,10 @@ class AuthViewModel @Inject constructor(
                     // Después de crear el documento, para que set() no borre el token
                     syncFcmToken(userId)
 
+                    // Nombre también en Auth: al crear o entrar a un grupo no hay que leer
+                    // users/{uid} para llenar memberNames [P-01]
+                    unitOfWork.angelitoRepository.setAuthDisplayName(name)
+
                     _authState.value = AuthState.Success("¡Cuenta creada exitosamente!")
                     _currentUser.value = result.user
                 } else {

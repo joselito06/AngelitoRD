@@ -37,7 +37,9 @@ app/src/main/java/com/jbncode/angelitord/
 scripts/migrate-assignments/  migración de una sola vez (Node + Admin SDK, corre en la computadora)
 ```
 
-Colecciones de Firestore: `angelito_groups` (con la subcolección `assignments/{giverId}`), `users`, `user_settings`.
+Colecciones de Firestore: `angelito_groups` (con la subcolección `assignments/{giverId}` y el mapa `memberNames` uid → nombre, `""` = usuario eliminado), `users`, `user_settings`.
+
+La lista de grupos y el detalle son **en vivo** (`observeUserGroups` / `observeGroup` + `stateIn(WhileSubscribed)`); en las pantallas usar `collectAsStateWithLifecycle` para que las escuchas solo existan con la pantalla visible. Para mostrar miembros usar `memberNames`, no leer `users/`.
 
 ## Comandos
 

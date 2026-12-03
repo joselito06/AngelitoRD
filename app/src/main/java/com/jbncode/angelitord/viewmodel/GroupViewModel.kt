@@ -1,5 +1,6 @@
 package com.jbncode.angelitord.viewmodel
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jbncode.angelitord.models.AngelitoGroup
@@ -14,12 +15,23 @@ import com.jbncode.angelitord.utils.drawKey
 import com.jbncode.angelitord.utils.toDrawState
 import com.google.firebase.auth.FirebaseAuth
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.catch
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.onStart
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class GroupViewModel @Inject constructor(
     private val repository: UnitOfWork,
@@ -30,14 +42,110 @@ class GroupViewModel @Inject constructor(
     private val _uiState = MutableStateFlow<GroupUiState>(GroupUiState.Initial)
     val uiState: StateFlow<GroupUiState> = _uiState.asStateFlow()
 
-    private val _userGroups = MutableStateFlow<List<AngelitoGroup>>(emptyList())
-    val userGroups: StateFlow<List<AngelitoGroup>> = _userGroups.asStateFlow()
+    // ====================================================================
+    // Datos en vivo [G-08, G-09, P-02]
+    // Las escuchas de Firestore solo existen mientras alguna pantalla visible las
+    // recoge (collectAsStateWithLifecycle). WhileSubscribed(5 s) las quita al salir
+    // de la pantalla o pasar a segundo plano; los 5 s evitan reiniciarlas al rotar.
+    // ====================================================================
 
-    private val _currentGroup = MutableStateFlow<AngelitoGroup?>(null)
-    val currentGroup: StateFlow<AngelitoGroup?> = _currentGroup.asStateFlow()
+    private val groupsUserId = MutableStateFlow<String?>(null)
+    private val groupsRefresh = MutableStateFlow(0)
+    private var lastGroupsUserId: String? = null
+    private var lastGroups: List<AngelitoGroup> = emptyList()
 
-    private val _groupMembers = MutableStateFlow<List<User>>(emptyList())
-    val groupMembers: StateFlow<List<User>> = _groupMembers.asStateFlow()
+    private val _isRefreshingGroups = MutableStateFlow(false)
+    val isRefreshingGroups: StateFlow<Boolean> = _isRefreshingGroups.asStateFlow()
+
+    /** Grupos del usuario en vivo. null = cargando (no mostrar "No tienes grupos aún"). */
+    val userGroupsState: StateFlow<List<AngelitoGroup>?> =
+        combine(groupsUserId, groupsRefresh) { userId, _ -> userId }
+            .flatMapLatest { userId ->
+                if (userId == null) return@flatMapLatest flowOf(null)
+                repository.angelitoRepository.observeUserGroups(userId)
+                    .map<List<AngelitoGroup>, List<AngelitoGroup>?> { it }
+                    // Otro usuario: no mostrar los grupos del anterior mientras carga
+                    .onStart { if (userId != lastGroupsUserId) emit(null) }
+                    .onEach { groups ->
+                        if (groups != null) {
+                            lastGroupsUserId = userId
+                            lastGroups = groups
+                            _isRefreshingGroups.value = false
+                            rememberGroupsSeen(groups, replaceAll = true)
+                        }
+                    }
+                    .catch { error ->
+                        _isRefreshingGroups.value = false
+                        _uiState.value = GroupUiState.Error(error.message ?: "Error al cargar grupos")
+                        emit(lastGroups)
+                    }
+            }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    val userGroups: StateFlow<List<AngelitoGroup>> = userGroupsState
+        .map { it.orEmpty() }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    private val currentGroupId = MutableStateFlow<String?>(null)
+
+    /** Grupo abierto en vivo. null = cargando o el grupo ya no existe. */
+    val currentGroup: StateFlow<AngelitoGroup?> = currentGroupId
+        .flatMapLatest { groupId ->
+            if (groupId == null) return@flatMapLatest flowOf(null)
+            repository.angelitoRepository.observeGroup(groupId)
+                .onEach { group ->
+                    if (group != null) {
+                        rememberGroupsSeen(listOf(group), replaceAll = false)
+                        completeMemberNames(group)
+                    }
+                }
+                .catch { error ->
+                    _uiState.value = GroupUiState.Error(error.message ?: "Error al cargar grupo")
+                }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Nombres leídos de users/ para grupos viejos sin memberNames (uid -> User). */
+    private val fallbackMembers = MutableStateFlow<Map<String, User>>(emptyMap())
+    private val namesRequested = mutableSetOf<String>()
+
+    /**
+     * Miembros del grupo abierto, en el orden de members, con los nombres de memberNames:
+     * 0 lecturas extra. Solo los que faltan en grupos viejos se leen de users/. [P-01]
+     */
+    val groupMembers: StateFlow<List<User>> = combine(currentGroup, fallbackMembers) { group, fallback ->
+        group?.members?.map { id ->
+            group.memberNames[id]
+                ?.let { name -> User(userId = id, name = name, isAnonymized = name.isEmpty()) }
+                ?: fallback[id]
+                ?: User(userId = id, name = "…") // mientras se lee su nombre
+        }.orEmpty()
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /**
+     * Migración de grupos viejos al abrirlos: lee solo los nombres que faltan y los guarda
+     * en memberNames. El admin completa todos; los demás, solo el suyo (reglas). [P-01]
+     */
+    private fun completeMemberNames(group: AngelitoGroup) {
+        val missing = group.members.filter { it !in group.memberNames && it !in namesRequested }
+        if (missing.isEmpty()) return
+        namesRequested += missing
+
+        viewModelScope.launch {
+            repository.angelitoRepository.getGroupMembers(missing).onSuccess { users ->
+                fallbackMembers.value = fallbackMembers.value + users.associateBy { it.userId }
+
+                val myId = firebaseAuth.currentUser?.uid ?: return@onSuccess
+                val toWrite = users
+                    .filter { group.adminId == myId || it.userId == myId }
+                    .filter { it.isAnonymized || it.name.isNotBlank() }
+                    .associate { it.userId to if (it.isAnonymized) "" else it.name }
+
+                repository.angelitoRepository.fillMemberNames(group.groupId, toWrite)
+                    .onFailure { Log.w("GroupViewModel", "No se pudo completar memberNames", it) }
+            }
+        }
+    }
 
     private val _locationModel = MutableStateFlow<EventLocation?>(null)
     val locationModel: StateFlow<EventLocation?> = _locationModel.asStateFlow()
@@ -64,7 +172,7 @@ class GroupViewModel @Inject constructor(
     }
 
     private fun markDrawSeen(groupId: String) {
-        val group = _currentGroup.value?.takeIf { it.groupId == groupId } ?: return
+        val group = currentGroup.value?.takeIf { it.groupId == groupId } ?: return
         val key = group.toDrawState().drawKey() ?: return
         preferencesManager.markDrawSeen(key)
         _seenDraws.value = preferencesManager.seenDraws
@@ -187,7 +295,7 @@ class GroupViewModel @Inject constructor(
         viewModelScope.launch {
             _uiState.value = GroupUiState.Loading
 
-            repository.angelitoRepository.getMyAssignment(groupId, userId)
+            repository.angelitoRepository.getMyAssignment(groupId, userId, currentGroup.value)
                 .onSuccess { receiver ->
                     markDrawSeen(groupId)
                     _uiState.value = GroupUiState.AssignmentRetrieved(receiver)
@@ -199,51 +307,26 @@ class GroupViewModel @Inject constructor(
     }
 
     /**
-     * Cargar grupos del usuario
+     * Escuchar los grupos del usuario. Llamarla de nuevo con el mismo usuario no hace nada:
+     * la lista ya se actualiza sola. [G-09]
      */
     fun loadUserGroups(userId: String) {
-        viewModelScope.launch {
-            repository.angelitoRepository.getUserGroups(userId)
-                .onSuccess { groups ->
-                    _userGroups.value = groups
-                    rememberGroupsSeen(groups, replaceAll = true)
-                }
-                .onFailure { error ->
-                    _uiState.value = GroupUiState.Error(error.message ?: "Error al cargar grupos")
-                }
-        }
+        groupsUserId.value = userId
+    }
+
+    /** Deslizar para refrescar: reinicia la escucha (1 lectura por grupo). [G-09] */
+    fun refreshGroups() {
+        if (groupsUserId.value == null) return
+        _isRefreshingGroups.value = true
+        groupsRefresh.value++
     }
 
     /**
-     * Cargar detalles de un grupo
+     * Escuchar un grupo. Llamarla de nuevo con el mismo grupo no hace nada:
+     * el detalle ya se actualiza solo. [G-09]
      */
     fun loadGroupDetails(groupId: String) {
-        viewModelScope.launch {
-            repository.angelitoRepository.getGroupDetails(groupId)
-                .onSuccess { group ->
-                    _currentGroup.value = group
-                    rememberGroupsSeen(listOf(group), replaceAll = false)
-                    loadGroupMembers(group.members)
-                }
-                .onFailure { error ->
-                    _uiState.value = GroupUiState.Error(error.message ?: "Error al cargar grupo")
-                }
-        }
-    }
-
-    /**
-     * Cargar miembros del grupo
-     */
-    private fun loadGroupMembers(memberIds: List<String>) {
-        viewModelScope.launch {
-            repository.angelitoRepository.getGroupMembers(memberIds)
-                .onSuccess { members ->
-                    _groupMembers.value = members
-                }
-                .onFailure { error ->
-                    _uiState.value = GroupUiState.Error(error.message ?: "Error al cargar miembros")
-                }
-        }
+        currentGroupId.value = groupId
     }
 
     /**
@@ -272,7 +355,7 @@ class GroupViewModel @Inject constructor(
             _uiState.value = GroupUiState.Loading
 
             // S-12: los "Usuario eliminado" que ya se cargaron en la lista de miembros
-            val anonymizedIds = _groupMembers.value
+            val anonymizedIds = groupMembers.value
                 .filter { it.isAnonymized }
                 .map { it.userId }
                 .toSet()

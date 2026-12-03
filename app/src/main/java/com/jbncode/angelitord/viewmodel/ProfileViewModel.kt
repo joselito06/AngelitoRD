@@ -28,18 +28,23 @@ class ProfileViewModel @Inject constructor(
     private val _groupCount = MutableStateFlow(0)
     val groupCount: StateFlow<Int> = _groupCount.asStateFlow()
 
+    private var loadedUserId: String? = null
+
     /**
-     * Cargar información del usuario
+     * Cargar información del usuario (1 lectura).
+     * Si ya se cargó para este usuario no se vuelve a leer: la pantalla principal la pide
+     * cada vez que aparece. [P-03]
      */
-    fun loadUserInfo(userId: String) {
+    fun loadUserInfo(userId: String, force: Boolean = false) {
+        if (!force && loadedUserId == userId && _userInfo.value != null) return
         viewModelScope.launch {
             _uiState.value = ProfileUiState.Loading
 
             repository.angelitoRepository.getUserInfo(userId)
                 .onSuccess { user ->
+                    loadedUserId = userId
                     _userInfo.value = user
                     _uiState.value = ProfileUiState.Success
-                    loadGroupCount(userId)
                 }
                 .onFailure { error ->
                     _uiState.value = ProfileUiState.Error(error.message ?: "Error al cargar perfil")
@@ -48,13 +53,14 @@ class ProfileViewModel @Inject constructor(
     }
 
     /**
-     * Cargar cantidad de grupos del usuario
+     * Cargar cantidad de grupos del usuario para la pantalla de Perfil.
+     * Consulta de conteo: 1 lectura en vez de 1 por grupo. [P-03]
      */
-    private fun loadGroupCount(userId: String) {
+    fun loadGroupCount(userId: String) {
         viewModelScope.launch {
-            repository.angelitoRepository.getUserGroups(userId)
-                .onSuccess { groups ->
-                    _groupCount.value = groups.size
+            repository.angelitoRepository.getUserGroupCount(userId)
+                .onSuccess { count ->
+                    _groupCount.value = count
                 }
         }
     }

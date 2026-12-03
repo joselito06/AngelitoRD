@@ -64,28 +64,59 @@ service cloud.firestore {
       // Coincide con whereArrayContains("members", uid) de la app.
       allow list: if isSignedIn() && uid() in resource.data.members;
 
-      // CREAR: el creador es admin, único miembro, estado inicial y sin sorteo
+      // ---- Nombres de los miembros: memberNames { uid: nombre } [P-01] ----
+      // "" = usuario eliminado (anonimizado) [C-07]
+      function isValidName(name) {
+        return name is string && name.size() <= 50;
+      }
+      function namesBefore() {
+        return resource.data.get('memberNames', {});
+      }
+      function namesAfter() {
+        return request.resource.data.get('memberNames', {});
+      }
+      function namesDiff() {
+        return namesAfter().diff(namesBefore());
+      }
+      // Solo cambió (se agregó, modificó o quitó) mi propia entrada
+      function onlyMyNameChanged() {
+        return namesDiff().affectedKeys().hasOnly([uid()]);
+      }
+      // Si tengo entrada, es un nombre válido
+      function myNameOk() {
+        return !(uid() in namesAfter()) || isValidName(namesAfter()[uid()]);
+      }
+
+      // CREAR: el creador es admin, único miembro, estado inicial y sin sorteo.
+      // memberNames solo puede tener su propio nombre.
       allow create: if isSignedIn()
         && request.resource.data.adminId == uid()
         && request.resource.data.members == [uid()]
         && request.resource.data.status == 'PENDING'
-        && request.resource.data.get('assignments', {}).size() == 0;
+        && request.resource.data.get('assignments', {}).size() == 0
+        && request.resource.data.get('memberNames', {}).keys().hasOnly([uid()])
+        && (!(uid() in request.resource.data.get('memberNames', {}))
+            || isValidName(request.resource.data.memberNames[uid()]));
 
-      // Unirse: solo me agrego yo al final, nada más cambia
+      // Unirse: solo me agrego yo al final (con mi nombre), nada más cambia
       function isJoining() {
         return !(uid() in resource.data.members)
-          && changedOnly(['members', 'status'])
+          && changedOnly(['members', 'status', 'memberNames'])
+          && onlyMyNameChanged()
+          && myNameOk()
           && request.resource.data.members == resource.data.members.concat([uid()])
           && isOpenForChanges()
           && resource.data.get('isLocked', false) != true
           && request.resource.data.status == statusFor(request.resource.data.members);
       }
 
-      // Salir: solo me quito yo, antes del sorteo, y no soy el admin
+      // Salir: solo me quito yo (y mi nombre), antes del sorteo, y no soy el admin
       function isLeaving() {
         return uid() in resource.data.members
           && uid() != resource.data.adminId
-          && changedOnly(['members', 'status'])
+          && changedOnly(['members', 'status', 'memberNames'])
+          && onlyMyNameChanged()
+          && !(uid() in namesAfter())
           && request.resource.data.members == resource.data.members.removeAll([uid()])
           && isOpenForChanges()
           && request.resource.data.status ==
@@ -105,6 +136,27 @@ service cloud.firestore {
       function keepsNoNewAssignmentsMap() {
         return request.resource.data.get('assignments', {}).size() == 0
           || request.resource.data.get('assignments', {}) == resource.data.get('assignments', {});
+      }
+
+      // Cambiar SOLO mi nombre (cambio de nombre en el perfil, anonimizar al eliminar
+      // la cuenta, o completar mi entrada en un grupo viejo). En cualquier estado. [P-01, C-07]
+      function isUpdatingOwnName() {
+        return uid() in resource.data.members
+          && changedOnly(['memberNames'])
+          && onlyMyNameChanged()
+          && uid() in namesAfter()
+          && isValidName(namesAfter()[uid()]);
+      }
+
+      // Lo que el admin puede hacer con memberNames: [P-01]
+      // - cambiar solo SU propio nombre (nunca el de otro);
+      // - agregar entradas que faltan, solo de miembros (migración de grupos viejos);
+      // - quitar entradas de quienes ya no son miembros (expulsar, disolver con S-12).
+      function adminNamesOk() {
+        return namesDiff().changedKeys().hasOnly([uid()])
+          && namesDiff().addedKeys().hasOnly(request.resource.data.members)
+          && !namesDiff().removedKeys().hasAny(request.resource.data.members)
+          && myNameOk();
       }
 
       // Disolver el sorteo: el grupo sorteado vuelve a READY/PENDING y solo se
@@ -131,13 +183,15 @@ service cloud.firestore {
               || request.resource.data.members == resource.data.members
               || isDissolvingAndShrinking())
           && keepsNoNewAssignmentsMap()
+          && adminNamesOk()
           && (request.resource.data.status != 'ASSIGNED'
               || resource.data.status == 'ASSIGNED'
               || (request.resource.data.get('isLocked', false) == true
                   && request.resource.data.get('assignments', {}).size() == 0));
       }
 
-      allow update: if isSignedIn() && (isAdminUpdate() || isJoining() || isLeaving());
+      allow update: if isSignedIn()
+        && (isAdminUpdate() || isJoining() || isLeaving() || isUpdatingOwnName());
 
       // ELIMINAR: solo el admin
       allow delete: if isSignedIn() && uid() == resource.data.adminId;

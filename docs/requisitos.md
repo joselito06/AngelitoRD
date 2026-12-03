@@ -40,8 +40,8 @@ Al terminar un requisito, cambia su Estado aquí y en la hoja.
 | G-05 | Después del sorteo se puede editar nombre, descripción, fecha, lugar y presupuesto, avisando a los miembros | Nuevo | Parcial | Media | 2 | Admin | Hoy se edita sin avisar |
 | G-06 | Eliminar grupo (solo el admin), con confirmación | Existente | Funciona | Alta | — | Admin | |
 | G-07 | Notificar a los miembros cuando el admin elimina el grupo | Sugerido | No existe | Baja | 2 | Sistema | |
-| G-08 | Lista de mis grupos en la pantalla principal | Existente | Parcial | Alta | 2 | Usuario | No se actualiza sola; muestra "No tienes grupos aún" mientras carga |
-| G-09 | Datos en vivo, indicador de carga y deslizar hacia abajo para refrescar | Nuevo | No existe | Alta | 2 | Usuario | Usar escucha de cambios de Firestore (snapshot listeners) |
+| G-08 | Lista de mis grupos en la pantalla principal | Existente | Funciona | Alta | 2 | Usuario | Hecho: se actualiza sola (G-09) y muestra un indicador mientras carga en vez de "No tienes grupos aún" |
+| G-09 | Datos en vivo, indicador de carga y deslizar hacia abajo para refrescar | Nuevo | Funciona | Alta | 2 | Usuario | Hecho: observeUserGroups/observeGroup (callbackFlow + addSnapshotListener). Lista con PullToRefreshBox. El detalle vuelve a la lista si el grupo se elimina o me sacan |
 | G-10 | Límite de miembros por grupo (ej. 50) | Sugerido | No existe | Baja | 2 | Sistema | Validar también en las reglas |
 | G-11 | Repetir grupo el próximo año con los mismos miembros | Sugerido | No existe | Baja | 4 | Admin | Crea un grupo nuevo y envía invitaciones a los mismos miembros |
 
@@ -155,8 +155,8 @@ Al terminar un requisito, cambia su Estado aquí y en la hoja.
 
 | ID | Requisito | Tipo | Estado | Prioridad | Fase | Rol | Notas técnicas |
 |---|---|---|---|---|---|---|---|
-| P-01 | Guardar memberNames en el grupo para no leer el documento de cada usuario | Nuevo | No existe | Alta | 2 | Sistema | Hoy getGroupMembers lee users/{uid} uno por uno. Mantenerlo al entrar, salir, cambiar nombre y anonimizar (C-07). Validar en reglas que cada uno solo cambia su propio nombre |
-| P-02 | Escuchas en vivo (snapshot listeners) solo con la pantalla visible | Nuevo | No existe | Alta | 2 | Sistema | Quitar la escucha al salir de la pantalla o pasar a segundo plano (por ejemplo, con collectAsStateWithLifecycle). Aplica a G-09 |
+| P-01 | Guardar memberNames en el grupo para no leer el documento de cada usuario | Nuevo | Funciona | Alta | 2 | Sistema | Hecho: memberNames { uid: nombre } ("" = usuario eliminado) al crear, entrar, salir, expulsar, cambiar de nombre, anonimizar y disolver (S-12). El nombre propio sale del displayName de Auth (0 lecturas). Grupos viejos: al abrirlos se leen solo los nombres que faltan; el admin completa todos y cada miembro el suyo. Reglas: cada uno solo cambia su entrada; el admin solo agrega las que faltan y quita las de quienes ya no son miembros |
+| P-02 | Escuchas en vivo (snapshot listeners) solo con la pantalla visible | Nuevo | Funciona | Alta | 2 | Sistema | Hecho: stateIn(WhileSubscribed(5 s)) en GroupViewModel + collectAsStateWithLifecycle en las pantallas. Además: el menú de la pantalla principal usa el tamaño de la lista en vivo, el perfil cuenta grupos con count() (1 lectura) y el perfil del usuario no se vuelve a leer en cada regreso a la pantalla principal |
 | P-03 | Revisar el uso de Firestore en diciembre (temporada alta) | Nuevo | No existe | Alta | 2 | Equipo | Consola de Firebase > Firestore > Uso. Comparar lecturas diarias con la cuota gratis (50 000 lecturas al día) y ajustar P-01, P-02 y el intervalo de N-01 |
 
 ## Configuración, ubicación y anuncios

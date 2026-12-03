@@ -35,7 +35,10 @@ fun ProfileScreen(
     var showChangePasswordDialog by remember { mutableStateOf(false) }
 
     LaunchedEffect(currentUser?.uid) {
-        currentUser?.uid?.let { viewModel.loadUserInfo(it) }
+        currentUser?.uid?.let {
+            viewModel.loadUserInfo(it)
+            viewModel.loadGroupCount(it) // 1 lectura (consulta de conteo)
+        }
     }
 
     LaunchedEffect(uiState) {

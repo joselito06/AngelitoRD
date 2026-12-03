@@ -14,10 +14,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jbncode.angelitord.models.AngelitoGroup
 import com.jbncode.angelitord.models.EventLocation
 import com.jbncode.angelitord.models.GroupStatus
@@ -50,10 +52,33 @@ fun GroupDetailScreen(
     val activity = context as? Activity
     val currentUserId = FirebaseAuth.getInstance().currentUser?.uid
 
-    val group by viewModel.currentGroup.collectAsState()
-    val members by viewModel.groupMembers.collectAsState()
-    val uiState by viewModel.uiState.collectAsState()
-    val seenDraws by viewModel.seenDraws.collectAsState()
+    // En vivo y solo mientras la pantalla está visible [G-09, P-02]
+    val liveGroup by viewModel.currentGroup.collectAsStateWithLifecycle()
+    // El ViewModel puede tener todavía el grupo abierto antes: solo usar este
+    val group = liveGroup?.takeIf { it.groupId == groupId }
+    val members by viewModel.groupMembers.collectAsStateWithLifecycle()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val seenDraws by viewModel.seenDraws.collectAsStateWithLifecycle()
+
+    // Salir una sola vez aunque lleguen dos motivos a la vez (por ejemplo, salir del
+    // grupo y la escucha que ve que ya no soy miembro)
+    var hasNavigatedBack by remember { mutableStateOf(false) }
+    val navigateBackOnce = {
+        if (!hasNavigatedBack) {
+            hasNavigatedBack = true
+            onNavigateBack()
+        }
+    }
+
+    // Si el grupo se elimina o me sacan mientras lo veo, volver a la lista [G-09]
+    var groupWasLoaded by remember { mutableStateOf(false) }
+    LaunchedEffect(group, liveGroup) {
+        if (group != null) groupWasLoaded = true
+        val stillMember = group?.members?.contains(currentUserId) == true
+        if (groupWasLoaded && (liveGroup == null || (group != null && !stillMember))) {
+            navigateBackOnce()
+        }
+    }
 
     var showShareDialog by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
@@ -77,13 +102,13 @@ fun GroupDetailScreen(
             is GroupUiState.GroupDeleted -> {
                 snackbarHostState.showSnackbar("Grupo eliminado exitosamente")
                 viewModel.resetState()
-                onNavigateBack()
+                navigateBackOnce()
             }
             is GroupUiState.MemberRemoved -> {
                 snackbarHostState.showSnackbar("Miembro removido exitosamente")
                 viewModel.resetState()
                 if (showLeaveDialog) {
-                    onNavigateBack()
+                    navigateBackOnce()
                 }
             }
             is GroupUiState.GroupLockToggled -> {
@@ -272,6 +297,12 @@ fun GroupDetailScreen(
                 .padding(padding)
         ) {
             Box(modifier = Modifier.weight(1f)) {
+                // Cargando [G-09]
+                if (currentGroup == null) {
+                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                        CircularProgressIndicator()
+                    }
+                }
                 currentGroup?.let { groupData  ->
                     LazyColumn(
                         modifier = Modifier
@@ -728,7 +759,8 @@ fun MemberCard(
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
                 Text(
-                    text = member.name,
+                    // "" en memberNames = cuenta eliminada [C-07, P-01]
+                    text = if (member.isAnonymized) stringResource(R.string.member_deleted) else member.name,
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.SemiBold
                 )
@@ -975,7 +1007,7 @@ fun AssignmentDialog(
                         )
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(
-                            text = assignedUser.name,
+                            text = if (assignedUser.isAnonymized) stringResource(R.string.member_deleted) else assignedUser.name,
                             style = MaterialTheme.typography.headlineMedium,
                             fontWeight = FontWeight.Bold,
                             textAlign = TextAlign.Center,

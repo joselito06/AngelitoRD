@@ -16,6 +16,7 @@ import androidx.compose.material.icons.filled.AddCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material3.*
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -53,6 +54,7 @@ import com.jbncode.angelitord.ui.screens.SignUpScreen
 import com.jbncode.angelitord.ui.screens.TermsAndConditionsScreen
 import com.jbncode.angelitord.ui.theme.AngelitoRDTheme
 import com.jbncode.angelitord.viewmodel.AuthViewModel
+import com.jbncode.angelitord.viewmodel.GroupUiState
 import com.jbncode.angelitord.viewmodel.GroupViewModel
 import com.jbncode.angelitord.viewmodel.ProfileViewModel
 import com.jbncode.angelitord.viewmodel.SettingsViewModel
@@ -254,9 +256,9 @@ fun AngelitoApp(
 
         composable("edit_group/{groupId}") { backStackEntry ->
             val groupId = backStackEntry.arguments?.getString("groupId") ?: return@composable
-            val group by groupViewModel.currentGroup.collectAsState()
+            val group by groupViewModel.currentGroup.collectAsStateWithLifecycle()
 
-            group?.let { currentGroup ->
+            group?.takeIf { it.groupId == groupId }?.let { currentGroup ->
                 EditGroupScreen(
                     group = currentGroup,
                     viewModel = groupViewModel,
@@ -340,7 +342,7 @@ fun HomeScreenWithScaffold(
     // Pedir el permiso de notificaciones cuando ya tiene sentido: el usuario
     // tiene al menos un grupo (lo creó o se unió). Una sola vez. [N-03]
     val context = LocalContext.current
-    val groups by groupViewModel.userGroups.collectAsState()
+    val groups by groupViewModel.userGroups.collectAsStateWithLifecycle()
     var showNotificationPrompt by remember { mutableStateOf(false) }
     LaunchedEffect(groups.isNotEmpty()) {
         if (groups.isNotEmpty() &&
@@ -360,7 +362,8 @@ fun HomeScreenWithScaffold(
 
     val currentUser = FirebaseAuth.getInstance().currentUser
     val userInfo by profileViewModel.userInfo.collectAsState()
-    val groupCount by profileViewModel.groupCount.collectAsState()
+    // Cantidad de grupos de la lista en vivo: 0 lecturas extra [P-03]
+    val groupCount = groups.size
 
     LaunchedEffect(currentUser?.uid) {
         currentUser?.uid?.let { profileViewModel.loadUserInfo(it) }
@@ -491,6 +494,7 @@ fun HomeScreenWithScaffold(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreen(
     viewModel: GroupViewModel,
@@ -498,8 +502,11 @@ fun HomeScreen(
     modifier: Modifier = Modifier
 ) {
     val currentUser = FirebaseAuth.getInstance().currentUser
-    val groups by viewModel.userGroups.collectAsState()
-    val seenDraws by viewModel.seenDraws.collectAsState()
+    // En vivo y solo mientras la pantalla está visible [G-08, G-09, P-02]
+    val groupsState by viewModel.userGroupsState.collectAsStateWithLifecycle()
+    val isRefreshing by viewModel.isRefreshingGroups.collectAsStateWithLifecycle()
+    val seenDraws by viewModel.seenDraws.collectAsStateWithLifecycle()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     var groupToDelete by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(currentUser?.uid) {
@@ -508,12 +515,33 @@ fun HomeScreen(
         }
     }
 
+    // Al eliminar un grupo desde aquí (deslizar), el estado no lo consume el detalle
+    LaunchedEffect(uiState) {
+        if (uiState is GroupUiState.GroupDeleted) viewModel.resetState()
+    }
+
     Column(modifier = modifier.fillMaxSize()) {
-        Box(modifier = Modifier.weight(1f)) {
-            if (groups.isEmpty()) {
-                EmptyGroupsScreen()
-            } else {
-                GroupsList(
+        PullToRefreshBox(
+            isRefreshing = isRefreshing,
+            onRefresh = { viewModel.refreshGroups() },
+            modifier = Modifier.weight(1f)
+        ) {
+            val groups = groupsState
+            when {
+                // Cargando: indicador, nunca "No tienes grupos aún" [G-08]
+                groups == null -> Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    CircularProgressIndicator()
+                }
+
+                // Lista vacía dentro de un LazyColumn para que también se pueda deslizar
+                groups.isEmpty() -> LazyColumn(modifier = Modifier.fillMaxSize()) {
+                    item { EmptyGroupsScreen(modifier = Modifier.fillParentMaxSize()) }
+                }
+
+                else -> GroupsList(
                     groups = groups,
                     seenDraws = seenDraws,
                     onGroupClick = onGroupClick,
@@ -583,9 +611,9 @@ fun AdBanner(modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun EmptyGroupsScreen() {
+fun EmptyGroupsScreen(modifier: Modifier = Modifier.fillMaxSize()) {
     Box(
-        modifier = Modifier.fillMaxSize(),
+        modifier = modifier,
         contentAlignment = Alignment.Center
     ) {
         Column(
