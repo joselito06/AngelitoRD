@@ -89,9 +89,9 @@ Al terminar un requisito, cambia su Estado aquí y en la hoja.
 |---|---|---|---|---|---|---|---|
 | S-01 | Sorteo con mínimo 3 miembros, solo el admin y solo en estado READY | Existente | Funciona | Alta | — | Admin | Las reglas de Firestore deben exigirlo también |
 | S-02 | Nadie se toca a sí mismo y todos dan y reciben | Existente | Funciona | Alta | — | Sistema | AngelitoAssigner |
-| S-03 | Asignaciones privadas: cada miembro solo puede leer la suya | Corrección | Con error | Alta | 1 | Sistema | Hoy el mapa completo está en el documento del grupo. Mover a assignments/{giverId}; idealmente sorteo en Cloud Function |
+| S-03 | Asignaciones privadas: cada miembro solo puede leer la suya | Corrección | Funciona | Alta | 1 | Sistema | Hecho: assignments/{giverId} con reglas (solo la propia; todas en REVEALED). Falta publicar: app nueva + min_version_required, luego reglas, luego scripts/migrate-assignments. RIESGO ACEPTADO (sin plan Blaze): el sorteo se genera en el teléfono del admin, que con una app modificada podría verlo o arreglarlo. Para cerrarlo: Cloud Function |
 | S-04 | Bloquear el grupo automáticamente al hacer el sorteo | Sugerido | No existe | Alta | 1 | Sistema | Evita entradas después del sorteo |
-| S-05 | Guardar la fecha del sorteo (drawnAt) | Nuevo | No existe | Media | 2 | Sistema | Necesario para M-12 |
+| S-05 | Guardar la fecha del sorteo (drawnAt) | Nuevo | Funciona | Media | 2 | Sistema | Hecho junto con S-03 (serverTimestamp al sortear; se limpia al disolver). Necesario para M-12 |
 | S-06 | Disolver el sorteo y volver a sortear cuando el admin quiera | Existente | Funciona | Alta | — | Admin | dissolveDraw |
 | S-07 | Al disolver: avisar cuántos ya vieron su angelito y notificar a todos | Sugerido | No existe | Media | 2 | Admin | |
 | S-08 | No permitir disolver después de la fecha del evento | Sugerido | No existe | Baja | 2 | Sistema | |
@@ -103,7 +103,7 @@ Al terminar un requisito, cambia su Estado aquí y en la hoja.
 
 | ID | Requisito | Tipo | Estado | Prioridad | Fase | Rol | Notas técnicas |
 |---|---|---|---|---|---|---|---|
-| A-01 | Ver a quién le regalo | Corrección | Parcial | Alta | 1 | Miembro | Solo funciona en estado ASSIGNED; adaptar a la nueva subcolección de asignaciones |
+| A-01 | Ver a quién le regalo | Corrección | Funciona | Alta | 1 | Miembro | Hecho: lee assignments/{uid} en ASSIGNED y REVEALED. Grupos sorteados antes del cambio necesitan la migración de S-03 |
 | A-02 | Lista de deseos por miembro, visible para quien le regala | Sugerido | No existe | Alta | 2 | Miembro | Subcolección wishlist o campo en el miembro del grupo |
 | A-03 | Mostrar presupuesto, fecha y lugar junto a mi angelito | Sugerido | No existe | Media | 3 | Miembro | |
 | A-04 | Animación al revelar (caja de regalo que se abre) | Sugerido | No existe | Media | 3 | Miembro | |
@@ -141,7 +141,7 @@ Al terminar un requisito, cambia su Estado aquí y en la hoja.
 |---|---|---|---|---|---|---|---|
 | SD-01 | Reglas de Firestore corregidas: paréntesis del caso READY, consultas solo de mis grupos, regla para user_settings | Corrección | Con error | Alta | 1 | Sistema | Versión corregida en firestore.rules. Probar en el Rules Playground antes de publicar |
 | SD-02 | Corregir el nombre de los campos isLocked e isAnonymized con @PropertyName | Corrección | Con error | Alta | 1 | Sistema | Firestore los guarda como locked y anonymized |
-| SD-03 | Reglas de Firestore para solicitudes, códigos, asignaciones, transferencia y grupo abandonado | Nuevo | No existe | Alta | 2 | Sistema | Cada regla de negocio debe validarse en el servidor, no solo en la app |
+| SD-03 | Reglas de Firestore para solicitudes, códigos, asignaciones, transferencia y grupo abandonado | Nuevo | Parcial | Alta | 2 | Sistema | Hechas: asignaciones (S-03) y transferencia de admin (C-08). Faltan: solicitudes, códigos y grupo abandonado. Cada regla de negocio debe validarse en el servidor, no solo en la app |
 | SD-04 | Guardar firestore.rules en el repositorio y publicarlo con Firebase CLI | Sugerido | No existe | Alta | 1 | Sistema | |
 | SD-05 | Separar datos privados del perfil (correo, token) de los públicos (nombre, avatar) | Sugerido | No existe | Media | 2 | Sistema | Hoy cualquier usuario con sesión puede leer el correo de todos |
 | SD-06 | Firebase App Check para bloquear apps modificadas | Sugerido | No existe | Media | 3 | Sistema | |

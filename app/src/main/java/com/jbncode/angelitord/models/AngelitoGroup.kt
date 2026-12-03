@@ -1,6 +1,7 @@
 package com.jbncode.angelitord.models
 
 import androidx.annotation.Keep
+import com.google.firebase.Timestamp
 import com.google.firebase.firestore.DocumentId
 import com.google.firebase.firestore.PropertyName
 
@@ -12,7 +13,9 @@ data class AngelitoGroup(
     val adminId: String = "", // Usuario creador/administrador
     val members: List<String> = emptyList(), // Lista de IDs de usuarios
     val status: GroupStatus = GroupStatus.PENDING,
-    val assignments: Map<String, String> = emptyMap(), // gifter -> receiver
+    // Las asignaciones NO van aquí: están en angelito_groups/{id}/assignments/{giverId}
+    // y cada miembro solo puede leer la suya. [S-03]
+    val drawnAt: Timestamp? = null, // Cuándo se hizo el sorteo [S-05]
     val budget: Double? = null,
     val eventDate: Long? = null,
     val description: String = "",

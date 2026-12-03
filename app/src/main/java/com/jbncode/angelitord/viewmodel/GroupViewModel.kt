@@ -186,14 +186,14 @@ class GroupViewModel @Inject constructor(
             _uiState.value = GroupUiState.Loading
 
             repository.angelitoRepository.performDraw(groupId)
-                .onSuccess { assignments ->
+                .onSuccess {
                     // AGREGADO: Enviar notificación del sorteo
                     sendGroupNotification(
                         groupId,
                         "¡Sorteo Realizado! 🎁",
                         "Ya puedes entrar a ver quién te tocó en el Angelito."
                     )
-                    _uiState.value = GroupUiState.DrawCompleted(assignments)
+                    _uiState.value = GroupUiState.DrawCompleted
                     loadGroupDetails(groupId)
                 }
                 .onFailure { error ->
@@ -346,7 +346,8 @@ sealed class GroupUiState {
     object MemberAdded : GroupUiState()
     object MemberRemoved : GroupUiState()
     data class GroupLockToggled(val isLocked: Boolean) : GroupUiState()
-    data class DrawCompleted(val assignments: Map<String, String>) : GroupUiState()
+    // Sin las asignaciones: el admin no debe verlas [S-03]
+    object DrawCompleted : GroupUiState()
     object DrawDissolved : GroupUiState()
     object GroupUpdated : GroupUiState()
     data class AssignmentRetrieved(val receiver: User?) : GroupUiState()

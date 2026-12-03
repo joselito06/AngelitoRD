@@ -14,3 +14,9 @@
 .cxx
 local.properties
 app/google-services.json
+
+# Scripts de Node (migraciones)
+node_modules/
+# Claves de cuentas de servicio de Firebase: NUNCA en el repositorio
+service-account*.json
+*-firebase-adminsdk-*.json

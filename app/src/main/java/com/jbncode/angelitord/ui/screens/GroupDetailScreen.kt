@@ -290,7 +290,11 @@ fun GroupDetailScreen(
                             }
                         }
 
-                        if (groupData.status == GroupStatus.ASSIGNED && currentUserId != null) {
+                        // A-01: ver a quién le regalo con el sorteo hecho y también después de revelarlo
+                        if ((groupData.status == GroupStatus.ASSIGNED ||
+                                    groupData.status == GroupStatus.REVEALED) &&
+                            currentUserId != null
+                        ) {
                             item {
                                 MyAssignmentCard(
                                     onClick = { viewModel.getMyAssignment(groupId, currentUserId) }

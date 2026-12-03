@@ -1,9 +1,9 @@
 rules_version = '2';
 
 // Reglas de Firestore para AngelitoRD
-// Versión "parche inmediato": compatibles con el código actual de la app.
-// Cuando las asignaciones se muevan a una subcolección (fase 1),
-// se debe restringir también la lectura del grupo (ver nota en angelito_groups).
+// Las asignaciones del sorteo viven en angelito_groups/{id}/assignments/{giverId}
+// y cada miembro solo puede leer la suya. [S-03]
+// Pendiente: restringir la lectura del grupo con códigos de invitación [E-02].
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -56,9 +56,8 @@ service cloud.firestore {
     match /angelito_groups/{groupId} {
 
       // GET de un documento: necesario hoy para unirse con el código.
-      // NOTA: mientras "assignments" viva en este documento, quien tenga el
-      // código puede leer el sorteo completo. Se cierra en la fase 1
-      // (asignaciones en subcolección + códigos de invitación).
+      // El sorteo ya NO está en este documento (ver subcolección assignments). [S-03]
+      // Pendiente: restringirlo con códigos de invitación [E-02].
       allow get: if isSignedIn();
 
       // LIST (consultas): solo grupos donde soy miembro.
@@ -101,25 +100,89 @@ service cloud.firestore {
           && request.resource.data.adminId in request.resource.data.members;
       }
 
+      // El mapa viejo "assignments" del documento del grupo solo puede quedar
+      // igual (grupos sin migrar) o vaciarse; nunca escribirse de nuevo. [S-03]
+      function keepsNoNewAssignmentsMap() {
+        return request.resource.data.get('assignments', {}).size() == 0
+          || request.resource.data.get('assignments', {}) == resource.data.get('assignments', {});
+      }
+
       // Admin: puede editar el grupo.
       // - La administración solo pasa a alguien que ya es miembro. [C-08]
       // - Con el sorteo hecho, los miembros no cambian (primero se disuelve). [E-11, M-03]
-      // - Al sortear (pasar a ASSIGNED), el grupo queda bloqueado. [S-04]
+      // - Al sortear (pasar a ASSIGNED), el grupo queda bloqueado y sin mapa
+      //   de asignaciones en el documento. [S-04, S-03]
       function isAdminUpdate() {
         return uid() == resource.data.adminId
           && (request.resource.data.adminId == resource.data.adminId
               || isValidAdminTransfer())
           && (isOpenForChanges()
               || request.resource.data.members == resource.data.members)
+          && keepsNoNewAssignmentsMap()
           && (request.resource.data.status != 'ASSIGNED'
               || resource.data.status == 'ASSIGNED'
-              || request.resource.data.get('isLocked', false) == true);
+              || (request.resource.data.get('isLocked', false) == true
+                  && request.resource.data.get('assignments', {}).size() == 0));
       }
 
       allow update: if isSignedIn() && (isAdminUpdate() || isJoining() || isLeaving());
 
       // ELIMINAR: solo el admin
       allow delete: if isSignedIn() && uid() == resource.data.adminId;
+
+      // ====================================
+      // ASIGNACIONES DEL SORTEO [S-03, A-01]
+      // Un documento por persona: assignments/{giverId} = { receiverId }
+      // ====================================
+      match /assignments/{giverId} {
+
+        function groupPath() {
+          return /databases/$(database)/documents/angelito_groups/$(groupId);
+        }
+        // El grupo antes y después de la operación (en lotes y transacciones)
+        function groupBefore() {
+          return get(groupPath()).data;
+        }
+        function groupAfter() {
+          return getAfter(groupPath()).data;
+        }
+
+        // LEER: solo la mía. Cuando el grupo está en REVEALED, todos los
+        // miembros ven todas (lista completa del día del evento). [V-02]
+        allow get: if isSignedIn()
+          && (uid() == giverId
+              || (groupBefore().status == 'REVEALED' && uid() in groupBefore().members));
+
+        // Consultas sobre la subcolección: solo con el grupo revelado. [V-02]
+        allow list: if isSignedIn()
+          && groupBefore().status == 'REVEALED'
+          && uid() in groupBefore().members;
+
+        // CREAR: solo el admin, dentro del mismo sorteo (el grupo pasa de READY
+        // a ASSIGNED en la misma transacción). Quien da y quien recibe son
+        // miembros y no son la misma persona.
+        // Las reglas no pueden revisar el sorteo completo (que todos den y
+        // reciban una vez); eso lo garantiza AngelitoAssigner en la app.
+        allow create: if isSignedIn()
+          && groupBefore().adminId == uid()
+          && groupBefore().status == 'READY'
+          && groupAfter().status == 'ASSIGNED'
+          && giverId in groupBefore().members
+          && request.resource.data.keys().hasOnly(['receiverId'])
+          && request.resource.data.receiverId is string
+          && request.resource.data.receiverId in groupBefore().members
+          && request.resource.data.receiverId != giverId;
+
+        // BORRAR: solo el admin, al disolver el sorteo (el grupo vuelve a
+        // READY/PENDING en la misma operación) o al eliminar el grupo.
+        allow delete: if isSignedIn()
+          && groupBefore().adminId == uid()
+          && (!existsAfter(groupPath())
+              || groupAfter().status in ['READY', 'PENDING']);
+
+        // MODIFICAR: nadie por ahora (viewedAt llegará con A-05).
+        allow update: if false;
+      }
     }
   }
 }

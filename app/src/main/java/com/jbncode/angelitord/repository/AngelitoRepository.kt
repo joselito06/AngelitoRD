@@ -174,16 +174,25 @@ class AngelitoRepository @Inject constructor(
         }
     }
 
+    /** Subcolección con una asignación por persona: assignments/{giverId} = { receiverId } [S-03] */
+    private fun assignmentsCollection(groupId: String) =
+        groupsCollection.document(groupId).collection("assignments")
+
     /**
      * Realizar el sorteo de angelitos.
-     * Al sortear, el grupo se bloquea automáticamente. [S-04]
-     * Se hace en una transacción para que el sorteo use la lista de miembros real.
+     * - Cada asignación se guarda en assignments/{giverId}; las reglas solo dejan
+     *   leer la propia. El mapa completo nunca se guarda en el grupo. [S-03]
+     * - Al sortear, el grupo se bloquea automáticamente y se guarda drawnAt. [S-04, S-05]
+     * - Todo en una transacción: o se guarda el sorteo completo o nada.
+     *
+     * No devuelve las asignaciones: la app no debe mostrárselas al admin.
      */
-    suspend fun performDraw(groupId: String): Result<Map<String, String>> {
+    suspend fun performDraw(groupId: String): Result<Unit> {
         return try {
             val groupRef = groupsCollection.document(groupId)
+            val assignmentsRef = assignmentsCollection(groupId)
 
-            val assignments = firestore.runTransaction { transaction ->
+            firestore.runTransaction { transaction ->
                 val group = transaction.get(groupRef).toObject<AngelitoGroup>()
                     ?: throw Exception("Grupo no encontrado")
 
@@ -195,40 +204,53 @@ class AngelitoRepository @Inject constructor(
                     throw Exception("Se necesitan al menos 3 miembros")
                 }
 
-                // Generar asignaciones
+                // Generar asignaciones (todos dan y reciben, nadie se toca a sí mismo)
                 val assignments = AngelitoAssigner.assignAngelitos(group.members)
+                if (!AngelitoAssigner.validateAssignments(assignments)) {
+                    throw Exception("No se pudo generar un sorteo válido. Inténtalo de nuevo")
+                }
+
+                assignments.forEach { (giverId, receiverId) ->
+                    transaction.set(
+                        assignmentsRef.document(giverId),
+                        mapOf("receiverId" to receiverId)
+                    )
+                }
 
                 transaction.update(
                     groupRef,
                     mapOf(
-                        "assignments" to assignments,
                         "status" to GroupStatus.ASSIGNED,
-                        "isLocked" to true
+                        "isLocked" to true,
+                        "drawnAt" to FieldValue.serverTimestamp(),
+                        // Borra el mapa de la versión anterior si el grupo lo tenía
+                        "assignments" to FieldValue.delete()
                     )
                 )
-
-                assignments
             }.await()
 
-            Result.success(assignments)
+            Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)
         }
     }
 
     /**
-     * Obtener la asignación de un usuario específico
+     * Obtener a quién le regala el usuario (solo su propia asignación). [A-01]
+     * Funciona con el sorteo hecho (ASSIGNED) y después de revelarlo (REVEALED).
      */
     suspend fun getMyAssignment(groupId: String, userId: String): Result<User?> {
         return try {
             val group = groupsCollection.document(groupId).get().await().toObject<AngelitoGroup>()
                 ?: return Result.failure(Exception("Grupo no encontrado"))
 
-            if (group.status != GroupStatus.ASSIGNED) {
+            if (group.status != GroupStatus.ASSIGNED && group.status != GroupStatus.REVEALED) {
                 return Result.failure(Exception("Aún no se han asignado los angelitos"))
             }
 
-            val receiverId = group.assignments[userId]
+            val receiverId = assignmentsCollection(groupId).document(userId)
+                .get().await()
+                .getString("receiverId")
                 ?: return Result.failure(Exception("No tienes asignación en este grupo"))
 
             val receiver = usersCollection.document(receiverId).get().await().toObject<User>()
@@ -297,8 +319,16 @@ class AngelitoRepository @Inject constructor(
                 return Result.failure(Exception("Solo el administrador puede eliminar el grupo"))
             }
 
-            // Eliminar el grupo
-            groupRef.delete().await()
+            // Eliminar el grupo junto con sus asignaciones, para que no queden sueltas. [S-03]
+            // No hace falta leerlas: los IDs son los de members (no cambian después del sorteo).
+            val batch = firestore.batch()
+            if (group.status != GroupStatus.PENDING && group.status != GroupStatus.READY) {
+                group.members.forEach { memberId ->
+                    batch.delete(assignmentsCollection(groupId).document(memberId))
+                }
+            }
+            batch.delete(groupRef)
+            batch.commit().await()
 
             Result.success(Unit)
         } catch (e: Exception) {
@@ -327,13 +357,23 @@ class AngelitoRepository @Inject constructor(
             // Calcular nuevo status
             val newStatus = if (group.members.size >= 3) GroupStatus.READY else GroupStatus.PENDING
 
-            groupRef.update(
+            // Borrar las asignaciones y regresar el estado en la misma operación. [S-03]
+            // No hace falta leerlas: los IDs son los de members (no cambian después del sorteo).
+            val batch = firestore.batch()
+            group.members.forEach { memberId ->
+                batch.delete(assignmentsCollection(groupId).document(memberId))
+            }
+            batch.update(
+                groupRef,
                 mapOf(
-                    "assignments" to emptyMap<String, String>(),
                     "status" to newStatus,
-                    "revealedAt" to null
+                    "revealedAt" to null,
+                    "drawnAt" to null,
+                    // Borra el mapa de la versión anterior si el grupo lo tenía
+                    "assignments" to FieldValue.delete()
                 )
-            ).await()
+            )
+            batch.commit().await()
 
             Result.success(Unit)
         } catch (e: Exception) {
