@@ -49,12 +49,12 @@ Al terminar un requisito, cambia su Estado aquí y en la hoja.
 
 | ID | Requisito | Tipo | Estado | Prioridad | Fase | Rol | Notas técnicas |
 |---|---|---|---|---|---|---|---|
-| E-01 | Unirse con código (hoy es el ID del documento de Firestore) | Existente | Parcial | Alta | 2 | Invitado | Código de ~20 caracteres, difícil de escribir. Lo reemplaza E-02 |
-| E-02 | Código corto de 6 caracteres sin caracteres confusos (ej. K7P-QX4) | Nuevo | No existe | Alta | 2 | Admin | Colección invite_codes/{código} → groupId. Quien no es miembro no lee el grupo |
+| E-01 | Unirse con código (hoy es el ID del documento de Firestore) | Existente | Descartado | Alta | 2 | Invitado | Reemplazado por E-02: el ID del grupo ya no sirve para unirse (las reglas solo dejan leer el grupo a miembros) |
+| E-02 | Código corto de 6 caracteres sin caracteres confusos (ej. K7P-QX4) | Nuevo | Funciona | Alta | 2 | Admin | Hecho: invite_codes/{código} con la vista previa; group.inviteCode apunta al actual. Se crea al crear el grupo; los grupos viejos lo reciben cuando el admin los abre. Para unirse se escribe un pase invite_codes/{código}/visitors/{uid}; las reglas solo dejan leer el grupo a miembros o a quien tiene pase del código actual. Utilidad InviteCodes con pruebas |
 | E-03 | Enlace que abre la app directo (ej. angelitord.web.app/j/K7PQX4); sin la app, abre página con botón a Google Play | Nuevo | No existe | Alta | 2 | Invitado | Android App Links + Firebase Hosting. No usar Firebase Dynamic Links (apagado en 2025) |
 | E-04 | Código QR del enlace en la pantalla del grupo | Nuevo | No existe | Media | 2 | Admin | Cualquier cámara lo lee; no hace falta lector dentro de la app |
-| E-05 | Pantalla de unirse: 6 casillas, mayúsculas automáticas, ignora guiones y espacios, detecta código copiado | Nuevo | No existe | Media | 2 | Invitado | JoinGroupScreen |
-| E-06 | Vista previa del grupo antes de solicitar: nombre, organizador, miembros y fecha | Nuevo | No existe | Media | 2 | Invitado | Datos mínimos guardados junto al código de invitación |
+| E-05 | Pantalla de unirse: 6 casillas, mayúsculas automáticas, ignora guiones y espacios, detecta código copiado | Nuevo | Funciona | Media | 2 | Invitado | Hecho: JoinGroupScreen con un solo campo dibujado como 6 casillas (pegar funciona). Detecta el código en el portapapeles al abrir, también dentro del mensaje de invitación completo |
+| E-06 | Vista previa del grupo antes de solicitar: nombre, organizador, miembros y fecha | Nuevo | Funciona | Media | 2 | Invitado | Hecho: 1 lectura de invite_codes/{código}. La escribe la app del admin al abrir el grupo, solo si cambió algo (0 lecturas). Puede ir atrasada (por ejemplo, la cantidad de miembros) hasta que el admin abra el grupo. Hasta E-07 el botón es "Unirme al grupo" (entrada directa) |
 | E-07 | Solicitud de entrada: el invitado solicita y el admin acepta o rechaza | Nuevo | No existe | Alta | 2 | Invitado / Admin | Subcolección join_requests/{uid}. Al aceptar, el admin agrega al miembro en una transacción |
 | E-08 | El invitado ve "Esperando aprobación" en su pantalla principal y puede cancelar la solicitud | Nuevo | No existe | Media | 2 | Invitado | |
 | E-09 | El admin ve las solicitudes con Aceptar, Rechazar y Aceptar todas, con contador en el grupo | Nuevo | No existe | Alta | 2 | Admin | |
@@ -62,9 +62,9 @@ Al terminar un requisito, cambia su Estado aquí y en la hoja.
 | E-11 | Solo se puede solicitar entrada si el grupo no está sorteado ni bloqueado | Corrección | Funciona | Alta | 1 | Sistema | Hecho: addMemberToGroup en una transacción rechaza grupos sorteados o bloqueados y ya no cambia el estado de un grupo sorteado. En reglas: con sorteo, los miembros no cambian |
 | E-12 | Al bloquear el grupo o hacer el sorteo, se cancelan las solicitudes pendientes | Nuevo | No existe | Media | 2 | Sistema | |
 | E-13 | Aprobación automática opcional por grupo (apagada por defecto) | Nuevo | No existe | Baja | 3 | Admin | Para grupos de confianza, como la familia |
-| E-14 | Generar código nuevo; el anterior deja de funcionar | Nuevo | No existe | Media | 2 | Admin | |
+| E-14 | Generar código nuevo; el anterior deja de funcionar | Nuevo | Funciona | Media | 2 | Admin | Hecho: "Generar código nuevo" en el grupo (con confirmación). Borra invite_codes del anterior y los pases del anterior dejan de valer en las reglas |
 | E-15 | Compartir invitación por WhatsApp, correo, SMS, Telegram, copiar y otras apps | Existente | Funciona | Media | — | Admin | ShareHelper |
-| E-16 | Mensaje de invitación con el enlace primero y el código como alternativa | Nuevo | No existe | Media | 2 | Admin | Actualizar generateInvitationMessage |
+| E-16 | Mensaje de invitación con el enlace primero y el código como alternativa | Nuevo | Parcial | Media | 2 | Admin | Hecho el mensaje (strings.xml): enlace primero y código K7P-QX4 después. El enlace por ahora es Google Play; cuando exista E-03 se cambia ShareHelper.inviteLink |
 | E-17 | No permitir que la misma persona esté dos veces en el grupo | Existente | Funciona | Alta | — | Sistema | |
 
 ## Miembros y administración

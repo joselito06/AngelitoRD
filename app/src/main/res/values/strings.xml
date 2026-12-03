@@ -29,6 +29,41 @@
     <string name="draw_notice_dissolved_title">Se disolvió el sorteo</string>
     <string name="draw_notice_dissolved_body">El sorteo de “%1$s” se disolvió. Espera a que el admin sortee de nuevo.</string>
 
+    <!-- Unirse con código [E-02, E-05, E-06] -->
+    <string name="join_title">Unirse a un grupo</string>
+    <string name="join_subtitle">Escribe el código de 6 caracteres que te compartió el organizador</string>
+    <string name="join_code_field">Código del grupo</string>
+    <string name="join_paste">Pegar</string>
+    <string name="join_paste_detected">Pegar código copiado %1$s</string>
+    <string name="join_searching">Buscando el grupo…</string>
+    <string name="join_not_found">No encontramos un grupo con ese código. Revisa que esté bien escrito o pide el código nuevo al organizador.</string>
+    <string name="join_preview_organizer">Organiza: %1$s</string>
+    <plurals name="join_preview_members">
+        <item quantity="one">%d miembro</item>
+        <item quantity="other">%d miembros</item>
+    </plurals>
+    <string name="join_preview_date">Fecha: %1$s</string>
+    <string name="join_preview_closed">Este grupo ya no acepta miembros (ya se hizo el sorteo o está bloqueado).</string>
+    <string name="join_button">Unirme al grupo</string>
+    <string name="join_joining">Uniéndote…</string>
+    <string name="join_help_title">¿Dónde está el código?</string>
+    <string name="join_help_body">El organizador lo ve en el grupo, en “Invitar amigos”, y te lo puede mandar por WhatsApp, SMS, correo o cualquier app.</string>
+
+    <!-- Código en el grupo (admin) [E-02, E-14] -->
+    <string name="invite_code_label">Código para unirse</string>
+    <string name="invite_code_generating">Generando código…</string>
+    <string name="invite_code_regenerate">Generar código nuevo</string>
+    <string name="invite_code_regenerate_title">¿Generar un código nuevo?</string>
+    <string name="invite_code_regenerate_body">El código actual dejará de funcionar. Quienes ya están en el grupo no se ven afectados.</string>
+    <string name="invite_code_regenerate_confirm">Generar</string>
+    <string name="invite_code_regenerated">Código nuevo: %1$s. El anterior ya no funciona.</string>
+    <string name="invite_code_copied">Código copiado</string>
+
+    <!-- Mensaje de invitación [E-16] -->
+    <string name="invite_message">🎁 ¡Te invitaron a un Angelito! 🎁\n\n%1$s te invita al grupo “%2$s”.\n\n1️⃣ Descarga Angelito RD:\n%3$s\n\n2️⃣ Toca “Unirse a grupo” y escribe el código:\n🔑 %4$s\n\n🎄 ¡Será divertido! 🎄</string>
+    <string name="invite_subject">Invitación a Angelito RD – %1$s</string>
+    <string name="invite_chooser">Compartir invitación por…</string>
+
     <!-- Miembros [P-01, C-07] -->
     <string name="member_deleted">Usuario eliminado</string>
 

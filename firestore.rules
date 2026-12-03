@@ -67,10 +67,18 @@ service cloud.firestore {
     // ====================================
     match /angelito_groups/{groupId} {
 
-      // GET de un documento: necesario hoy para unirse con el código.
-      // El sorteo ya NO está en este documento (ver subcolección assignments). [S-03]
-      // Pendiente: restringirlo con códigos de invitación [E-02].
-      allow get: if isSignedIn();
+      // "Pase" de quien escribió el código ACTUAL del grupo [E-02].
+      // Si el admin genera un código nuevo (E-14), los pases del anterior dejan de servir.
+      function hasInvitePass() {
+        return 'inviteCode' in resource.data
+          && resource.data.inviteCode != ''
+          && exists(/databases/$(database)/documents/invite_codes/$(resource.data.inviteCode)/visitors/$(uid()));
+      }
+
+      // GET de un documento: solo miembros. Quien todavía no es miembro solo ve la
+      // vista previa (invite_codes) y, con el pase del código actual, puede leer el
+      // grupo para unirse. [E-02, S-03]
+      allow get: if isSignedIn() && (uid() in resource.data.members || hasInvitePass());
 
       // LIST (consultas): solo grupos donde soy miembro.
       // Coincide con whereArrayContains("members", uid) de la app.
@@ -106,13 +114,16 @@ service cloud.firestore {
         && request.resource.data.members == [uid()]
         && request.resource.data.status == 'PENDING'
         && request.resource.data.get('assignments', {}).size() == 0
+        && request.resource.data.get('inviteCode', '') == ''
         && request.resource.data.get('memberNames', {}).keys().hasOnly([uid()])
         && (!(uid() in request.resource.data.get('memberNames', {}))
             || isValidName(request.resource.data.memberNames[uid()]));
 
-      // Unirse: solo me agrego yo al final (con mi nombre), nada más cambia
+      // Unirse: solo me agrego yo al final (con mi nombre), nada más cambia, y solo
+      // con el pase del código actual [E-02, E-14]
       function isJoining() {
         return !(uid() in resource.data.members)
+          && hasInvitePass()
           && changedOnly(['members', 'status', 'memberNames'])
           && onlyMyNameChanged()
           && myNameOk()
@@ -265,6 +276,67 @@ service cloud.firestore {
           && !('viewedAt' in resource.data)
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['viewedAt'])
           && request.resource.data.viewedAt == request.time;
+      }
+    }
+
+    // ====================================
+    // CÓDIGOS DE INVITACIÓN [E-02, E-06, E-14]
+    // invite_codes/{código} = vista previa del grupo. Lo escribe solo el admin.
+    // ====================================
+    match /invite_codes/{code} {
+
+      function groupPathOf(groupId) {
+        return /databases/$(database)/documents/angelito_groups/$(groupId);
+      }
+      function isAdminOf(groupId) {
+        return get(groupPathOf(groupId)).data.adminId == uid();
+      }
+      // Solo los campos de la vista previa, con tipos y tamaños razonables
+      function isValidPreview() {
+        return request.resource.data.keys().hasOnly(
+                 ['groupId', 'groupName', 'adminName', 'memberCount', 'eventDate', 'acceptingMembers'])
+          && request.resource.data.groupId is string
+          && request.resource.data.groupName is string
+          && request.resource.data.groupName.size() <= 100
+          && request.resource.data.adminName is string
+          && request.resource.data.adminName.size() <= 50
+          && request.resource.data.memberCount is int
+          && request.resource.data.acceptingMembers is bool;
+      }
+
+      // LEER uno: cualquiera con sesión que sepa el código (vista previa). [E-06]
+      // LISTAR: nadie (no se pueden recorrer los códigos).
+      allow get: if isSignedIn();
+      allow list: if false;
+
+      // CREAR: el admin, en la misma transacción en que el grupo pasa a usar este
+      // código. Formato: 6 caracteres sin 0/O, 1/I/L. [E-02]
+      allow create: if isSignedIn()
+        && code.matches('^[A-HJKMNP-Z2-9]{6}$')
+        && isValidPreview()
+        && isAdminOf(request.resource.data.groupId)
+        && getAfter(groupPathOf(request.resource.data.groupId)).data.inviteCode == code;
+
+      // ACTUALIZAR la vista previa: el admin, sin cambiar de grupo.
+      allow update: if isSignedIn()
+        && isValidPreview()
+        && request.resource.data.groupId == resource.data.groupId
+        && isAdminOf(resource.data.groupId);
+
+      // BORRAR: el admin, al generar un código nuevo (E-14) o al eliminar el grupo.
+      allow delete: if isSignedIn()
+        && isAdminOf(resource.data.groupId)
+        && (!existsAfter(groupPathOf(resource.data.groupId))
+            || getAfter(groupPathOf(resource.data.groupId)).data.get('inviteCode', '') != code);
+
+      // PASES: quien escribió el código deja constancia para poder leer el grupo y
+      // unirse (ver hasInvitePass). Solo el suyo, solo si el código existe.
+      match /visitors/{visitorId} {
+        allow create, update: if isSignedIn()
+          && visitorId == uid()
+          && exists(/databases/$(database)/documents/invite_codes/$(code))
+          && request.resource.data.keys().hasOnly(['createdAt']);
+        allow get, delete: if isSignedIn() && visitorId == uid();
       }
     }
   }

@@ -38,14 +38,17 @@ Leyenda: ✅ ya funciona así · 🔧 existe pero hay que corregirlo · 🆕 por
 ## 4. Entrar al grupo
 
 ### 4.1 Código e invitación
-1. 🆕 Cada grupo tiene un **código corto de 6 caracteres** (ej. `K7P-QX4`), sin caracteres que se confunden (0/O, 1/I/L). Se guarda en `invite_codes/{código}` apuntando al grupo. [E-02]
+1. ✅ Cada grupo tiene un **código corto de 6 caracteres** (ej. `K7P-QX4`), sin caracteres que se confunden (0/O, 1/I/L). Se guarda en `invite_codes/{código}` apuntando al grupo, con la vista previa. Los grupos viejos lo reciben cuando el admin los abre. [E-02]
+   - ✅ Solo los **miembros** pueden leer el grupo. Quien escribe el código deja un pase (`invite_codes/{código}/visitors/{uid}`) que le permite leer el grupo y unirse, solo mientras ese código sea el actual.
+   - Mientras no exista E-07 (solicitudes), con el código se entra directo.
 2. 🆕 El código se comparte como **enlace** (`angelitord.web.app/j/K7PQX4`) que abre la app, o una página con el botón de Google Play si no la tiene. No se usa Firebase Dynamic Links. [E-03]
 3. 🆕 El grupo muestra un **código QR** del enlace. [E-04]
-4. 🆕 El mensaje de invitación lleva primero el enlace y luego el código. [E-16]
-5. 🆕 El admin puede **generar un código nuevo**; el anterior deja de funcionar. [E-14]
+4. ✅ El mensaje de invitación lleva primero el enlace y luego el código. Hasta E-03, el enlace es el de Google Play. [E-16]
+5. ✅ El admin puede **generar un código nuevo**; el anterior deja de funcionar. [E-14]
 
 ### 4.2 Solicitudes de entrada (el admin decide quién entra)
-1. 🆕 Con el código o el enlace, la persona ve una **vista previa** (nombre del grupo, organizador, cantidad de miembros, fecha) y toca **"Solicitar unirme"**. No entra directamente. [E-06, E-07]
+1. 🔧 Con el código o el enlace, la persona ve una **vista previa** (nombre del grupo, organizador, cantidad de miembros, fecha) y toca **"Solicitar unirme"**. No entra directamente. [E-06, E-07]
+   - ✅ Vista previa hecha [E-06]. Mientras no exista E-07, el botón es "Unirme al grupo" y entra directo.
 2. 🆕 Solo se puede solicitar si el grupo está **abierto** (sin sorteo y sin bloqueo), la persona no es miembro y no está en la lista de bloqueados. [E-11]
 3. 🆕 El solicitante ve "Esperando aprobación" en su pantalla principal y puede **cancelar** la solicitud. [E-08]
 4. 🆕 El admin recibe una notificación y ve las solicitudes con **Aceptar**, **Rechazar** y **Aceptar todas**. [E-09, N-04]

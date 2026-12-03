@@ -24,6 +24,18 @@ class PreferencesManager @Inject constructor(
         private const val KEY_SEEN_DRAWS = "seen_draws"
         private const val KEY_GROUP_SNAPSHOT_PREFIX = "group_snapshot_"
         private const val KEY_LAST_ACTIVE_DAY_PREFIX = "last_active_day_"
+        private const val KEY_INVITE_PREVIEW_PREFIX = "invite_preview_"
+    }
+
+    /**
+     * Huella de la última vista previa escrita en invite_codes/{código}, para que la app
+     * del admin solo escriba cuando algo cambió (0 lecturas). [E-06]
+     */
+    fun getInvitePreviewHash(code: String): String? =
+        prefs.getString(KEY_INVITE_PREVIEW_PREFIX + code, null)
+
+    fun setInvitePreviewHash(code: String, hash: String) {
+        prefs.edit().putString(KEY_INVITE_PREVIEW_PREFIX + code, hash).apply()
     }
 
     /**

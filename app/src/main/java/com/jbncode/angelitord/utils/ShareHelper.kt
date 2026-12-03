@@ -3,6 +3,7 @@ package com.jbncode.angelitord.utils
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import com.jbncode.angelitord.R
 
 /**
  * Utilidad para compartir invitaciones a grupos de Angelito
@@ -10,26 +11,32 @@ import android.net.Uri
  */
 object ShareHelper {
 
+    /** Página de la app en Google Play. */
+    const val PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.jbncode.angelitord"
+
     /**
-     * Generar el mensaje de invitación
+     * Enlace de la invitación. Hoy es Google Play; con E-03 será
+     * angelitord.web.app/j/{código}, que abre la app directo.
+     */
+    @Suppress("UNUSED_PARAMETER")
+    fun inviteLink(code: String): String = PLAY_STORE_URL
+
+    /**
+     * Mensaje de invitación: primero el enlace y después el código. [E-16]
+     * @param code código sin guion; en el mensaje va como K7P-QX4.
      */
     private fun generateInvitationMessage(
+        context: Context,
         groupName: String,
         adminName: String,
-        groupId: String
-    ): String {
-        return """
-            🎁 ¡Te han invitado a un Angelito! 🎁
-            
-            $adminName te invita a participar en el grupo "$groupName"
-            
-            Descarga Angelito RD y únete con el código:
-            
-            🔑 CÓDIGO: $groupId
-            
-            🎄 ¡Será divertido! 🎄
-        """.trimIndent()
-    }
+        code: String
+    ): String = context.getString(
+        R.string.invite_message,
+        adminName,
+        groupName,
+        inviteLink(code),
+        InviteCodes.format(code)
+    )
 
     /**
      * Compartir invitación por cualquier app (chooser genérico)
@@ -38,18 +45,18 @@ object ShareHelper {
         context: Context,
         groupName: String,
         adminName: String,
-        groupId: String
+        code: String
     ) {
-        val message = generateInvitationMessage(groupName, adminName, groupId)
+        val message = generateInvitationMessage(context, groupName, adminName, code)
 
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
             putExtra(Intent.EXTRA_TEXT, message)
-            putExtra(Intent.EXTRA_SUBJECT, "Invitación a Angelito RD")
+            putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.invite_subject, groupName))
         }
 
         context.startActivity(
-            Intent.createChooser(intent, "Compartir invitación por...")
+            Intent.createChooser(intent, context.getString(R.string.invite_chooser))
         )
     }
 
@@ -61,9 +68,9 @@ object ShareHelper {
         phoneNumber: String? = null,
         groupName: String,
         adminName: String,
-        groupId: String
+        code: String
     ) {
-        val message = generateInvitationMessage(groupName, adminName, groupId)
+        val message = generateInvitationMessage(context, groupName, adminName, code)
 
         try {
             val intent = Intent(Intent.ACTION_VIEW).apply {
@@ -79,7 +86,7 @@ object ShareHelper {
             context.startActivity(intent)
         } catch (e: Exception) {
             // Si WhatsApp no está instalado, usar el chooser genérico
-            shareInvitation(context, groupName, adminName, groupId)
+            shareInvitation(context, groupName, adminName, code)
         }
     }
 
@@ -91,16 +98,16 @@ object ShareHelper {
         email: String? = null,
         groupName: String,
         adminName: String,
-        groupId: String
+        code: String
     ) {
-        val message = generateInvitationMessage(groupName, adminName, groupId)
+        val message = generateInvitationMessage(context, groupName, adminName, code)
 
         val intent = Intent(Intent.ACTION_SENDTO).apply {
             data = Uri.parse("mailto:")
             if (email != null) {
                 putExtra(Intent.EXTRA_EMAIL, arrayOf(email))
             }
-            putExtra(Intent.EXTRA_SUBJECT, "Invitación a Angelito RD - $groupName")
+            putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.invite_subject, groupName))
             putExtra(Intent.EXTRA_TEXT, message)
         }
 
@@ -108,7 +115,7 @@ object ShareHelper {
             context.startActivity(intent)
         } catch (e: Exception) {
             // Si no hay app de email, usar el chooser genérico
-            shareInvitation(context, groupName, adminName, groupId)
+            shareInvitation(context, groupName, adminName, code)
         }
     }
 
@@ -120,9 +127,9 @@ object ShareHelper {
         phoneNumber: String? = null,
         groupName: String,
         adminName: String,
-        groupId: String
+        code: String
     ) {
-        val message = generateInvitationMessage(groupName, adminName, groupId)
+        val message = generateInvitationMessage(context, groupName, adminName, code)
 
         val intent = Intent(Intent.ACTION_VIEW).apply {
             data = if (phoneNumber != null) {
@@ -136,7 +143,7 @@ object ShareHelper {
         try {
             context.startActivity(intent)
         } catch (e: Exception) {
-            shareInvitation(context, groupName, adminName, groupId)
+            shareInvitation(context, groupName, adminName, code)
         }
     }
 
@@ -147,9 +154,9 @@ object ShareHelper {
         context: Context,
         groupName: String,
         adminName: String,
-        groupId: String
+        code: String
     ) {
-        val message = generateInvitationMessage(groupName, adminName, groupId)
+        val message = generateInvitationMessage(context, groupName, adminName, code)
 
         try {
             val intent = Intent(Intent.ACTION_VIEW).apply {
@@ -159,16 +166,16 @@ object ShareHelper {
             context.startActivity(intent)
         } catch (e: Exception) {
             // Si Telegram no está instalado, usar el chooser genérico
-            shareInvitation(context, groupName, adminName, groupId)
+            shareInvitation(context, groupName, adminName, code)
         }
     }
 
     /**
-     * Copiar código al portapapeles
+     * Copiar el código (con guion, K7P-QX4) al portapapeles
      */
-    fun copyToClipboard(context: Context, groupId: String) {
+    fun copyToClipboard(context: Context, code: String) {
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-        val clip = android.content.ClipData.newPlainText("Código de Angelito", groupId)
+        val clip = android.content.ClipData.newPlainText("Código de Angelito", InviteCodes.format(code))
         clipboard.setPrimaryClip(clip)
     }
 
@@ -188,7 +195,7 @@ object ShareHelper {
             📍 Coordina ubicaciones
             
             ¡Descárgala ahora!
-            https://play.google.com/store/apps/details?id=com.example.angelitord
+            $PLAY_STORE_URL
             
             🎄 ¡Organiza tu Angelito de manera perfecta! 🎄
         """.trimIndent()

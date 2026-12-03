@@ -30,6 +30,7 @@ import com.jbncode.angelitord.utils.hasUnseenDraw
 import com.jbncode.angelitord.utils.toDrawState
 import com.jbncode.angelitord.ui.components.OSMEventLocationCard
 import com.jbncode.angelitord.utils.AdManager
+import com.jbncode.angelitord.utils.InviteCodes
 import com.jbncode.angelitord.utils.ShareHelper
 import com.jbncode.angelitord.viewmodel.GroupUiState
 import com.jbncode.angelitord.viewmodel.GroupViewModel
@@ -81,6 +82,7 @@ fun GroupDetailScreen(
     }
 
     var showShareDialog by remember { mutableStateOf(false) }
+    var showRegenerateCodeDialog by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showLeaveDialog by remember { mutableStateOf(false) }
     var showRemoveMemberDialog by remember { mutableStateOf<String?>(null) }
@@ -145,6 +147,14 @@ fun GroupDetailScreen(
                     }
                 }
                 snackbarHostState.showSnackbar(message, duration = SnackbarDuration.Long)
+                viewModel.resetState()
+            }
+            is GroupUiState.InviteCodeRegenerated -> {
+                val code = (uiState as GroupUiState.InviteCodeRegenerated).code
+                snackbarHostState.showSnackbar(
+                    context.getString(R.string.invite_code_regenerated, InviteCodes.format(code)),
+                    duration = SnackbarDuration.Long
+                )
                 viewModel.resetState()
             }
             is GroupUiState.GroupUpdated -> {
@@ -338,7 +348,12 @@ fun GroupDetailScreen(
                         if (currentGroup.adminId == currentUserId) {
                             item {
                                 AdminActionsCard(
+                                    inviteCode = groupData.inviteCode,
                                     onInviteClick = { showShareDialog = true },
+                                    onCopyCode = {
+                                        ShareHelper.copyToClipboard(context, groupData.inviteCode)
+                                    },
+                                    onRegenerateCode = { showRegenerateCodeDialog = true },
                                     canDraw = groupData.status == GroupStatus.READY,
                                     isLocked = groupData.isLocked
                                 )
@@ -442,7 +457,9 @@ fun GroupDetailScreen(
         }
     }
 
-    if (showShareDialog && currentGroup != null) {
+    // Compartir el código corto (nunca el ID del grupo) [E-02, E-16]
+    if (showShareDialog && currentGroup != null && currentGroup.inviteCode.isNotBlank()) {
+        val code = currentGroup.inviteCode
         ShareInvitationDialog(
             group = currentGroup,
             onDismiss = { showShareDialog = false },
@@ -450,23 +467,45 @@ fun GroupDetailScreen(
                 val adminName = members.find { it.userId == currentGroup.adminId }?.name ?: "Admin"
                 when (option) {
                     ShareOption.WHATSAPP -> ShareHelper.shareViaWhatsApp(
-                        context, null, currentGroup.groupName, adminName, groupId
+                        context, null, currentGroup.groupName, adminName, code
                     )
                     ShareOption.EMAIL -> ShareHelper.shareViaEmail(
-                        context, null, currentGroup.groupName, adminName, groupId
+                        context, null, currentGroup.groupName, adminName, code
                     )
                     ShareOption.SMS -> ShareHelper.shareViaSMS(
-                        context, null, currentGroup.groupName, adminName, groupId
+                        context, null, currentGroup.groupName, adminName, code
                     )
                     ShareOption.TELEGRAM -> ShareHelper.shareViaTelegram(
-                        context, currentGroup.groupName, adminName, groupId
+                        context, currentGroup.groupName, adminName, code
                     )
                     ShareOption.OTHER -> ShareHelper.shareInvitation(
-                        context, currentGroup.groupName, adminName, groupId
+                        context, currentGroup.groupName, adminName, code
                     )
-                    ShareOption.COPY -> ShareHelper.copyToClipboard(context, groupId)
+                    ShareOption.COPY -> ShareHelper.copyToClipboard(context, code)
                 }
                 showShareDialog = false
+            }
+        )
+    }
+
+    // Generar código nuevo [E-14]
+    if (showRegenerateCodeDialog && currentGroup != null && currentUserId != null) {
+        AlertDialog(
+            onDismissRequest = { showRegenerateCodeDialog = false },
+            title = { Text(stringResource(R.string.invite_code_regenerate_title)) },
+            text = { Text(stringResource(R.string.invite_code_regenerate_body)) },
+            confirmButton = {
+                Button(onClick = {
+                    showRegenerateCodeDialog = false
+                    viewModel.regenerateInviteCode(groupId, currentUserId)
+                }) {
+                    Text(stringResource(R.string.invite_code_regenerate_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRegenerateCodeDialog = false }) {
+                    Text(stringResource(R.string.delete_account_cancel))
+                }
             }
         )
     }
@@ -647,7 +686,10 @@ fun GroupStatusCard(group: AngelitoGroup, memberCount: Int) {
 
 @Composable
 fun AdminActionsCard(
+    inviteCode: String,
     onInviteClick: () -> Unit,
+    onCopyCode: () -> Unit,
+    onRegenerateCode: () -> Unit,
     canDraw: Boolean,
     isLocked: Boolean
 ) {
@@ -664,8 +706,45 @@ fun AdminActionsCard(
                 modifier = Modifier.padding(bottom = 12.dp)
             )
 
+            // Código corto para unirse [E-02]
+            Text(
+                text = stringResource(R.string.invite_code_label),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (inviteCode.isBlank()) {
+                    Text(
+                        text = stringResource(R.string.invite_code_generating),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.weight(1f)
+                    )
+                } else {
+                    Text(
+                        text = InviteCodes.format(inviteCode),
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.weight(1f)
+                    )
+                    IconButton(onClick = onCopyCode) {
+                        Icon(Icons.Default.ContentCopy, contentDescription = "Copiar código")
+                    }
+                }
+            }
+            if (inviteCode.isNotBlank()) {
+                TextButton(onClick = onRegenerateCode) {
+                    Icon(Icons.Default.Refresh, contentDescription = null)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(stringResource(R.string.invite_code_regenerate))
+                }
+            }
+
+            Spacer(modifier = Modifier.height(8.dp))
+
             Button(
                 onClick = onInviteClick,
+                enabled = inviteCode.isNotBlank(),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Icon(Icons.Default.Share, contentDescription = null)

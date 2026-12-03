@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jbncode.angelitord.models.AngelitoGroup
 import com.jbncode.angelitord.models.EventLocation
+import com.jbncode.angelitord.models.InvitePreview
 import com.jbncode.angelitord.models.User
 import com.jbncode.angelitord.repository.DissolveDrawResult
 import com.jbncode.angelitord.repository.UnitOfWork
@@ -14,6 +15,7 @@ import com.jbncode.angelitord.utils.detectDrawChanges
 import com.jbncode.angelitord.utils.drawKey
 import com.jbncode.angelitord.utils.toDrawState
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.FirebaseFirestoreException
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -97,10 +99,19 @@ class GroupViewModel @Inject constructor(
                     if (group != null) {
                         rememberGroupsSeen(listOf(group), replaceAll = false)
                         completeMemberNames(group)
+                        syncInviteCode(group)
                     }
                 }
                 .catch { error ->
-                    _uiState.value = GroupUiState.Error(error.message ?: "Error al cargar grupo")
+                    // Sin permiso = ya no soy miembro (me sacaron) o el grupo no existe:
+                    // null hace que el detalle vuelva a la lista [E-02]
+                    if (error is FirebaseFirestoreException &&
+                        error.code == FirebaseFirestoreException.Code.PERMISSION_DENIED
+                    ) {
+                        emit(null)
+                    } else {
+                        _uiState.value = GroupUiState.Error(error.message ?: "Error al cargar grupo")
+                    }
                 }
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -144,6 +155,97 @@ class GroupViewModel @Inject constructor(
                 repository.angelitoRepository.fillMemberNames(group.groupId, toWrite)
                     .onFailure { Log.w("GroupViewModel", "No se pudo completar memberNames", it) }
             }
+        }
+    }
+
+    // ====================================================================
+    // Códigos de invitación [E-02, E-06, E-14]
+    // ====================================================================
+
+    private val inviteCodeRequested = mutableSetOf<String>()
+
+    /**
+     * Solo en la app del admin, cada vez que llega el grupo:
+     * - Grupo viejo sin código: lo crea (una vez por sesión). [E-02]
+     * - Si cambió algo de la vista previa (nombre, fecha, miembros, abierto/cerrado),
+     *   la actualiza. Compara con lo último escrito en el teléfono: 0 lecturas. [E-06]
+     */
+    private fun syncInviteCode(group: AngelitoGroup) {
+        val myId = firebaseAuth.currentUser?.uid ?: return
+        if (group.adminId != myId) return
+
+        if (group.inviteCode.isBlank()) {
+            if (!inviteCodeRequested.add(group.groupId)) return
+            viewModelScope.launch {
+                repository.angelitoRepository.createOrRotateInviteCode(group.groupId, myId, rotate = false)
+                    .onFailure {
+                        inviteCodeRequested.remove(group.groupId)
+                        Log.w("GroupViewModel", "No se pudo crear el código de invitación", it)
+                    }
+            }
+            return
+        }
+
+        val preview = InvitePreview.from(group)
+        val hash = preview.hashCode().toString()
+        if (preferencesManager.getInvitePreviewHash(group.inviteCode) == hash) return
+        viewModelScope.launch {
+            repository.angelitoRepository.updateInvitePreview(group.inviteCode, preview)
+                .onSuccess { preferencesManager.setInvitePreviewHash(group.inviteCode, hash) }
+                .onFailure { Log.w("GroupViewModel", "No se pudo actualizar la vista previa", it) }
+        }
+    }
+
+    /** Generar un código nuevo: el anterior deja de funcionar. [E-14] */
+    fun regenerateInviteCode(groupId: String, adminId: String) {
+        viewModelScope.launch {
+            _uiState.value = GroupUiState.Loading
+            repository.angelitoRepository.createOrRotateInviteCode(groupId, adminId, rotate = true)
+                .onSuccess { code -> _uiState.value = GroupUiState.InviteCodeRegenerated(code) }
+                .onFailure { error ->
+                    _uiState.value = GroupUiState.Error(error.message ?: "No se pudo generar el código")
+                }
+        }
+    }
+
+    private val _joinPreview = MutableStateFlow<JoinPreviewState>(JoinPreviewState.Idle)
+    val joinPreview: StateFlow<JoinPreviewState> = _joinPreview.asStateFlow()
+
+    /** Vista previa del grupo con el código (1 lectura). [E-06] */
+    fun loadJoinPreview(code: String) {
+        _joinPreview.value = JoinPreviewState.Loading(code)
+        viewModelScope.launch {
+            repository.angelitoRepository.getInvitePreview(code)
+                .onSuccess { preview ->
+                    _joinPreview.value =
+                        if (preview == null) JoinPreviewState.NotFound(code)
+                        else JoinPreviewState.Found(code, preview)
+                }
+                .onFailure { error ->
+                    _joinPreview.value = JoinPreviewState.Failed(
+                        code, error.message ?: "No se pudo buscar el código"
+                    )
+                }
+        }
+    }
+
+    fun clearJoinPreview() {
+        _joinPreview.value = JoinPreviewState.Idle
+    }
+
+    /** Unirse con el código de la vista previa. [E-02] */
+    fun joinWithCode(code: String, groupId: String, userId: String) {
+        viewModelScope.launch {
+            _uiState.value = GroupUiState.Loading
+            repository.angelitoRepository.joinWithCode(code, groupId, userId)
+                .onSuccess {
+                    notificationManager.subscribeToGroup(groupId)
+                    _joinPreview.value = JoinPreviewState.Idle
+                    _uiState.value = GroupUiState.JoinedGroup(groupId)
+                }
+                .onFailure { error ->
+                    _uiState.value = GroupUiState.Error(error.message ?: "No se pudo unir al grupo")
+                }
         }
     }
 
@@ -199,30 +301,13 @@ class GroupViewModel @Inject constructor(
             repository.angelitoRepository.createGroup(groupName, adminId, budget, eventDate, description, locationName, locationLatitude, locationLongitude, locationAddress, locationPlaceName)
                 .onSuccess { groupId ->
                     notificationManager.subscribeToGroup(groupId)
+                    // Código de invitación desde el principio [E-02]; si falla, se crea al abrir el grupo
+                    repository.angelitoRepository.createOrRotateInviteCode(groupId, adminId, rotate = false)
                     _uiState.value = GroupUiState.GroupCreated(groupId)
                     loadUserGroups(adminId)
                 }
                 .onFailure { error ->
                     _uiState.value = GroupUiState.Error(error.message ?: "Error desconocido")
-                }
-        }
-    }
-
-    /**
-     * Agregar miembro al grupo
-     */
-    fun addMember(groupId: String, userId: String) {
-        viewModelScope.launch {
-            _uiState.value = GroupUiState.Loading
-
-            repository.angelitoRepository.addMemberToGroup(groupId, userId)
-                .onSuccess {
-                    notificationManager.subscribeToGroup(groupId)
-                    _uiState.value = GroupUiState.MemberAdded
-                    loadGroupDetails(groupId)
-                }
-                .onFailure { error ->
-                    _uiState.value = GroupUiState.Error(error.message ?: "Error al agregar miembro")
                 }
         }
     }
@@ -409,16 +494,26 @@ class GroupViewModel @Inject constructor(
     }
 }
 
+/** Pantalla de unirse: estado de la vista previa del código. [E-05, E-06] */
+sealed class JoinPreviewState {
+    object Idle : JoinPreviewState()
+    data class Loading(val code: String) : JoinPreviewState()
+    data class Found(val code: String, val preview: InvitePreview) : JoinPreviewState()
+    data class NotFound(val code: String) : JoinPreviewState()
+    data class Failed(val code: String, val message: String) : JoinPreviewState()
+}
+
 sealed class GroupUiState {
     object Initial : GroupUiState()
     object Loading : GroupUiState()
     data class GroupCreated(val groupId: String) : GroupUiState()
-    object MemberAdded : GroupUiState()
     object MemberRemoved : GroupUiState()
     data class GroupLockToggled(val isLocked: Boolean) : GroupUiState()
     // Sin las asignaciones: el admin no debe verlas [S-03]
     object DrawCompleted : GroupUiState()
     data class DrawDissolved(val result: DissolveDrawResult) : GroupUiState()
+    data class InviteCodeRegenerated(val code: String) : GroupUiState()
+    data class JoinedGroup(val groupId: String) : GroupUiState()
     object GroupUpdated : GroupUiState()
     data class AssignmentRetrieved(val receiver: User?) : GroupUiState()
     object GroupDeleted : GroupUiState()

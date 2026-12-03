@@ -2,6 +2,8 @@ package com.jbncode.angelitord.repository
 
 import com.jbncode.angelitord.models.AngelitoGroup
 import com.jbncode.angelitord.models.GroupStatus
+import com.jbncode.angelitord.models.InvitePreview
+import com.jbncode.angelitord.utils.InviteCodes
 import com.jbncode.angelitord.models.User
 import com.jbncode.angelitord.utils.AngelitoAssigner
 import com.jbncode.angelitord.utils.PreferencesManager
@@ -34,6 +36,89 @@ class AngelitoRepository @Inject constructor(
     private val groupsCollection = firestore.collection("angelito_groups")
     private val usersCollection = firestore.collection("users")
     private val userSettingsCollection = firestore.collection("user_settings")
+    private val inviteCodesCollection = firestore.collection("invite_codes")
+
+    // ====================================================================
+    // Códigos de invitación [E-02, E-06, E-14]
+    // invite_codes/{código} = vista previa (lo único que ve quien no es miembro).
+    // invite_codes/{código}/visitors/{uid} = "pase": quien escribió el código puede
+    // leer el grupo y unirse. Las reglas solo aceptan pases del código ACTUAL.
+    // ====================================================================
+
+    /**
+     * Crear el código del grupo (migración de grupos viejos al abrirlos el admin) o
+     * generar uno nuevo (E-14: el anterior deja de funcionar). Todo en una transacción.
+     *
+     * @param rotate false: si ya tiene código, lo devuelve sin cambiar nada.
+     */
+    suspend fun createOrRotateInviteCode(
+        groupId: String,
+        adminId: String,
+        rotate: Boolean
+    ): Result<String> = try {
+        val groupRef = groupsCollection.document(groupId)
+        val code = firestore.runTransaction { transaction ->
+            val group = transaction.get(groupRef).toObject<AngelitoGroup>()?.copy(groupId = groupId)
+                ?: throw Exception("Grupo no encontrado")
+            if (group.adminId != adminId) {
+                throw Exception("Solo el administrador puede generar el código")
+            }
+            if (!rotate && group.inviteCode.isNotBlank()) return@runTransaction group.inviteCode
+
+            // Código que no exista todavía (31^6 ≈ 887 millones: casi nunca choca)
+            var newCode: String? = null
+            repeat(5) {
+                if (newCode == null) {
+                    val candidate = InviteCodes.generate()
+                    if (!transaction.get(inviteCodesCollection.document(candidate)).exists()) {
+                        newCode = candidate
+                    }
+                }
+            }
+            val code = newCode ?: throw Exception("No se pudo generar el código. Inténtalo de nuevo")
+
+            transaction.set(inviteCodesCollection.document(code), InvitePreview.from(group))
+            transaction.update(groupRef, "inviteCode", code)
+            if (group.inviteCode.isNotBlank()) {
+                transaction.delete(inviteCodesCollection.document(group.inviteCode))
+            }
+            code
+        }.await()
+        Result.success(code)
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    /** Actualizar la vista previa (solo el admin, cuando cambió algo). 1 escritura. */
+    suspend fun updateInvitePreview(code: String, preview: InvitePreview): Result<Unit> = try {
+        inviteCodesCollection.document(code).set(preview).await()
+        Result.success(Unit)
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    /** Vista previa del grupo a partir del código (1 lectura). null si el código no existe. */
+    suspend fun getInvitePreview(code: String): Result<InvitePreview?> = try {
+        val preview = inviteCodesCollection.document(code).get().await().toObject<InvitePreview>()
+        Result.success(preview)
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    /**
+     * Unirse con el código: primero el pase (para que las reglas dejen leer el grupo),
+     * después la misma transacción de siempre. Devuelve el groupId.
+     */
+    suspend fun joinWithCode(code: String, groupId: String, userId: String): Result<String> = try {
+        inviteCodesCollection.document(code)
+            .collection("visitors").document(userId)
+            .set(mapOf("createdAt" to FieldValue.serverTimestamp()))
+            .await()
+        addMemberToGroup(groupId, userId).getOrThrow()
+        Result.success(groupId)
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
 
     /** Clave de memberNames en las actualizaciones ("memberNames.<uid>"). [P-01] */
     private fun memberNameField(userId: String) = "memberNames.$userId"
@@ -465,6 +550,10 @@ class AngelitoRepository @Inject constructor(
                     batch.delete(assignmentsCollection(groupId).document(memberId))
                 }
             }
+            // Y su código de invitación [E-02]
+            if (group.inviteCode.isNotBlank()) {
+                batch.delete(inviteCodesCollection.document(group.inviteCode))
+            }
             batch.delete(groupRef)
             batch.commit().await()
 
@@ -707,6 +796,9 @@ class AngelitoRepository @Inject constructor(
 
                 when {
                     isAdmin && newAdminId == null -> {
+                        if (group.inviteCode.isNotBlank()) {
+                            transaction.delete(inviteCodesCollection.document(group.inviteCode))
+                        }
                         transaction.delete(groupRef)
                         false
                     }
