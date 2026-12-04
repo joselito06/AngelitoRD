@@ -43,7 +43,7 @@
         <item quantity="other">%d miembros</item>
     </plurals>
     <string name="join_preview_date">Fecha: %1$s</string>
-    <string name="join_preview_closed">Este grupo ya no acepta miembros (ya se hizo el sorteo o está bloqueado).</string>
+    <string name="join_preview_closed">Este grupo ya no acepta miembros (ya se hizo el sorteo, está bloqueado o está lleno).</string>
     <string name="join_button">Solicitar unirme</string>
     <string name="join_joining">Enviando solicitud…</string>
     <string name="join_request_hint">El organizador recibirá tu solicitud y decidirá si entras.</string>
@@ -83,6 +83,21 @@
     <string name="admin_notice_dismiss">Entendido</string>
     <string name="admin_received_title">Ahora eres el administrador</string>
     <string name="admin_received_body">Te pasaron la administración de “%1$s”.</string>
+
+    <!-- Cambios después del sorteo y grupos eliminados [G-05, G-07] -->
+    <string name="detail_date">fecha</string>
+    <string name="detail_place">lugar</string>
+    <string name="detail_budget">presupuesto</string>
+    <string name="group_changed_notice">El organizador cambió: %1$s</string>
+    <string name="group_deleted_title">Grupo eliminado</string>
+    <string name="group_deleted_notice">El organizador eliminó el grupo “%1$s”.</string>
+
+    <!-- Cuántos vieron su angelito, al disolver [S-07] -->
+    <string name="dissolve_viewed_none">Nadie ha visto su angelito todavía.</string>
+    <plurals name="dissolve_viewed">
+        <item quantity="one">%1$d de %2$d ya vio su angelito.</item>
+        <item quantity="other">%1$d de %2$d ya vieron su angelito.</item>
+    </plurals>
 
     <!-- Grupo abandonado o completado [M-10, M-13] -->
     <string name="claim_admin">Reclamar administración</string>

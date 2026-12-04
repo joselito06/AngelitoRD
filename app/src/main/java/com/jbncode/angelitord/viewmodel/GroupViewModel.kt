@@ -14,6 +14,8 @@ import com.jbncode.angelitord.models.User
 import com.jbncode.angelitord.repository.AdminLeaveResult
 import com.jbncode.angelitord.repository.DissolveDrawResult
 import com.jbncode.angelitord.repository.UnitOfWork
+import com.jbncode.angelitord.utils.GroupNotices
+import com.jbncode.angelitord.utils.GroupNoticeTracker
 import com.jbncode.angelitord.utils.NotificationManagerHelper
 import com.jbncode.angelitord.utils.PreferencesManager
 import com.jbncode.angelitord.utils.detectDrawChanges
@@ -45,6 +47,7 @@ class GroupViewModel @Inject constructor(
     private val repository: UnitOfWork,
     private val notificationManager: NotificationManagerHelper,
     private val preferencesManager: PreferencesManager,
+    private val noticeTracker: GroupNoticeTracker,
     private val firebaseAuth: FirebaseAuth
 ) : ViewModel() {
     private val _uiState = MutableStateFlow<GroupUiState>(GroupUiState.Initial)
@@ -430,7 +433,14 @@ class GroupViewModel @Inject constructor(
         preferencesManager.recordAdminGroups(
             userId, previous.keys, groups.associate { it.groupId to (it.adminId == userId) }, replaceAll
         )
-        _adminNotices.value = preferencesManager.getAdminNotices(userId)
+
+        // Cambios después del sorteo [G-05] y grupos eliminados [G-07]
+        val leaving = leavingGroups.toSet()
+        if (replaceAll) leavingGroups.retainAll(groups.map { it.groupId }.toSet())
+        viewModelScope.launch {
+            noticeTracker.update(userId, groups, isFullList = replaceAll, leaving = leaving)
+            _groupNotices.value = preferencesManager.getGroupNotices(userId)
+        }
 
         // Solicitudes que el admin ya vio en el contador [N-04]
         val requests = groups.filter { it.adminId == userId }
@@ -487,6 +497,7 @@ class GroupViewModel @Inject constructor(
      * Remover miembro del grupo
      */
     fun removeMember(groupId: String, userId: String, requesterId: String) {
+        if (userId == requesterId) leavingGroups += groupId
         viewModelScope.launch {
             _uiState.value = GroupUiState.Loading
 
@@ -497,19 +508,23 @@ class GroupViewModel @Inject constructor(
                     loadGroupDetails(groupId)
                 }
                 .onFailure { error ->
+                    leavingGroups -= groupId
                     _uiState.value = GroupUiState.Error(error.message ?: "Error al remover miembro")
                 }
         }
     }
 
-    /** Grupos donde mostrar "Ahora administras este grupo". [N-07] */
-    private val _adminNotices = MutableStateFlow<Set<String>>(emptySet())
-    val adminNotices: StateFlow<Set<String>> = _adminNotices.asStateFlow()
+    /** Grupos que yo mismo estoy dejando o eliminando: no avisar que desaparecieron. [G-07] */
+    private val leavingGroups = mutableSetOf<String>()
 
-    fun dismissAdminNotice(groupId: String) {
+    /** Avisos por mostrar en la lista y el detalle. [G-05, G-07, N-07] */
+    private val _groupNotices = MutableStateFlow(GroupNotices())
+    val groupNotices: StateFlow<GroupNotices> = _groupNotices.asStateFlow()
+
+    fun dismissNotices(groupId: String) {
         val userId = firebaseAuth.currentUser?.uid ?: return
-        preferencesManager.dismissAdminNotice(userId, groupId)
-        _adminNotices.value = preferencesManager.getAdminNotices(userId)
+        preferencesManager.dismissGroupNotices(userId, groupId)
+        _groupNotices.value = preferencesManager.getGroupNotices(userId)
     }
 
     /** Pasar la administración a otro miembro. [M-06] */
@@ -544,11 +559,14 @@ class GroupViewModel @Inject constructor(
     /** El admin sale; newAdminId null = pasa al miembro más antiguo. [M-07, M-08, M-09] */
     fun leaveAsAdmin(groupId: String, newAdminId: String?) {
         val adminId = firebaseAuth.currentUser?.uid ?: return
+        leavingGroups += groupId
         viewModelScope.launch {
             _uiState.value = GroupUiState.Loading
             repository.angelitoRepository.leaveAsAdmin(groupId, adminId, newAdminId)
                 .onSuccess { result ->
-                    if (result != AdminLeaveResult.STAYED_IN_DRAW) {
+                    if (result == AdminLeaveResult.STAYED_IN_DRAW) {
+                        leavingGroups -= groupId
+                    } else {
                         runCatching { notificationManager.unsubscribeFromGroup(groupId) }
                     }
                     _uiState.value = when (result) {
@@ -558,6 +576,7 @@ class GroupViewModel @Inject constructor(
                     }
                 }
                 .onFailure { error ->
+                    leavingGroups -= groupId
                     _uiState.value = GroupUiState.Error(error.message ?: "No se pudo salir del grupo")
                 }
         }
@@ -646,6 +665,7 @@ class GroupViewModel @Inject constructor(
      * Eliminar grupo (solo admin)
      */
     fun deleteGroup(groupId: String, userId: String) {
+        leavingGroups += groupId
         viewModelScope.launch {
             _uiState.value = GroupUiState.Loading
 
@@ -655,6 +675,7 @@ class GroupViewModel @Inject constructor(
                     loadUserGroups(userId) // Recargar lista de grupos
                 }
                 .onFailure { error ->
+                    leavingGroups -= groupId
                     _uiState.value = GroupUiState.Error(error.message ?: "Error al eliminar grupo")
                 }
         }

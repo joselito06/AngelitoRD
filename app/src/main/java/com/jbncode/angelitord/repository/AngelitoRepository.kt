@@ -10,6 +10,9 @@ import com.jbncode.angelitord.models.User
 import com.jbncode.angelitord.utils.AngelitoAssigner
 import com.jbncode.angelitord.utils.PreferencesManager
 import com.jbncode.angelitord.utils.ADMIN_INACTIVE_DAYS
+import com.jbncode.angelitord.utils.MAX_GROUP_MEMBERS
+import com.jbncode.angelitord.utils.groupDetailsError
+import com.jbncode.angelitord.utils.hasEventPassed
 import com.jbncode.angelitord.utils.adminCandidates
 import com.jbncode.angelitord.utils.daysInactive
 import com.jbncode.angelitord.utils.isCompleted
@@ -263,6 +266,9 @@ class AngelitoRepository @Inject constructor(
             if (group.isLocked) {
                 throw Exception("Este grupo está bloqueado y no acepta nuevos miembros")
             }
+            if (group.members.size >= MAX_GROUP_MEMBERS) {
+                throw Exception("El grupo ya tiene el máximo de $MAX_GROUP_MEMBERS miembros")
+            }
             if (request == null || requesterId !in group.pendingRequests) {
                 throw Exception("Esta solicitud ya no está pendiente")
             }
@@ -427,8 +433,9 @@ class AngelitoRepository @Inject constructor(
         locationAddress: String = "", // Dirección exacta del lugar
         locationPlaceName: String = "", // URL de la imagen del lugar
     ): Result<String> = try {
+        groupDetailsError(groupName, budget, eventDate)?.let { throw Exception(it) } // [G-03]
         val group = AngelitoGroup(
-            groupName = groupName,
+            groupName = groupName.trim(),
             adminId = adminId,
             members = listOf(adminId),
             memberNames = mapOf(adminId to ownDisplayName(adminId)), // [P-01]
@@ -710,6 +717,7 @@ class AngelitoRepository @Inject constructor(
                         "status" to GroupStatus.ASSIGNED,
                         "isLocked" to true,
                         "pendingRequests" to emptyList<String>(),
+                        "viewedBy" to emptyList<String>(),
                         "drawnAt" to FieldValue.serverTimestamp(),
                         // Borra el mapa de la versión anterior si el grupo lo tenía
                         "assignments" to FieldValue.delete()
@@ -747,12 +755,16 @@ class AngelitoRepository @Inject constructor(
             val receiverId = assignment.getString("receiverId")
                 ?: return Result.failure(Exception("No tienes asignación en este grupo"))
 
-            // A-05: la primera vez que lo abre, guardar viewedAt (1 escritura, una sola vez).
-            // Las reglas solo lo dejan escribir una vez. Si falla, igual se muestra el angelito.
-            if (!assignment.contains("viewedAt")) {
-                runCatching {
-                    assignmentRef.update("viewedAt", FieldValue.serverTimestamp()).await()
+            // La primera vez que lo abre: viewedAt en su asignación [A-05] y su uid en el grupo,
+            // para que el admin sepa cuántos lo vieron [S-07]. No se espera la respuesta: si
+            // falla o no hay conexión, igual se muestra el angelito.
+            if (userId !in group.viewedBy) {
+                val batch = firestore.batch()
+                if (!assignment.contains("viewedAt")) {
+                    batch.update(assignmentRef, "viewedAt", FieldValue.serverTimestamp())
                 }
+                batch.update(groupsCollection.document(groupId), "viewedBy", FieldValue.arrayUnion(userId))
+                batch.commit()
             }
 
             // El nombre sale de memberNames (sin leer users/); solo grupos viejos sin migrar lo leen [P-01]
@@ -785,6 +797,16 @@ class AngelitoRepository @Inject constructor(
         Result.success(groups)
     } catch (e: Exception) {
         Result.failure(e)
+    }
+
+    /**
+     * ¿El grupo ya no existe? false si existe pero no soy miembro (me sacaron). 1 lectura. [G-07]
+     */
+    suspend fun isGroupDeleted(groupId: String): Result<Boolean> = try {
+        Result.success(!groupsCollection.document(groupId).get(Source.SERVER).await().exists())
+    } catch (e: FirebaseFirestoreException) {
+        if (e.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) Result.success(false)
+        else Result.failure(e)
     }
 
     /**
@@ -864,6 +886,10 @@ class AngelitoRepository @Inject constructor(
                 return Result.failure(Exception("No hay sorteo para disolver"))
             }
 
+            if (hasEventPassed(group.eventDate)) {
+                return Result.failure(Exception("No se puede disolver después de la fecha del evento")) // [S-08]
+            }
+
             // S-12: quitar a los anonimizados (nunca al admin)
             val toRemove = anonymizedMemberIds
                 .filter { it in group.members && it != group.adminId }
@@ -884,6 +910,7 @@ class AngelitoRepository @Inject constructor(
                 "status" to newStatus,
                 "revealedAt" to null,
                 "drawnAt" to null,
+                "viewedBy" to emptyList<String>(),
                 // Borra el mapa de la versión anterior si el grupo lo tenía
                 "assignments" to FieldValue.delete()
             )
@@ -927,6 +954,9 @@ class AngelitoRepository @Inject constructor(
 
             if (group.adminId != adminId) {
                 return Result.failure(Exception("Solo el administrador puede editar el grupo"))
+            }
+            groupDetailsError(groupName, budget, eventDate, previous = group)?.let {
+                return Result.failure(Exception(it)) // [G-03]
             }
 
             val updates = mutableMapOf<String, Any?>(

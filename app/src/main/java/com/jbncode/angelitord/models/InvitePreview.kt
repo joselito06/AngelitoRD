@@ -1,6 +1,7 @@
 package com.jbncode.angelitord.models
 
 import androidx.annotation.Keep
+import com.jbncode.angelitord.utils.MAX_GROUP_MEMBERS
 
 /**
  * Documento invite_codes/{código}: lo único que ve quien todavía no es miembro. [E-02, E-06]
@@ -14,7 +15,7 @@ data class InvitePreview(
     val adminName: String = "",
     val memberCount: Int = 0,
     val eventDate: Long? = null,
-    /** Sin sorteo y sin bloqueo. No empieza con "is" para evitar el problema de nombres de Firestore. */
+    /** Sin sorteo, sin bloqueo y con cupo. No empieza con "is" para evitar el problema de nombres de Firestore. */
     val acceptingMembers: Boolean = true
 ) {
     companion object {
@@ -24,7 +25,7 @@ data class InvitePreview(
             adminName = group.memberNames[group.adminId].orEmpty(),
             memberCount = group.members.size,
             eventDate = group.eventDate,
-            acceptingMembers = !group.isLocked &&
+            acceptingMembers = !group.isLocked && group.members.size < MAX_GROUP_MEMBERS &&
                     (group.status == GroupStatus.PENDING || group.status == GroupStatus.READY)
         )
     }

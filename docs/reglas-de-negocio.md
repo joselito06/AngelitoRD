@@ -30,10 +30,11 @@ Leyenda: ✅ ya funciona así · 🔧 existe pero hay que corregirlo · 🆕 por
 ## 3. Crear, editar y eliminar el grupo
 
 1. ✅ Cualquier usuario con sesión puede crear un grupo. Queda como admin y como único miembro, en estado `PENDING`, sin sorteo. [G-01, G-02]
-2. 🆕 Validaciones: nombre obligatorio (máx. 50 caracteres), presupuesto mayor que 0 si se indica, fecha del evento en el futuro. [G-03]
+2. ✅ Validaciones: nombre obligatorio (máx. 50 caracteres), presupuesto mayor que 0 si se indica, fecha del evento de hoy en adelante. [G-03]
+   - ✅ Máximo **50 miembros** por grupo. [G-10]
 3. ✅ Solo el admin edita el grupo. [G-04]
-4. 🆕 Después del sorteo el admin puede editar nombre, descripción, fecha, lugar y presupuesto, y se notifica a los miembros. Los miembros no se pueden cambiar sin disolver el sorteo. [G-05]
-5. ✅ Solo el admin elimina el grupo, con confirmación. El grupo desaparece para todos. [G-06]
+4. ✅ Después del sorteo el admin puede editar nombre, descripción, fecha, lugar y presupuesto, y se notifica a los miembros. Los miembros no se pueden cambiar sin disolver el sorteo. [G-05]
+5. ✅ Solo el admin elimina el grupo, con confirmación. El grupo desaparece para todos y los miembros reciben un aviso. [G-06, G-07]
 
 ## 4. Entrar al grupo
 
@@ -112,9 +113,9 @@ Las tres condiciones se validan en `firestore.rules` con la hora del servidor (`
    - ✅ se cancelan las solicitudes pendientes [E-12];
    - ✅ los miembros se enteran con el aviso "¡Ya se hizo el sorteo! Mira tu angelito" en la tarjeta y en el detalle del grupo (hasta que ven su angelito de ese sorteo) y con la revisión periódica en el teléfono (sección 11).
 5. ✅ El admin puede **disolver** el sorteo y volver a sortear cuando quiera. Se borran las asignaciones en la misma operación. [S-06]
-   - 🆕 Antes de confirmar, la app le dice cuántos miembros ya vieron su angelito. [S-07]
+   - ✅ Antes de confirmar, la app le dice cuántos miembros ya vieron su angelito. [S-07]
    - ✅ Los miembros se enteran con la revisión periódica en el teléfono (sección 11). [N-06]
-   - 🆕 No se puede disolver después de la fecha del evento. [S-08]
+   - ✅ No se puede disolver después de la fecha del evento. El día termina a la medianoche de República Dominicana. [S-08]
    - ✅ Al disolver, se quitan del grupo los usuarios anonimizados ("Usuario eliminado"): solo seguían ahí para no romper el ciclo. Si quedan menos de 3, el grupo vuelve a `PENDING`. Las reglas solo dejan **quitar** miembros al disolver, nunca agregar. [S-12]
    - ✅ El grupo **sigue bloqueado** al disolver; la app se lo avisa al admin (sección 4.3). [S-13]
 6. 🆕 Opcionales: exclusiones (personas que no pueden tocarse, ej. parejas) [S-09] y admin "solo organizo" que no participa [S-10].
@@ -154,7 +155,7 @@ Cómo se entera cada persona:
 | Sorteo realizado o disuelto | Todos los miembros [N-06] | 1 y 2 |
 | Recibes la administración | Nuevo admin [N-07] | 1 y 2 |
 | Cambio de fecha, lugar o presupuesto después del sorteo | Todos los miembros [G-05] | 1 y 2 |
-| Grupo eliminado | Todos los miembros [G-07] | 1 (el grupo desaparece de la lista) |
+| Grupo eliminado | Todos los miembros [G-07] | 1 y 2 |
 | Recordatorio 7 días y 1 día antes del evento | Todos los miembros [N-08] | 3 |
 
 Los avisos pueden llegar con retraso (lo decide Android con la revisión periódica); no son instantáneos.

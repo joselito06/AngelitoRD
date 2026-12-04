@@ -19,8 +19,9 @@ import com.jbncode.angelitord.ui.components.LocationDisplayCard
 import com.jbncode.angelitord.ui.components.OSMLocationPickerDialog
 import com.jbncode.angelitord.viewmodel.GroupUiState
 import com.jbncode.angelitord.viewmodel.GroupViewModel
-import java.text.SimpleDateFormat
-import java.util.*
+import com.jbncode.angelitord.ui.components.EventDates
+import com.jbncode.angelitord.utils.MAX_GROUP_NAME
+import com.jbncode.angelitord.utils.formatEventDate
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -37,12 +38,26 @@ fun EditGroupScreen(
     var showDatePicker by remember { mutableStateOf(false) }
 
     // ✅ Estado para ubicación con OSM
-    var eventLocation by remember { mutableStateOf<EventLocation?>(null) }
+    // Empieza con la del grupo: si empezaba vacía, guardar cualquier cambio la borraba
+    var eventLocation by remember {
+        mutableStateOf(
+            group.locationLatitude?.let { latitude ->
+                EventLocation(
+                    address = group.locationAddress,
+                    latitude = latitude,
+                    longitude = group.locationLongitude ?: 0.0,
+                    placeName = group.locationPlaceName,
+                    placeId = group.locationName
+                )
+            }?.takeIf { it.latitude != 0.0 || it.longitude != 0.0 }
+        )
+    }
     var showLocationPicker by remember { mutableStateOf(false) }
 
     val scrollState = rememberScrollState()
     val datePickerState = rememberDatePickerState(
-        initialSelectedDateMillis = eventDate
+        initialSelectedDateMillis = eventDate,
+        selectableDates = EventDates
     )
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -93,7 +108,7 @@ fun EditGroupScreen(
             // Nombre del grupo
             OutlinedTextField(
                 value = groupName,
-                onValueChange = { groupName = it },
+                onValueChange = { groupName = it.take(MAX_GROUP_NAME) },
                 label = { Text("Nombre del Grupo") },
                 leadingIcon = {
                     Icon(Icons.Default.Group, contentDescription = null)
@@ -136,9 +151,7 @@ fun EditGroupScreen(
                     modifier = Modifier.padding(end = 8.dp)
                 )
                 Text(
-                    text = eventDate?.let {
-                        SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(Date(it))
-                    } ?: "Seleccionar fecha del evento"
+                    text = eventDate?.let { formatEventDate(it) } ?: "Seleccionar fecha del evento"
                 )
             }
 
@@ -216,8 +229,8 @@ fun EditGroupScreen(
                         eventDate = eventDate,
                         description = description,
                         locationName = eventLocation?.placeId ?: "",
-                        locationLatitude = eventLocation?.latitude ?: 0.0,
-                        locationLongitude = eventLocation?.longitude ?: 0.0,
+                        locationLatitude = eventLocation?.latitude,
+                        locationLongitude = eventLocation?.longitude,
                         locationAddress = eventLocation?.address ?: "",
                         locationPlaceName = eventLocation?.placeName ?: ""
                     )

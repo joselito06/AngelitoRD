@@ -38,12 +38,10 @@ import com.google.firebase.auth.FirebaseAuth
 import com.jbncode.angelitord.R
 import com.jbncode.angelitord.models.InvitePreview
 import com.jbncode.angelitord.utils.InviteCodes
+import com.jbncode.angelitord.utils.formatEventDate
 import com.jbncode.angelitord.viewmodel.GroupUiState
 import com.jbncode.angelitord.viewmodel.GroupViewModel
 import com.jbncode.angelitord.viewmodel.JoinPreviewState
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
 
 /**
  * Solicitar entrada con un código de 6 caracteres. [E-05, E-06, E-07]
@@ -307,7 +305,7 @@ private fun GroupPreviewCard(
                 Text(
                     stringResource(
                         R.string.join_preview_date,
-                        SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(Date(date))
+                        formatEventDate(date)
                     )
                 )
             }

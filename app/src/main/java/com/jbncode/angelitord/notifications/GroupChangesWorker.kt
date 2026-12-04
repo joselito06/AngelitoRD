@@ -16,6 +16,7 @@ import com.jbncode.angelitord.models.AngelitoGroup
 import com.jbncode.angelitord.models.JoinRequestStatus
 import com.jbncode.angelitord.repository.AngelitoRepository
 import com.jbncode.angelitord.utils.DrawChangeType
+import com.jbncode.angelitord.utils.GroupNoticeTracker
 import com.jbncode.angelitord.utils.NotificationManagerHelper
 import com.jbncode.angelitord.utils.PreferencesManager
 import com.jbncode.angelitord.utils.countNewRequests
@@ -54,6 +55,7 @@ class GroupChangesWorker(
         fun preferences(): PreferencesManager
         fun notifications(): NotificationManagerHelper
         fun auth(): FirebaseAuth
+        fun noticeTracker(): GroupNoticeTracker
     }
 
     override suspend fun doWork(): Result {
@@ -107,6 +109,27 @@ class GroupChangesWorker(
                 title = applicationContext.getString(R.string.admin_received_title),
                 body = applicationContext.getString(R.string.admin_received_body, group.groupName),
                 data = mapOf("groupId" to group.groupId)
+            )
+        }
+
+        // Cambios después del sorteo [G-05] y grupos eliminados [G-07]
+        val notices = deps.noticeTracker().update(userId, groups, isFullList = true)
+        groups.forEach { group ->
+            val details = notices.changed[group.groupId] ?: return@forEach
+            notifications.showPushNotification(
+                title = group.groupName,
+                body = applicationContext.getString(
+                    R.string.group_changed_notice,
+                    details.joinToString { applicationContext.getString(it.label) }
+                ),
+                data = mapOf("groupId" to group.groupId)
+            )
+        }
+        notices.deleted.values.forEach { groupName ->
+            notifications.showPushNotification(
+                title = applicationContext.getString(R.string.group_deleted_title),
+                body = applicationContext.getString(R.string.group_deleted_notice, groupName),
+                data = emptyMap()
             )
         }
 

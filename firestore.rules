@@ -70,7 +70,8 @@ service cloud.firestore {
 
       // GET de un documento: solo miembros. Quien todavía no es miembro solo ve la
       // vista previa (invite_codes). [E-02, S-03]
-      allow get: if isSignedIn() && uid() in resource.data.members;
+      // Si el grupo no existe, se puede saber: así la app avisa que lo eliminaron. [G-07]
+      allow get: if isSignedIn() && (resource == null || uid() in resource.data.members);
 
       // LIST (consultas): solo grupos donde soy miembro.
       // Coincide con whereArrayContains("members", uid) de la app.
@@ -99,6 +100,31 @@ service cloud.firestore {
         return !(uid() in namesAfter()) || isValidName(namesAfter()[uid()]);
       }
 
+      // ---- Datos del grupo [G-03] (iguales a GroupValidation.kt) ----
+      function isGroupNameOk() {
+        return request.resource.data.groupName is string
+          && request.resource.data.groupName.trim().size() > 0
+          && request.resource.data.groupName.size() <= 50;
+      }
+      function isBudgetOk() {
+        return request.resource.data.get('budget', null) == null
+          || request.resource.data.budget > 0;
+      }
+      // El día del evento termina 28 h después de eventDate (medianoche en RD)
+      function isEventDateOk() {
+        return request.resource.data.get('eventDate', null) == null
+          || request.time.toMillis() <= request.resource.data.eventDate + 100800000;
+      }
+      // Al editar solo se revisa lo que cambió, para no trabar grupos viejos
+      function isUnchanged(field) {
+        return request.resource.data.get(field, null) == resource.data.get(field, null);
+      }
+      function editedDetailsOk() {
+        return (isUnchanged('groupName') || isGroupNameOk())
+          && (isUnchanged('budget') || isBudgetOk())
+          && (isUnchanged('eventDate') || isEventDateOk());
+      }
+
       // CREAR: el creador es admin, único miembro, estado inicial y sin sorteo.
       // memberNames solo puede tener su propio nombre.
       allow create: if isSignedIn()
@@ -108,6 +134,7 @@ service cloud.firestore {
         && request.resource.data.get('assignments', {}).size() == 0
         && request.resource.data.get('inviteCode', '') == ''
         && request.resource.data.get('pendingRequests', []).size() == 0
+        && isGroupNameOk() && isBudgetOk() && isEventDateOk()
         && request.resource.data.get('memberNames', {}).keys().hasOnly([uid()])
         && (!(uid() in request.resource.data.get('memberNames', {}))
             || isValidName(request.resource.data.memberNames[uid()]));
@@ -136,6 +163,7 @@ service cloud.firestore {
           && pendingAfter() == pendingBefore().concat([uid()])
           && isOpenForChanges()
           && resource.data.get('isLocked', false) != true
+          && resource.data.members.size() < 50 // [G-10]
           && resource.data.get('inviteCode', '') != ''
           && getAfter(requestPath(uid())).data.status == 'PENDING'
           && getAfter(requestPath(uid())).data.code == resource.data.inviteCode;
@@ -158,6 +186,7 @@ service cloud.firestore {
         return isOpenForChanges()
           && resource.data.get('isLocked', false) != true
           && request.resource.data.members == resource.data.members.concat([newMember()])
+          && request.resource.data.members.size() <= 50 // [G-10]
           && newMember() in pendingBefore()
           && !(newMember() in pendingAfter())
           && !existsAfter(requestPath(newMember()))
@@ -185,6 +214,25 @@ service cloud.firestore {
         return resource.data.get('drawnAt', null) == null
           ? lifecycleBaseline() : resource.data.drawnAt;
       }
+      // Terminó el día del evento (medianoche en RD). Sin fecha, nunca pasa.
+      function eventHasPassed() {
+        return eventDate() != null && request.time.toMillis() > eventDate() + 100800000;
+      }
+      // No se disuelve el sorteo después de la fecha del evento. [S-08]
+      function dissolveDateOk() {
+        return isOpenForChanges()
+          || !(request.resource.data.status in ['READY', 'PENDING'])
+          || !eventHasPassed();
+      }
+      // Anotar que ya vi mi angelito: solo me agrego yo, y mi asignación tiene viewedAt.
+      // Así el admin sabe cuántos lo vieron sin leer las asignaciones. [A-05, S-07]
+      function isMarkingViewed() {
+        return uid() in resource.data.members
+          && changedOnly(['viewedBy'])
+          && !(uid() in resource.data.get('viewedBy', []))
+          && request.resource.data.viewedBy == resource.data.get('viewedBy', []).concat([uid()])
+          && 'viewedAt' in getAfter(/databases/$(database)/documents/angelito_groups/$(groupId)/assignments/$(uid())).data;
+      }
       // Sorteado, y pasaron 7 días del evento o, sin fecha, 60 días del sorteo
       function isCompleted() {
         return !isOpenForChanges()
@@ -201,7 +249,7 @@ service cloud.firestore {
           && changedOnly(['adminId'])
           && request.resource.data.adminId == uid()
           && !isCompleted()
-          && (eventDate() == null || eventDate() > request.time.toMillis())
+          && !eventHasPassed()
           && get(/databases/$(database)/documents/users/$(resource.data.adminId))
                .data.get('lastActiveAt', lifecycleBaseline())
              < request.time - duration.value(30, 'd');
@@ -297,6 +345,8 @@ service cloud.firestore {
               || isValidAdminTransfer())
           && adminMembersOk()
           && adminRequestsOk()
+          && editedDetailsOk()
+          && dissolveDateOk()
           && keepsNoNewAssignmentsMap()
           && adminNamesOk()
           && (request.resource.data.status != 'ASSIGNED'
@@ -307,7 +357,8 @@ service cloud.firestore {
 
       allow update: if isSignedIn()
         && (isAdminUpdate() || isLeaving() || isUpdatingOwnName()
-            || isRequesting() || isCancellingRequest() || isClaimingAdmin());
+            || isRequesting() || isCancellingRequest() || isClaimingAdmin()
+            || isMarkingViewed());
 
       // ELIMINAR: solo el admin
       allow delete: if isSignedIn() && uid() == resource.data.adminId;

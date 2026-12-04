@@ -30,19 +30,67 @@ class PreferencesManager @Inject constructor(
         private const val KEY_KNOWN_REQUESTS_PREFIX = "known_requests_"
         private const val KEY_ADMIN_GROUPS_PREFIX = "admin_groups_"
         private const val KEY_ADMIN_NOTICES_PREFIX = "admin_notices_"
+        private const val KEY_SEEN_GROUPS_PREFIX = "seen_groups_"
+        private const val KEY_CHANGED_NOTICES_PREFIX = "changed_notices_"
+        private const val KEY_DELETED_NOTICES_PREFIX = "deleted_notices_"
+    }
+
+    // ---- Avisos de grupos: cambios, eliminados y administración [G-05, G-07, N-07] ----
+
+    fun getSeenGroups(userId: String): Map<String, SeenGroup> =
+        readStringMap(KEY_SEEN_GROUPS_PREFIX + userId)
+            .mapNotNull { (id, text) -> SeenGroup.decode(text)?.let { id to it } }
+            .toMap()
+
+    fun saveSeenGroups(userId: String, groups: Map<String, SeenGroup>) =
+        writeStringMap(KEY_SEEN_GROUPS_PREFIX + userId, groups.mapValues { it.value.encode() })
+
+    fun getGroupNotices(userId: String) = GroupNotices(
+        newAdmin = getAdminNotices(userId),
+        changed = readStringMap(KEY_CHANGED_NOTICES_PREFIX + userId).mapValues { (_, details) ->
+            details.split(",").map { GroupDetail.valueOf(it) }.toSet()
+        },
+        deleted = readStringMap(KEY_DELETED_NOTICES_PREFIX + userId)
+    )
+
+    fun addGroupNotices(
+        userId: String,
+        changed: Map<String, Set<GroupDetail>>,
+        deleted: Map<String, String>
+    ) {
+        if (changed.isEmpty() && deleted.isEmpty()) return
+        val notices = getGroupNotices(userId)
+        val allChanged = notices.changed +
+                changed.mapValues { (id, details) -> notices.changed[id].orEmpty() + details }
+        saveGroupNotices(userId, allChanged - deleted.keys, notices.deleted + deleted)
+    }
+
+    /** El usuario tocó "Entendido" en un grupo. */
+    fun dismissGroupNotices(userId: String, groupId: String) {
+        val notices = getGroupNotices(userId)
+        saveGroupNotices(userId, notices.changed - groupId, notices.deleted - groupId)
+        prefs.edit()
+            .putStringSet(KEY_ADMIN_NOTICES_PREFIX + userId, notices.newAdmin - groupId)
+            .apply()
+    }
+
+    private fun saveGroupNotices(
+        userId: String,
+        changed: Map<String, Set<GroupDetail>>,
+        deleted: Map<String, String>
+    ) {
+        writeStringMap(
+            KEY_CHANGED_NOTICES_PREFIX + userId,
+            changed.mapValues { (_, details) -> details.joinToString(",") { it.name } }
+        )
+        writeStringMap(KEY_DELETED_NOTICES_PREFIX + userId, deleted)
     }
 
     // ---- Recibir la administración [N-07] ----
 
     /** Grupos donde hay que mostrar "Ahora administras este grupo". */
-    fun getAdminNotices(userId: String): Set<String> =
+    private fun getAdminNotices(userId: String): Set<String> =
         prefs.getStringSet(KEY_ADMIN_NOTICES_PREFIX + userId, emptySet())?.toSet().orEmpty()
-
-    fun dismissAdminNotice(userId: String, groupId: String) {
-        prefs.edit()
-            .putStringSet(KEY_ADMIN_NOTICES_PREFIX + userId, getAdminNotices(userId) - groupId)
-            .apply()
-    }
 
     /**
      * Guarda qué grupos administra el usuario y devuelve los que acaba de recibir.

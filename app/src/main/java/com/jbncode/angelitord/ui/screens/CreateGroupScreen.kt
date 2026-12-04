@@ -49,9 +49,9 @@ import com.jbncode.angelitord.ui.components.OSMLocationPickerDialog
 import com.jbncode.angelitord.viewmodel.GroupUiState
 import com.jbncode.angelitord.viewmodel.GroupViewModel
 import com.google.firebase.auth.FirebaseAuth
-import java.text.SimpleDateFormat
-import java.util.Date
-import java.util.Locale
+import com.jbncode.angelitord.ui.components.EventDates
+import com.jbncode.angelitord.utils.MAX_GROUP_NAME
+import com.jbncode.angelitord.utils.formatEventDate
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -72,7 +72,7 @@ fun CreateGroupScreen(
     var showLocationPicker by remember { mutableStateOf(false) }
 
     val scrollState = rememberScrollState()
-    val datePickerState = rememberDatePickerState()
+    val datePickerState = rememberDatePickerState(selectableDates = EventDates)
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -121,7 +121,7 @@ fun CreateGroupScreen(
             // Nombre del grupo
             OutlinedTextField(
                 value = groupName,
-                onValueChange = { groupName = it },
+                onValueChange = { groupName = it.take(MAX_GROUP_NAME) },
                 label = { Text("Nombre del Grupo") },
                 placeholder = { Text("Ej: Angelito Navidad 2025") },
                 modifier = Modifier
@@ -159,9 +159,7 @@ fun CreateGroupScreen(
                     modifier = Modifier.padding(end = 8.dp)
                 )
                 Text(
-                    text = eventDate?.let {
-                        SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()).format(Date(it))
-                    } ?: "Seleccionar fecha del evento"
+                    text = eventDate?.let { formatEventDate(it) } ?: "Seleccionar fecha del evento"
                 )
             }
 
@@ -221,8 +219,8 @@ fun CreateGroupScreen(
                             eventDate = eventDate,
                             description = description,
                             locationName = eventLocation?.placeId ?: "",
-                            locationLatitude = eventLocation?.latitude ?: 0.0,
-                            locationLongitude = eventLocation?.longitude ?: 0.0,
+                            locationLatitude = eventLocation?.latitude,
+                            locationLongitude = eventLocation?.longitude,
                             locationAddress = eventLocation?.address ?: "",
                             locationPlaceName = eventLocation?.placeName ?: ""
                         )
@@ -273,38 +271,6 @@ fun CreateGroupScreen(
                         style = MaterialTheme.typography.bodyMedium
                     )
                 }
-            }
-        }
-
-        // Date Picker Dialog
-        if (showDatePicker) {
-            DatePickerDialog(
-                onDismissRequest = { showDatePicker = false },
-                confirmButton = {
-                    TextButton(
-                        onClick = {
-                            eventDate = datePickerState.selectedDateMillis
-                            showDatePicker = false
-                        }
-                    ) {
-                        Text("Aceptar")
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { showDatePicker = false }) {
-                        Text("Cancelar")
-                    }
-                }
-            ) {
-                DatePicker(
-                    state = datePickerState,
-                    title = {
-                        Text(
-                            text = "Seleccionar fecha del evento",
-                            modifier = Modifier.padding(16.dp)
-                        )
-                    }
-                )
             }
         }
 

@@ -43,9 +43,15 @@ class GroupLifecycleTest {
     @Test
     fun `solo se reclama antes del evento`() {
         val group = AngelitoGroup(status = GroupStatus.ASSIGNED, eventDate = event)
-        assertTrue(group.isBeforeEvent(event - 1))
-        assertFalse(group.isBeforeEvent(event + 1))
+        // 24 de diciembre a las 11 p. m. y a las 12:01 a. m. del 25, hora dominicana
+        assertTrue(group.isBeforeEvent(Instant.parse("2027-12-25T03:00:00Z").toEpochMilli()))
+        assertFalse(group.isBeforeEvent(Instant.parse("2027-12-25T04:01:00Z").toEpochMilli()))
         assertTrue(AngelitoGroup(status = GroupStatus.PENDING).isBeforeEvent(event))
+    }
+
+    @Test
+    fun `muestra el dia elegido, no el anterior`() {
+        assertEquals("24/12/2027", formatEventDate(event))
     }
 
     @Test

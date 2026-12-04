@@ -35,14 +35,14 @@ Al terminar un requisito, cambia su Estado aquí y en la hoja.
 |---|---|---|---|---|---|---|---|
 | G-01 | Crear grupo con nombre, presupuesto, fecha, descripción y lugar | Existente | Funciona | Alta | — | Admin | CreateGroupScreen |
 | G-02 | Quien crea el grupo es el admin y su primer miembro | Existente | Funciona | Alta | — | Admin | Las reglas nuevas exigen members == [creador] y estado PENDING |
-| G-03 | Validaciones: nombre obligatorio (máx. 50), presupuesto mayor que 0, fecha del evento en el futuro | Sugerido | Parcial | Media | 2 | Admin | Validar en la app y en las reglas de Firestore |
+| G-03 | Validaciones: nombre obligatorio (máx. 50), presupuesto mayor que 0, fecha del evento en el futuro | Sugerido | Funciona | Media | 2 | Admin | Hecho al crear y al editar: GroupValidation.kt y las mismas condiciones en las reglas. Se acepta el mismo día. Reglas sin probar todavía en dev |
 | G-04 | Editar grupo (solo el admin) | Existente | Funciona | Alta | — | Admin | EditGroupScreen |
-| G-05 | Después del sorteo se puede editar nombre, descripción, fecha, lugar y presupuesto, avisando a los miembros | Nuevo | Parcial | Media | 2 | Admin | Hoy se edita sin avisar |
+| G-05 | Después del sorteo se puede editar nombre, descripción, fecha, lugar y presupuesto, avisando a los miembros | Nuevo | Funciona | Media | 2 | Admin | Hecho: aviso en la app y revisión periódica si cambia fecha, lugar o presupuesto (GroupNoticeTracker), sin lecturas extra |
 | G-06 | Eliminar grupo (solo el admin), con confirmación | Existente | Funciona | Alta | — | Admin | |
-| G-07 | Notificar a los miembros cuando el admin elimina el grupo | Sugerido | No existe | Baja | 2 | Sistema | |
+| G-07 | Notificar a los miembros cuando el admin elimina el grupo | Sugerido | Funciona | Baja | 2 | Sistema | Hecho: aviso en la lista y revisión periódica. 1 lectura cuando un grupo desaparece, para distinguirlo de una expulsión |
 | G-08 | Lista de mis grupos en la pantalla principal | Existente | Funciona | Alta | 2 | Usuario | Hecho: se actualiza sola (G-09) y muestra un indicador mientras carga en vez de "No tienes grupos aún" |
 | G-09 | Datos en vivo, indicador de carga y deslizar hacia abajo para refrescar | Nuevo | Funciona | Alta | 2 | Usuario | Hecho: observeUserGroups/observeGroup (callbackFlow + addSnapshotListener). Lista con PullToRefreshBox. El detalle vuelve a la lista si el grupo se elimina o me sacan |
-| G-10 | Límite de miembros por grupo (ej. 50) | Sugerido | No existe | Baja | 2 | Sistema | Validar también en las reglas |
+| G-10 | Límite de miembros por grupo (ej. 50) | Sugerido | Funciona | Baja | 2 | Sistema | Hecho: 50, al solicitar y al aceptar, en la app y en las reglas |
 | G-11 | Repetir grupo el próximo año con los mismos miembros | Sugerido | No existe | Baja | 4 | Admin | Crea un grupo nuevo y envía invitaciones a los mismos miembros |
 
 ## Entrada al grupo
@@ -84,7 +84,7 @@ Al terminar un requisito, cambia su Estado aquí y en la hoja.
 | M-11 | Salida libre si la fecha del evento pasó hace más de 7 días | Nuevo | Funciona | Media | 2 | Invitado | Hecho: GroupLifecycle.kt en la app e isCompleted en las reglas |
 | M-12 | Salida libre si el grupo no tiene fecha y pasaron 60 días desde el sorteo | Nuevo | Funciona | Media | 2 | Invitado | Hecho junto con M-11. Sin drawnAt (sorteos viejos) cuenta desde el 1 de enero de 2027 |
 | M-13 | Ocultar un grupo completado de mi lista (solo cambia lo que yo veo) | Nuevo | Funciona | Baja | 2 | Usuario | Hecho: users/{uid}.hiddenGroups (sin lecturas extra), con "Ver grupos ocultos" al final de la lista |
-| M-14 | El admin ve quién ya abrió su angelito, sin ver a quién le tocó | Sugerido | No existe | Media | 3 | Admin | Depende de A-05 |
+| M-14 | El admin ve quién ya abrió su angelito, sin ver a quién le tocó | Sugerido | No existe | Media | 3 | Admin | Los datos ya están en viewedBy del grupo (S-07); falta mostrar quiénes |
 
 ## Sorteo
 
@@ -96,8 +96,8 @@ Al terminar un requisito, cambia su Estado aquí y en la hoja.
 | S-04 | Bloquear el grupo automáticamente al hacer el sorteo | Sugerido | Funciona | Alta | 1 | Sistema | Hecho: performDraw guarda isLocked = true en la misma transacción; las reglas exigen el bloqueo al pasar a ASSIGNED. Ver S-13 |
 | S-05 | Guardar la fecha del sorteo (drawnAt) | Nuevo | Funciona | Media | 2 | Sistema | Hecho junto con S-03 (serverTimestamp al sortear; se limpia al disolver). Necesario para M-12 |
 | S-06 | Disolver el sorteo y volver a sortear cuando el admin quiera | Existente | Funciona | Alta | — | Admin | dissolveDraw |
-| S-07 | Al disolver: avisar cuántos ya vieron su angelito y notificar a todos | Sugerido | No existe | Media | 2 | Admin | |
-| S-08 | No permitir disolver después de la fecha del evento | Sugerido | No existe | Baja | 2 | Sistema | |
+| S-07 | Al disolver: avisar cuántos ya vieron su angelito y notificar a todos | Sugerido | Funciona | Media | 2 | Admin | Hecho con viewedBy en el grupo: el admin no puede leer viewedAt, que está en las asignaciones. Las reglas solo dejan anotarse a quien ya tiene viewedAt |
+| S-08 | No permitir disolver después de la fecha del evento | Sugerido | Funciona | Baja | 2 | Sistema | Hecho en la app y en las reglas (dissolveDateOk). El día del evento todavía se puede |
 | S-09 | Exclusiones: personas que no pueden tocarse entre sí (ej. parejas) | Sugerido | No existe | Media | 3 | Admin | Agregar restricción en AngelitoAssigner |
 | S-10 | Opción de admin "solo organizo" (no participa en el sorteo) | Sugerido | No existe | Baja | 3 | Admin | |
 | S-11 | Botón con texto "Realizar sorteo" en vez de solo un ícono | Sugerido | Parcial | Media | 3 | Admin | ExtendedFloatingActionButton |

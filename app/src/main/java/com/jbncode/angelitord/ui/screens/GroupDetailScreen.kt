@@ -14,6 +14,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -24,7 +25,7 @@ import com.jbncode.angelitord.models.AngelitoGroup
 import com.jbncode.angelitord.models.EventLocation
 import com.jbncode.angelitord.models.GroupStatus
 import com.jbncode.angelitord.models.User
-import com.jbncode.angelitord.ui.components.AdminNoticeBanner
+import com.jbncode.angelitord.ui.components.GroupNoticeBanners
 import com.jbncode.angelitord.ui.components.AdminTransferDialog
 import com.jbncode.angelitord.ui.components.AppTopBar
 import com.jbncode.angelitord.ui.components.BlockedUsersCard
@@ -37,6 +38,8 @@ import com.jbncode.angelitord.ui.components.QrCode
 import com.jbncode.angelitord.utils.AdManager
 import com.jbncode.angelitord.utils.adminCandidates
 import com.jbncode.angelitord.utils.displayStatus
+import com.jbncode.angelitord.utils.formatEventDate
+import com.jbncode.angelitord.utils.hasEventPassed
 import com.jbncode.angelitord.utils.isBeforeEvent
 import com.jbncode.angelitord.utils.isCompleted
 import com.jbncode.angelitord.utils.InviteCodes
@@ -72,7 +75,7 @@ fun GroupDetailScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val seenDraws by viewModel.seenDraws.collectAsStateWithLifecycle()
     val joinRequests by viewModel.joinRequests.collectAsStateWithLifecycle()
-    val adminNotices by viewModel.adminNotices.collectAsStateWithLifecycle()
+    val notices by viewModel.groupNotices.collectAsStateWithLifecycle()
 
     // Salir una sola vez aunque lleguen dos motivos a la vez (por ejemplo, salir del
     // grupo y la escucha que ve que ya no soy miembro)
@@ -249,8 +252,11 @@ fun GroupDetailScreen(
 
                             HorizontalDivider()
 
-                            if (currentGroup?.status == GroupStatus.ASSIGNED ||
-                                currentGroup?.status == GroupStatus.REVEALED) {
+                            // No se disuelve después de la fecha del evento [S-08]
+                            if ((currentGroup?.status == GroupStatus.ASSIGNED ||
+                                        currentGroup?.status == GroupStatus.REVEALED) &&
+                                !hasEventPassed(currentGroup.eventDate)
+                            ) {
                                 DropdownMenuItem(
                                     text = { Text("Disolver Sorteo") },
                                     onClick = {
@@ -391,9 +397,9 @@ fun GroupDetailScreen(
                             .fillMaxSize()
                             .padding(16.dp)
                     ) {
-                        if (groupId in adminNotices) {
+                        if (groupId in notices.newAdmin || groupId in notices.changed) {
                             item {
-                                AdminNoticeBanner(onDismiss = { viewModel.dismissAdminNotice(groupId) })
+                                GroupNoticeBanners(groupId, notices, onDismiss = { viewModel.dismissNotices(groupId) })
                                 Spacer(modifier = Modifier.height(16.dp))
                             }
                         }
@@ -704,8 +710,10 @@ fun GroupDetailScreen(
         )
     }
 
-    if (showDissolveDrawDialog && currentUserId != null) {
+    if (showDissolveDrawDialog && currentUserId != null && currentGroup != null) {
         DissolveDrawDialog(
+            viewedCount = currentGroup.viewedBy.count { it in currentGroup.members },
+            memberCount = currentGroup.members.size,
             onDismiss = { showDissolveDrawDialog = false },
             onConfirm = {
                 viewModel.dissolveDraw(groupId, currentUserId)
@@ -782,7 +790,7 @@ fun GroupInfoCard(group: AngelitoGroup) {
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = java.text.SimpleDateFormat("dd/MM/yyyy", java.util.Locale.getDefault()).format(java.util.Date(date)),
+                        text = formatEventDate(date),
                         style = MaterialTheme.typography.bodyMedium
                     )
                 }
@@ -1319,6 +1327,8 @@ fun AssignmentDialog(
 
 @Composable
 fun DissolveDrawDialog(
+    viewedCount: Int,
+    memberCount: Int,
     onDismiss: () -> Unit,
     onConfirm: () -> Unit
 ) {
@@ -1336,6 +1346,13 @@ fun DissolveDrawDialog(
         text = {
             Column {
                 Text("¿Estás seguro de que deseas disolver el sorteo actual?")
+                Spacer(modifier = Modifier.height(8.dp))
+                // Cuántos ya vieron su angelito [S-07]
+                Text(
+                    text = if (viewedCount == 0) stringResource(R.string.dissolve_viewed_none)
+                    else pluralStringResource(R.plurals.dissolve_viewed, viewedCount, viewedCount, memberCount),
+                    fontWeight = FontWeight.Bold
+                )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
                     text = "• Se eliminarán todas las asignaciones actuales\n" +

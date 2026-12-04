@@ -36,7 +36,10 @@ import androidx.navigation.compose.rememberNavController
 import com.jbncode.angelitord.models.AngelitoGroup
 import com.jbncode.angelitord.models.GroupStatus
 import com.jbncode.angelitord.models.MyJoinRequest
-import com.jbncode.angelitord.ui.components.AdminNoticeBanner
+import com.jbncode.angelitord.ui.components.GroupNoticeBanners
+import com.jbncode.angelitord.ui.components.NoticeBanner
+import com.jbncode.angelitord.utils.GroupNotices
+import com.jbncode.angelitord.utils.formatEventDate
 import com.jbncode.angelitord.ui.components.AppTopBarWithLogo
 import com.jbncode.angelitord.ui.components.DrawNoticeBanner
 import com.jbncode.angelitord.ui.components.MyRequestCard
@@ -564,7 +567,7 @@ fun HomeScreen(
         }
     }
 
-    val adminNotices by viewModel.adminNotices.collectAsStateWithLifecycle()
+    val notices by viewModel.groupNotices.collectAsStateWithLifecycle()
 
     // Estados que el detalle no alcanzó a consumir (ya se cerró): si quedan guardados,
     // el próximo grupo que se abra se cerraría solo
@@ -591,7 +594,7 @@ fun HomeScreen(
                 }
 
                 // Lista vacía dentro de un LazyColumn para que también se pueda deslizar
-                groups.isEmpty() && myRequests.isEmpty() -> LazyColumn(modifier = Modifier.fillMaxSize()) {
+                groups.isEmpty() && myRequests.isEmpty() && notices.deleted.isEmpty() -> LazyColumn(modifier = Modifier.fillMaxSize()) {
                     item { EmptyGroupsScreen(modifier = Modifier.fillParentMaxSize()) }
                 }
 
@@ -601,8 +604,8 @@ fun HomeScreen(
                     myRequests = myRequests,
                     onRemoveRequest = { viewModel.cancelMyRequest(it) },
                     seenDraws = seenDraws,
-                    adminNotices = adminNotices,
-                    onDismissAdminNotice = { viewModel.dismissAdminNotice(it) },
+                    notices = notices,
+                    onDismissNotices = { viewModel.dismissNotices(it) },
                     onGroupClick = onGroupClick,
                     onDeleteGroup = { groupId ->
                         groupToDelete = groupId
@@ -703,8 +706,8 @@ fun GroupsList(
     myRequests: List<MyJoinRequest>,
     onRemoveRequest: (String) -> Unit,
     seenDraws: Set<String>,
-    adminNotices: Set<String>,
-    onDismissAdminNotice: (String) -> Unit,
+    notices: GroupNotices,
+    onDismissNotices: (String) -> Unit,
     onGroupClick: (String) -> Unit,
     onDeleteGroup: (String) -> Unit
 ) {
@@ -723,6 +726,19 @@ fun GroupsList(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        // Grupos que el organizador eliminó [G-07]
+        val deletedGroups = notices.deleted.toList()
+        items(
+            count = deletedGroups.size,
+            key = { index -> "deleted_${deletedGroups[index].first}" }
+        ) { index ->
+            val (groupId, groupName) = deletedGroups[index]
+            NoticeBanner(
+                text = stringResource(R.string.group_deleted_notice, groupName),
+                onDismiss = { onDismissNotices(groupId) }
+            )
+        }
+
         // Mis solicitudes: esperando, rechazadas o canceladas [E-08]
         items(
             count = myRequests.size,
@@ -747,10 +763,7 @@ fun GroupsList(
                     onClick = { onGroupClick(group.groupId) },
                     onDelete = { onDeleteGroup(group.groupId) }
                 )
-                // Otra persona me pasó la administración [N-07]
-                if (group.groupId in adminNotices) {
-                    AdminNoticeBanner(onDismiss = { onDismissAdminNotice(group.groupId) })
-                }
+                GroupNoticeBanners(group.groupId, notices, onDismiss = { onDismissNotices(group.groupId) })
             }
         }
 
@@ -901,7 +914,7 @@ fun GroupCard(
             if (group.eventDate != null) {
                 Spacer(modifier = Modifier.padding(4.dp))
                 Text(
-                    text = "📅 ${java.text.SimpleDateFormat("dd/MM/yyyy", java.util.Locale.getDefault()).format(java.util.Date(group.eventDate))}",
+                    text = "📅 ${formatEventDate(group.eventDate)}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary
                 )

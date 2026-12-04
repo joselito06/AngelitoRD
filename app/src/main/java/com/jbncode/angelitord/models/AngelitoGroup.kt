@@ -20,6 +20,8 @@ data class AngelitoGroup(
     val inviteCode: String = "",
     // uid de quienes pidieron entrar y esperan respuesta (contador del admin). [E-09]
     val pendingRequests: List<String> = emptyList(),
+    // uid de quienes ya vieron su angelito en este sorteo (nunca a quién les tocó). [S-07]
+    val viewedBy: List<String> = emptyList(),
     // uid -> nombre de quienes no pueden volver a solicitar (bloqueados y expulsados). [E-10]
     val blocked: Map<String, String> = emptyMap(),
     val status: GroupStatus = GroupStatus.PENDING,
