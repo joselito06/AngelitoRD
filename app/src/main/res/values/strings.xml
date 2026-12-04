@@ -84,6 +84,15 @@
     <string name="admin_received_title">Ahora eres el administrador</string>
     <string name="admin_received_body">Te pasaron la administración de “%1$s”.</string>
 
+    <!-- Grupo abandonado o completado [M-10, M-13] -->
+    <string name="claim_admin">Reclamar administración</string>
+    <string name="claim_admin_body">Si el administrador lleva 30 días sin abrir la app, pasas a administrar el grupo y podrás disolver el sorteo, repetirlo o eliminar el grupo.</string>
+    <string name="claim_admin_confirm">Reclamar</string>
+    <string name="group_hide">Ocultar de mi lista</string>
+    <string name="group_unhide">Mostrar en mi lista</string>
+    <string name="groups_show_hidden">Ver grupos ocultos (%1$d)</string>
+    <string name="groups_hide_hidden">No mostrar los ocultos</string>
+
     <!-- Notificaciones de solicitudes [N-04, N-05] -->
     <string name="requests_notice_title">Quieren entrar a tu grupo</string>
     <plurals name="requests_notice_body">

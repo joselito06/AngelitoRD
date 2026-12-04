@@ -36,6 +36,9 @@ import com.jbncode.angelitord.ui.components.OSMEventLocationCard
 import com.jbncode.angelitord.ui.components.QrCode
 import com.jbncode.angelitord.utils.AdManager
 import com.jbncode.angelitord.utils.adminCandidates
+import com.jbncode.angelitord.utils.displayStatus
+import com.jbncode.angelitord.utils.isBeforeEvent
+import com.jbncode.angelitord.utils.isCompleted
 import com.jbncode.angelitord.utils.InviteCodes
 import com.jbncode.angelitord.utils.ShareHelper
 import com.jbncode.angelitord.viewmodel.GroupUiState
@@ -51,6 +54,8 @@ import com.jbncode.angelitord.R
 fun GroupDetailScreen(
     groupId: String,
     viewModel: GroupViewModel,
+    isHidden: Boolean,
+    onHiddenChange: (Boolean) -> Unit,
     onNavigateBack: () -> Unit,
     onNavigateToEdit: () -> Unit,
     modifier: Modifier = Modifier
@@ -94,6 +99,7 @@ fun GroupDetailScreen(
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showLeaveDialog by remember { mutableStateOf(false) }
     var showTransferDialog by remember { mutableStateOf(false) }
+    var showClaimDialog by remember { mutableStateOf(false) }
     var showAdminLeaveDialog by remember { mutableStateOf(false) }
     var showRemoveMemberDialog by remember { mutableStateOf<String?>(null) }
     var showAssignmentDialog by remember { mutableStateOf(false) }
@@ -211,6 +217,24 @@ fun GroupDetailScreen(
                         expanded = showMenu,
                         onDismissRequest = { showMenu = false }
                     ) {
+                        // Solo cambia mi lista [M-13]
+                        if (currentGroup?.isCompleted() == true) {
+                            DropdownMenuItem(
+                                text = {
+                                    Text(stringResource(if (isHidden) R.string.group_unhide else R.string.group_hide))
+                                },
+                                onClick = {
+                                    onHiddenChange(!isHidden)
+                                    showMenu = false
+                                },
+                                leadingIcon = {
+                                    Icon(
+                                        if (isHidden) Icons.Default.Visibility else Icons.Default.VisibilityOff,
+                                        contentDescription = null
+                                    )
+                                }
+                            )
+                        }
                         if (currentGroup?.adminId == currentUserId) {
                             DropdownMenuItem(
                                 text = { Text("Editar Grupo") },
@@ -298,6 +322,19 @@ fun GroupDetailScreen(
                                 )
                             )
                         } else {
+                            // El admin desapareció antes del evento [M-10]
+                            if (currentGroup?.isBeforeEvent() == true) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.claim_admin)) },
+                                    onClick = {
+                                        showClaimDialog = true
+                                        showMenu = false
+                                    },
+                                    leadingIcon = {
+                                        Icon(Icons.Default.ManageAccounts, contentDescription = null)
+                                    }
+                                )
+                            }
                             DropdownMenuItem(
                                 text = { Text("Salir del Grupo") },
                                 onClick = {
@@ -383,7 +420,7 @@ fun GroupDetailScreen(
                         }
 
                         item {
-                            GroupStatusCard(groupData, members.size)
+                            GroupStatusCard(groupData.copy(status = groupData.displayStatus()), members.size)
                             Spacer(modifier = Modifier.height(16.dp))
                         }
 
@@ -600,13 +637,35 @@ fun GroupDetailScreen(
             candidates = currentGroup.adminCandidates()
                 .mapNotNull { id -> members.find { it.userId == id } },
             isLeaving = isLeaving,
+            // Completado: puede salir del todo, como sin sorteo [M-11]
             isDrawn = currentGroup.status != GroupStatus.PENDING &&
-                    currentGroup.status != GroupStatus.READY,
+                    currentGroup.status != GroupStatus.READY && !currentGroup.isCompleted(),
             onDismiss = close,
             onConfirm = { newAdminId ->
                 close()
                 if (isLeaving) viewModel.leaveAsAdmin(groupId, newAdminId)
                 else newAdminId?.let { viewModel.transferAdmin(groupId, it) }
+            }
+        )
+    }
+
+    if (showClaimDialog && currentGroup != null) {
+        AlertDialog(
+            onDismissRequest = { showClaimDialog = false },
+            title = { Text(stringResource(R.string.claim_admin)) },
+            text = { Text(stringResource(R.string.claim_admin_body)) },
+            confirmButton = {
+                Button(onClick = {
+                    showClaimDialog = false
+                    viewModel.claimAdmin(currentGroup)
+                }) {
+                    Text(stringResource(R.string.claim_admin_confirm))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showClaimDialog = false }) {
+                    Text(stringResource(R.string.delete_account_cancel))
+                }
             }
         )
     }

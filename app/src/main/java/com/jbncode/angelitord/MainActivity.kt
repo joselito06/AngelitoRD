@@ -41,6 +41,7 @@ import com.jbncode.angelitord.ui.components.AppTopBarWithLogo
 import com.jbncode.angelitord.ui.components.DrawNoticeBanner
 import com.jbncode.angelitord.ui.components.MyRequestCard
 import com.jbncode.angelitord.utils.InviteCodes
+import com.jbncode.angelitord.utils.displayStatus
 import com.jbncode.angelitord.utils.hasUnseenDraw
 import com.jbncode.angelitord.utils.toDrawState
 import com.jbncode.angelitord.ui.components.NotificationPermissionPrompt
@@ -284,9 +285,12 @@ fun AngelitoApp(
 
         composable("group_detail/{groupId}") { backStackEntry ->
             val groupId = backStackEntry.arguments?.getString("groupId") ?: return@composable
+            val userInfo by profileViewModel.userInfo.collectAsStateWithLifecycle()
             GroupDetailScreen(
                 groupId = groupId,
                 viewModel = groupViewModel,
+                isHidden = userInfo?.hiddenGroups?.contains(groupId) == true,
+                onHiddenChange = { profileViewModel.setGroupHidden(groupId, it) },
                 onNavigateBack = {
                     navController.popBackStack()
                 },
@@ -438,6 +442,7 @@ fun HomeScreenWithScaffold(
     ) { padding ->
         HomeScreen(
             viewModel = groupViewModel,
+            hiddenGroupIds = userInfo?.hiddenGroups.orEmpty(),
             onGroupClick = onGroupClick,
             modifier = Modifier.padding(padding)
         )
@@ -540,6 +545,7 @@ fun HomeScreenWithScaffold(
 @Composable
 fun HomeScreen(
     viewModel: GroupViewModel,
+    hiddenGroupIds: List<String>,
     onGroupClick: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -591,6 +597,7 @@ fun HomeScreen(
 
                 else -> GroupsList(
                     groups = groups,
+                    hiddenGroupIds = hiddenGroupIds,
                     myRequests = myRequests,
                     onRemoveRequest = { viewModel.cancelMyRequest(it) },
                     seenDraws = seenDraws,
@@ -692,6 +699,7 @@ fun EmptyGroupsScreen(modifier: Modifier = Modifier.fillMaxSize()) {
 @Composable
 fun GroupsList(
     groups: List<AngelitoGroup>,
+    hiddenGroupIds: List<String>,
     myRequests: List<MyJoinRequest>,
     onRemoveRequest: (String) -> Unit,
     seenDraws: Set<String>,
@@ -701,6 +709,14 @@ fun GroupsList(
     onDeleteGroup: (String) -> Unit
 ) {
     val currentUserId = FirebaseAuth.getInstance().currentUser?.uid
+
+    // COMPLETED se calcula con la fecha, no se guarda [V-03]. Solo los completados se
+    // ocultan: si el admin cambia la fecha, el grupo vuelve a aparecer. [M-13]
+    var showHidden by remember { mutableStateOf(false) }
+    val (hidden, shown) = groups
+        .map { it.copy(status = it.displayStatus()) }
+        .partition { it.status == GroupStatus.COMPLETED && it.groupId in hiddenGroupIds }
+    val visibleGroups = if (showHidden) shown + hidden else shown
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -717,10 +733,10 @@ fun GroupsList(
         }
 
         items(
-            count = groups.size,
-            key = { index -> groups[index].groupId }
+            count = visibleGroups.size,
+            key = { index -> visibleGroups[index].groupId }
         ) { index ->
-            val group = groups[index]
+            val group = visibleGroups[index]
             val isAdmin = group.adminId == currentUserId
 
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -734,6 +750,20 @@ fun GroupsList(
                 // Otra persona me pasó la administración [N-07]
                 if (group.groupId in adminNotices) {
                     AdminNoticeBanner(onDismiss = { onDismissAdminNotice(group.groupId) })
+                }
+            }
+        }
+
+        if (hidden.isNotEmpty()) {
+            item(key = "hidden_toggle") {
+                TextButton(
+                    onClick = { showHidden = !showHidden },
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        if (showHidden) stringResource(R.string.groups_hide_hidden)
+                        else stringResource(R.string.groups_show_hidden, hidden.size)
+                    )
                 }
             }
         }

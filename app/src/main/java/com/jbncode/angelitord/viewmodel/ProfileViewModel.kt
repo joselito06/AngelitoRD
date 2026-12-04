@@ -1,5 +1,6 @@
 package com.jbncode.angelitord.viewmodel
 
+import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jbncode.angelitord.models.User
@@ -62,6 +63,21 @@ class ProfileViewModel @Inject constructor(
                 .onSuccess { count ->
                     _groupCount.value = count
                 }
+        }
+    }
+
+    /** Ocultar o volver a mostrar un grupo completado en mi lista. [M-13] */
+    fun setGroupHidden(groupId: String, hidden: Boolean) {
+        val userId = firebaseAuth.currentUser?.uid ?: return
+        viewModelScope.launch {
+            repository.angelitoRepository.setGroupHidden(userId, groupId, hidden)
+                .onSuccess {
+                    _userInfo.value = _userInfo.value?.let { user ->
+                        val others = user.hiddenGroups - groupId
+                        user.copy(hiddenGroups = if (hidden) others + groupId else others)
+                    }
+                }
+                .onFailure { Log.w("ProfileViewModel", "No se pudo ocultar o mostrar el grupo", it) }
         }
     }
 

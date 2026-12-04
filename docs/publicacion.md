@@ -83,6 +83,8 @@ El sorteo, disolverlo y eliminar un grupo escriben varios documentos a la vez (u
 - [ ] Disolver el sorteo: aparece "El grupo sigue bloqueado…", y con un "Usuario eliminado" en el grupo, se le quita.
 - [ ] Eliminar un grupo sorteado.
 - [ ] Pasar la administración, y salir siendo admin: antes del sorteo, después del sorteo y cuando no queda nadie más.
+- [ ] Grupo completado: en un grupo sorteado, pon la fecha del evento 8 días atrás (consola → `eventDate`, en milisegundos). Un miembro debe poder salir y ocultarlo. Con la fecha de ayer, no debe poder salir.
+- [ ] Reclamar administración: con el admin activo da error. Pon su `lastActiveAt` 31 días atrás en la consola: un miembro debe poder reclamar, pero solo si el evento no ha pasado.
 - [ ] Eliminar la cuenta de un admin con otros miembros: la administración pasa al siguiente.
 - [ ] Solicitar entrada con el código: aparece "Esperando aprobación" y el admin ve el contador. Probar aceptar, aceptar todas, rechazar, cancelar y volver a solicitar.
 - [ ] "Rechazar y bloquear" y expulsar: esa persona ya no puede solicitar hasta que se desbloquee.

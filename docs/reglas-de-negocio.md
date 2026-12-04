@@ -23,7 +23,7 @@ Leyenda: ✅ ya funciona así · 🔧 existe pero hay que corregirlo · 🆕 por
 | `READY` | Listo para sortear (3 o más) | Automático al llegar a 3 miembros |
 | `ASSIGNED` | Sorteo hecho | El admin realiza el sorteo |
 | `REVEALED` | Se reveló quién le regaló a quién | 🆕 El admin lo activa el día del evento [V-02] |
-| `COMPLETED` | Evento terminado | 🆕 Automático 7 días después de la fecha del evento. Lo calcula la app con la fecha del evento (sin Cloud Functions) [V-03] |
+| `COMPLETED` | Evento terminado | ✅ Automático en grupos sorteados (sección 7, A y B). Lo calcula la app; no se guarda en Firestore [V-03] |
 
 "Grupo abierto" = estado `PENDING` o `READY` **y** no bloqueado.
 
@@ -87,11 +87,15 @@ Problema: el sorteo se hizo, el admin desapareció y no elimina ni disuelve el g
 
 | Condición | Qué se permite |
 |---|---|
-| **A.** La fecha del evento pasó hace más de **7 días** | 🆕 El grupo pasa a `COMPLETED` y cualquier miembro puede salir. [M-11, V-03] |
-| **B.** El grupo no tiene fecha y pasaron **60 días** desde el sorteo (`drawnAt`) | 🆕 Igual que A. [M-12, S-05] |
-| **C.** El admin no abre la app en **30 días** (`lastActiveAt`) y el evento no ha pasado | 🆕 Cualquier miembro puede tocar **"Reclamar administración"** y se vuelve admin. Con eso puede disolver, rehacer o eliminar. No se permite salir libremente antes del evento porque rompe la cadena de regalos. [M-10, C-10] |
+| **A.** La fecha del evento pasó hace más de **7 días** | ✅ El grupo pasa a `COMPLETED` y cualquier miembro puede salir. [M-11, V-03] |
+| **B.** El grupo no tiene fecha y pasaron **60 días** desde el sorteo (`drawnAt`) | ✅ Igual que A. [M-12, S-05] |
+| **C.** El admin no abre la app en **30 días** (`lastActiveAt`) y el evento no ha pasado | ✅ Cualquier miembro puede tocar **"Reclamar administración"** y se vuelve admin. Con eso puede disolver, rehacer o eliminar. No se permite salir libremente antes del evento porque rompe la cadena de regalos. [M-10, C-10] |
 
-Además: 🆕 cualquier miembro puede **ocultar** de su lista un grupo `COMPLETED`. Solo cambia lo que él ve. [M-13]
+Además: ✅ cualquier miembro puede **ocultar** de su lista un grupo `COMPLETED`, y volver a mostrarlo. Solo cambia lo que él ve. [M-13]
+
+En un grupo `COMPLETED` el admin también puede salir del todo, dejando a otro admin.
+
+Los sorteos viejos sin `drawnAt` y los admins sin `lastActiveAt` (no han abierto la versión nueva) cuentan como si su fecha fuera el **1 de enero de 2027**, para no quedar atrapados ni perder la administración el primer día.
 
 Las tres condiciones se validan en `firestore.rules` con la hora del servidor (`request.time`), no con la hora del teléfono.
 

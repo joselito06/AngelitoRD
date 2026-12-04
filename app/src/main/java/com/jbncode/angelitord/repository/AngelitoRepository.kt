@@ -9,7 +9,10 @@ import com.jbncode.angelitord.utils.InviteCodes
 import com.jbncode.angelitord.models.User
 import com.jbncode.angelitord.utils.AngelitoAssigner
 import com.jbncode.angelitord.utils.PreferencesManager
+import com.jbncode.angelitord.utils.ADMIN_INACTIVE_DAYS
 import com.jbncode.angelitord.utils.adminCandidates
+import com.jbncode.angelitord.utils.daysInactive
+import com.jbncode.angelitord.utils.isCompleted
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.UserProfileChangeRequest
 import com.google.firebase.firestore.AggregateSource
@@ -474,18 +477,20 @@ class AngelitoRepository @Inject constructor(
                     throw Exception("El usuario no está en el grupo")
                 }
 
-                // Si ya se hizo el sorteo, no permitir salir
-                if (group.status != GroupStatus.PENDING && group.status != GroupStatus.READY) {
+                // Con el sorteo hecho solo se sale por cuenta propia y si ya terminó [M-05, M-11, M-12]
+                val isDrawn = group.status != GroupStatus.PENDING && group.status != GroupStatus.READY
+                if (isDrawn && !(requesterId == userId && group.isCompleted())) {
                     throw Exception("No puedes salir después de que se ha realizado el sorteo")
                 }
 
                 val updatedMembers = group.members - userId
                 val updates = mutableMapOf<String, Any>(
                     "members" to updatedMembers,
-                    // Si quedan menos de 3 miembros, cambiar status a PENDING
-                    "status" to if (updatedMembers.size >= 3) group.status else GroupStatus.PENDING,
+                    // Sin sorteo, si quedan menos de 3 miembros, vuelve a PENDING
+                    "status" to if (isDrawn || updatedMembers.size >= 3) group.status else GroupStatus.PENDING,
                     memberNameField(userId) to FieldValue.delete() // [P-01]
                 )
+                if (isDrawn) transaction.delete(assignmentsCollection(groupId).document(userId))
                 if (requesterId != userId) {
                     updates[blockedField(userId)] = group.memberNames[userId].orEmpty()
                 }
@@ -514,7 +519,40 @@ class AngelitoRepository @Inject constructor(
     }
 
     /**
+     * Reclamar la administración de un grupo cuyo admin no abre la app. [M-10]
+     * 1 lectura (la última actividad del admin), solo al tocar el botón.
+     */
+    suspend fun claimAdmin(group: AngelitoGroup, userId: String): Result<Unit> = try {
+        val lastActive = usersCollection.document(group.adminId)
+            .get(Source.SERVER).await()
+            .getTimestamp("lastActiveAt")
+        val days = daysInactive(lastActive?.toDate()?.time)
+        if (days < ADMIN_INACTIVE_DAYS) {
+            throw Exception(
+                "Todavía no se puede: el administrador debe pasar $ADMIN_INACTIVE_DAYS días " +
+                        "sin abrir la app y lleva $days"
+            )
+        }
+        groupsCollection.document(group.groupId).update("adminId", userId).await()
+        Result.success(Unit)
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    /** Ocultar (o volver a mostrar) un grupo completado en mi lista. Solo lo ve este usuario. [M-13] */
+    suspend fun setGroupHidden(userId: String, groupId: String, hidden: Boolean): Result<Unit> = try {
+        usersCollection.document(userId).update(
+            "hiddenGroups",
+            if (hidden) FieldValue.arrayUnion(groupId) else FieldValue.arrayRemove(groupId)
+        ).await()
+        Result.success(Unit)
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    /**
      * El admin sale del grupo y deja a otra persona a cargo. [M-07, M-08, M-09]
+     * Si el grupo ya está completado, sale del todo aunque haya sorteo. [M-11]
      *
      * @param newAdminId a quién se la pasa; null (o si ya no está) = el miembro más antiguo.
      */
@@ -526,23 +564,25 @@ class AngelitoRepository @Inject constructor(
         val groupRef = groupsCollection.document(groupId)
         val result = firestore.runTransaction { transaction ->
             val group = getGroupAsAdmin(transaction, groupId, adminId)
+            val isDrawn = group.status != GroupStatus.PENDING && group.status != GroupStatus.READY
             val candidates = group.adminCandidates()
             val nextAdmin = newAdminId?.takeIf { it in candidates } ?: candidates.firstOrNull()
 
             if (nextAdmin == null) {
                 deleteGroupWithRelated(transaction, group)
                 AdminLeaveResult.GROUP_DELETED
-            } else if (group.status != GroupStatus.PENDING && group.status != GroupStatus.READY) {
+            } else if (isDrawn && !group.isCompleted()) {
                 transaction.update(groupRef, "adminId", nextAdmin)
                 AdminLeaveResult.STAYED_IN_DRAW
             } else {
                 val remaining = group.members - adminId
+                if (isDrawn) transaction.delete(assignmentsCollection(groupId).document(adminId))
                 transaction.update(
                     groupRef,
                     mapOf(
                         "adminId" to nextAdmin,
                         "members" to remaining,
-                        "status" to if (remaining.size >= 3) group.status else GroupStatus.PENDING,
+                        "status" to if (isDrawn || remaining.size >= 3) group.status else GroupStatus.PENDING,
                         memberNameField(adminId) to FieldValue.delete()
                     )
                 )

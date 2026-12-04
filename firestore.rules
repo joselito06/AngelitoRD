@@ -172,7 +172,43 @@ service cloud.firestore {
               || pendingAfter().size() == 0);
       }
 
-      // Salir: solo me quito yo (y mi nombre), antes del sorteo, y no soy el admin
+      // ---- Grupo completado o abandonado [M-10 a M-12, V-03] ----
+      // Plazos y fecha base iguales a GroupLifecycle.kt, pero con la hora del servidor.
+      // La fecha base cuenta cuando falta drawnAt (sorteos viejos) o lastActiveAt.
+      function lifecycleBaseline() {
+        return timestamp.date(2027, 1, 1);
+      }
+      function eventDate() {
+        return resource.data.get('eventDate', null);
+      }
+      function drawnAtOrBaseline() {
+        return resource.data.get('drawnAt', null) == null
+          ? lifecycleBaseline() : resource.data.drawnAt;
+      }
+      // Sorteado, y pasaron 7 días del evento o, sin fecha, 60 días del sorteo
+      function isCompleted() {
+        return !isOpenForChanges()
+          && (eventDate() != null
+              ? request.time.toMillis() > eventDate() + duration.value(7, 'd').seconds() * 1000
+              : request.time > drawnAtOrBaseline() + duration.value(60, 'd'));
+      }
+
+      // Reclamar la administración: un miembro se vuelve admin si el actual no abre la
+      // app en 30 días y el evento no ha pasado. No cambia nada más. [M-10]
+      function isClaimingAdmin() {
+        return uid() in resource.data.members
+          && uid() != resource.data.adminId
+          && changedOnly(['adminId'])
+          && request.resource.data.adminId == uid()
+          && !isCompleted()
+          && (eventDate() == null || eventDate() > request.time.toMillis())
+          && get(/databases/$(database)/documents/users/$(resource.data.adminId))
+               .data.get('lastActiveAt', lifecycleBaseline())
+             < request.time - duration.value(30, 'd');
+      }
+
+      // Salir: solo me quito yo (y mi nombre), y no soy el admin. Antes del sorteo, o
+      // con el grupo completado (el estado guardado no cambia). [M-04, M-05, M-11, M-12]
       function isLeaving() {
         return uid() in resource.data.members
           && uid() != resource.data.adminId
@@ -180,9 +216,10 @@ service cloud.firestore {
           && onlyMyNameChanged()
           && !(uid() in namesAfter())
           && request.resource.data.members == resource.data.members.removeAll([uid()])
-          && isOpenForChanges()
-          && request.resource.data.status ==
-               (request.resource.data.members.size() >= 3 ? resource.data.status : 'PENDING');
+          && ((isOpenForChanges()
+               && request.resource.data.status ==
+                    (request.resource.data.members.size() >= 3 ? resource.data.status : 'PENDING'))
+              || (isCompleted() && request.resource.data.status == resource.data.status));
       }
 
       // Pasar la administración: el nuevo admin es otra persona que YA era miembro
@@ -234,14 +271,18 @@ service cloud.firestore {
       }
 
       // Cómo puede cambiar el admin la lista de miembros:
-      // nada, expulsar (sin sorteo), aceptar una solicitud o disolver.
+      // nada, expulsar (sin sorteo), aceptar una solicitud, disolver, o salir él mismo
+      // de un grupo completado dejando a otro admin.
       function adminMembersOk() {
         return request.resource.data.members == resource.data.members
           || (isOpenForChanges()
               && request.resource.data.members.size() < resource.data.members.size()
               && resource.data.members.hasAll(request.resource.data.members))
           || isAcceptingRequest()
-          || isDissolvingAndShrinking();
+          || isDissolvingAndShrinking()
+          || (isCompleted()
+              && isValidAdminTransfer()
+              && request.resource.data.members == resource.data.members.removeAll([uid()]));
       }
 
       // Admin: puede editar el grupo.
@@ -266,7 +307,7 @@ service cloud.firestore {
 
       allow update: if isSignedIn()
         && (isAdminUpdate() || isLeaving() || isUpdatingOwnName()
-            || isRequesting() || isCancellingRequest());
+            || isRequesting() || isCancellingRequest() || isClaimingAdmin());
 
       // ELIMINAR: solo el admin
       allow delete: if isSignedIn() && uid() == resource.data.adminId;
@@ -370,12 +411,14 @@ service cloud.firestore {
           && request.resource.data.receiverId in groupBefore().members
           && request.resource.data.receiverId != giverId;
 
-        // BORRAR: solo el admin, al disolver el sorteo (el grupo vuelve a
-        // READY/PENDING en la misma operación) o al eliminar el grupo.
+        // BORRAR: el admin, al disolver el sorteo (el grupo vuelve a READY/PENDING en
+        // la misma operación) o al eliminar el grupo. Y cada quien la suya, al salir de
+        // un grupo completado. [M-11]
         allow delete: if isSignedIn()
-          && groupBefore().adminId == uid()
-          && (!existsAfter(groupPath())
-              || groupAfter().status in ['READY', 'PENDING']);
+          && ((groupBefore().adminId == uid()
+               && (!existsAfter(groupPath())
+                   || groupAfter().status in ['READY', 'PENDING']))
+              || (uid() == giverId && !(uid() in groupAfter().members)));
 
         // MODIFICAR: solo quien da, para marcar viewedAt UNA vez, con la hora del
         // servidor, sin tocar nada más (receiverId no cambia). [A-05]

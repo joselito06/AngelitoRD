@@ -525,6 +525,22 @@ class GroupViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Reclamar la administración si el admin no abre la app. [M-10]
+     * Al lograrlo, el aviso "Ahora administras este grupo" aparece solo.
+     */
+    fun claimAdmin(group: AngelitoGroup) {
+        val userId = firebaseAuth.currentUser?.uid ?: return
+        viewModelScope.launch {
+            _uiState.value = GroupUiState.Loading
+            repository.angelitoRepository.claimAdmin(group, userId)
+                .onSuccess { _uiState.value = GroupUiState.Initial }
+                .onFailure { error ->
+                    _uiState.value = GroupUiState.Error(error.message ?: "No se pudo reclamar la administración")
+                }
+        }
+    }
+
     /** El admin sale; newAdminId null = pasa al miembro más antiguo. [M-07, M-08, M-09] */
     fun leaveAsAdmin(groupId: String, newAdminId: String?) {
         val adminId = firebaseAuth.currentUser?.uid ?: return

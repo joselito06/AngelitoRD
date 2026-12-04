@@ -14,6 +14,7 @@ data class User(
     val createdAt: Long = System.currentTimeMillis(),
     val deletedAt: Timestamp? = null, // Cuenta eliminada (anonimizada) [C-07]
     val lastActiveAt: Timestamp? = null, // Última vez que abrió la app (hora del servidor) [C-10]
+    val hiddenGroups: List<String> = emptyList(), // Grupos completados que ocultó de su lista [M-13]
     @get:PropertyName("isAnonymized") @set:PropertyName("isAnonymized")
     var isAnonymized: Boolean = false // [SD-02]
 )

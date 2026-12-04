@@ -80,10 +80,10 @@ Al terminar un requisito, cambia su Estado aquí y en la hoja.
 | M-07 | Al salir, el admin elige a quién pasar la administración; si no elige, pasa al miembro más antiguo | Nuevo | Funciona | Alta | 2 | Admin | Hecho: "Salir del grupo" con el más antiguo ya marcado. No cuenta a los usuarios eliminados (adminCandidates) |
 | M-08 | Si el sorteo ya se hizo, el admin que sale sigue participando; solo deja la administración | Nuevo | Funciona | Alta | 2 | Admin | Hecho: la app se lo explica al salir. Para salir del todo debe disolver el sorteo primero |
 | M-09 | Si no quedan otros miembros, el grupo se elimina | Nuevo | Funciona | Media | 2 | Sistema | Hecho: al salir el último, con aviso antes. Se borra junto con su código, solicitudes y asignaciones |
-| M-10 | "Reclamar administración": si el admin no abre la app en 30 días y el evento no ha pasado, un miembro puede volverse admin | Nuevo | No existe | Media | 2 | Invitado | Depende de lastActiveAt (C-10). Validar en reglas con la hora del servidor |
-| M-11 | Salida libre si la fecha del evento pasó hace más de 7 días | Nuevo | No existe | Media | 2 | Invitado | Condición A de grupo abandonado |
-| M-12 | Salida libre si el grupo no tiene fecha y pasaron 60 días desde el sorteo | Nuevo | No existe | Media | 2 | Invitado | Condición B. Requiere drawnAt (S-05) |
-| M-13 | Ocultar un grupo completado de mi lista (solo cambia lo que yo veo) | Nuevo | No existe | Baja | 2 | Usuario | Guardar lista de grupos ocultos en el perfil del usuario |
+| M-10 | "Reclamar administración": si el admin no abre la app en 30 días y el evento no ha pasado, un miembro puede volverse admin | Nuevo | Funciona | Media | 2 | Invitado | Hecho: en el menú del grupo; 1 lectura, solo al tocarlo. Reglas: isClaimingAdmin con request.time. Sin probar todavía en dev |
+| M-11 | Salida libre si la fecha del evento pasó hace más de 7 días | Nuevo | Funciona | Media | 2 | Invitado | Hecho: GroupLifecycle.kt en la app e isCompleted en las reglas |
+| M-12 | Salida libre si el grupo no tiene fecha y pasaron 60 días desde el sorteo | Nuevo | Funciona | Media | 2 | Invitado | Hecho junto con M-11. Sin drawnAt (sorteos viejos) cuenta desde el 1 de enero de 2027 |
+| M-13 | Ocultar un grupo completado de mi lista (solo cambia lo que yo veo) | Nuevo | Funciona | Baja | 2 | Usuario | Hecho: users/{uid}.hiddenGroups (sin lecturas extra), con "Ver grupos ocultos" al final de la lista |
 | M-14 | El admin ve quién ya abrió su angelito, sin ver a quién le tocó | Sugerido | No existe | Media | 3 | Admin | Depende de A-05 |
 
 ## Sorteo
@@ -121,7 +121,7 @@ Al terminar un requisito, cambia su Estado aquí y en la hoja.
 |---|---|---|---|---|---|---|---|
 | V-01 | Estados PENDING (esperando), READY (listo) y ASSIGNED (sorteado) | Existente | Funciona | Alta | — | Sistema | |
 | V-02 | Estado REVEALED: el día del evento el admin revela quién le regaló a quién | Sugerido | No existe | Media | 3 | Admin | El estado existe en el código pero nunca se activa |
-| V-03 | Estado COMPLETED automático 7 días después del evento | Nuevo | No existe | Media | 2 | Sistema | Se calcula en la app con la fecha del evento (sin Cloud Functions). Las reglas usan request.time para validar lo que depende de él (M-11) |
+| V-03 | Estado COMPLETED automático 7 días después del evento | Nuevo | Funciona | Media | 2 | Sistema | Hecho: se calcula al mostrarlo (displayStatus), solo en grupos sorteados; no se guarda. Las reglas lo calculan con request.time |
 | V-04 | Grupos completados en una sección aparte de "Archivados" | Sugerido | No existe | Baja | 3 | Usuario | |
 | V-05 | Cuenta regresiva hacia el evento en la tarjeta y el detalle del grupo | Sugerido | No existe | Media | 3 | Usuario | |
 
@@ -146,7 +146,7 @@ Al terminar un requisito, cambia su Estado aquí y en la hoja.
 |---|---|---|---|---|---|---|---|
 | SD-01 | Reglas de Firestore corregidas: paréntesis del caso READY, consultas solo de mis grupos, regla para user_settings | Corrección | Con error | Alta | 1 | Sistema | Versión corregida en firestore.rules. Probar en el Rules Playground antes de publicar |
 | SD-02 | Corregir el nombre de los campos isLocked e isAnonymized con @PropertyName | Corrección | Funciona | Alta | 1 | Sistema | Hecho: @get:/@set:PropertyName en AngelitoGroup.isLocked y User.isAnonymized (pasaron a var). Sin migración: toggleGroupLock ya escribía isLocked |
-| SD-03 | Reglas de Firestore para solicitudes, códigos, asignaciones, transferencia y grupo abandonado | Nuevo | Parcial | Alta | 2 | Sistema | Hechas: asignaciones (S-03), transferencia de admin (C-08), códigos (E-02) y solicitudes (E-07). Falta: grupo abandonado. Cada regla de negocio debe validarse en el servidor, no solo en la app |
+| SD-03 | Reglas de Firestore para solicitudes, códigos, asignaciones, transferencia y grupo abandonado | Nuevo | Funciona | Alta | 2 | Sistema | Hechas: asignaciones (S-03), transferencia de admin (C-08), códigos (E-02), solicitudes (E-07) y grupo abandonado (M-10 a M-12). Sin probar todavía en dev. Cada regla de negocio debe validarse en el servidor, no solo en la app |
 | SD-04 | Guardar firestore.rules en el repositorio y publicarlo con Firebase CLI | Sugerido | Funciona | Alta | 1 | Sistema | Hecho: firebase.json (solo Firestore) y .firebaserc con alias dev (angelitord-dev) y prod (angelitord-120de). Desplegar con `firebase deploy --only firestore:rules --project <dev\|prod>`. Pasos en docs/publicacion.md |
 | SD-05 | Separar datos privados del perfil (correo, token) de los públicos (nombre, avatar) | Sugerido | No existe | Media | 2 | Sistema | Hoy cualquier usuario con sesión puede leer el correo de todos |
 | SD-06 | Firebase App Check para bloquear apps modificadas | Sugerido | No existe | Media | 3 | Sistema | |
