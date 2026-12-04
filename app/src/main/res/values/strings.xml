@@ -70,6 +70,20 @@
     <string name="blocked_no_name">Sin nombre</string>
     <string name="remove_member_body">¿Expulsar a %1$s del grupo? No podrá volver a solicitar entrada, a menos que lo quites de las personas bloqueadas.</string>
 
+    <!-- Pasar la administración y salir siendo admin [M-06 a M-09, N-07] -->
+    <string name="admin_transfer">Pasar administración</string>
+    <string name="admin_transfer_body">Elige quién administrará el grupo. Tú quedas como miembro.</string>
+    <string name="admin_transfer_done">Listo. Ya no administras este grupo.</string>
+    <string name="admin_leave">Salir del grupo</string>
+    <string name="admin_leave_body">Antes de salir, elige quién administrará el grupo. Si no cambias nada, será el miembro más antiguo.</string>
+    <string name="admin_leave_drawn_body">El sorteo ya se hizo: sigues participando y solo dejas la administración. Para salir del todo, primero disuelve el sorteo.</string>
+    <string name="admin_leave_alone_body">No queda nadie más en el grupo. Si sales, se elimina.</string>
+    <string name="admin_leave_alone_confirm">Salir y eliminar</string>
+    <string name="admin_notice">Ahora administras este grupo</string>
+    <string name="admin_notice_dismiss">Entendido</string>
+    <string name="admin_received_title">Ahora eres el administrador</string>
+    <string name="admin_received_body">Te pasaron la administración de “%1$s”.</string>
+
     <!-- Notificaciones de solicitudes [N-04, N-05] -->
     <string name="requests_notice_title">Quieren entrar a tu grupo</string>
     <plurals name="requests_notice_body">

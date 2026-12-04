@@ -74,8 +74,9 @@ class GroupChangesWorker(
             return Result.success()
         }
 
+        val previousSnapshot = prefs.getGroupSnapshot(userId)
         val (changes, snapshot) = detectDrawChanges(
-            previous = prefs.getGroupSnapshot(userId),
+            previous = previousSnapshot,
             current = groups.map { it.toDrawState() }
         )
         prefs.saveGroupSnapshot(userId, snapshot)
@@ -91,6 +92,21 @@ class GroupChangesWorker(
                 title = applicationContext.getString(titleRes),
                 body = applicationContext.getString(bodyRes, change.group.groupName),
                 data = mapOf("groupId" to change.group.groupId)
+            )
+        }
+
+        // Grupos que otra persona me pasó para administrar. Sin lecturas extra. [N-07]
+        val received = prefs.recordAdminGroups(
+            userId,
+            previousSnapshot.keys,
+            groups.associate { it.groupId to (it.adminId == userId) },
+            replaceAll = true
+        )
+        groups.filter { it.groupId in received }.forEach { group ->
+            notifications.showPushNotification(
+                title = applicationContext.getString(R.string.admin_received_title),
+                body = applicationContext.getString(R.string.admin_received_body, group.groupName),
+                data = mapOf("groupId" to group.groupId)
             )
         }
 

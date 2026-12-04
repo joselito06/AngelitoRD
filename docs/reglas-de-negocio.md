@@ -75,10 +75,10 @@ Si al salir o expulsar quedan menos de 3 miembros, el grupo vuelve a `PENDING`.
 
 ## 6. Administración
 
-1. 🆕 **Transferencia voluntaria:** el admin elige a un miembro y le pasa la administración. El nuevo admin recibe notificación; el anterior queda como miembro normal. [M-06, N-07]
-2. 🆕 **El admin no puede salir sin dejar admin.** Al tocar "Salir", la app le pide elegir a quién pasarle la administración. Si no elige, pasa al **miembro más antiguo** (el primero en `members` después del admin). [M-07]
-3. 🆕 Si el sorteo ya se hizo, el admin que sale **sigue participando** en el sorteo; solo deja la administración. Para salir del todo, primero disuelve el sorteo. [M-08]
-4. 🆕 Si no quedan otros miembros, el grupo se elimina. [M-09]
+1. ✅ **Transferencia voluntaria:** el admin elige a un miembro y le pasa la administración. El nuevo admin recibe notificación; el anterior queda como miembro normal. [M-06, N-07]
+2. ✅ **El admin no puede salir sin dejar admin.** Al tocar "Salir", la app le pide elegir a quién pasarle la administración. Si no elige, pasa al **miembro más antiguo** (el primero en `members` sin contar al admin). Un "Usuario eliminado" no puede recibirla. [M-07]
+3. ✅ Si el sorteo ya se hizo, el admin que sale **sigue participando** en el sorteo; solo deja la administración. Para salir del todo, primero disuelve el sorteo. [M-08]
+4. ✅ Si no quedan otros miembros, el grupo se elimina (la app lo avisa antes). [M-09]
 5. ✅ Si el admin **elimina su cuenta**, la administración pasa al miembro más antiguo en cada uno de sus grupos (no se borran los grupos). [C-08]
 
 ## 7. Grupo abandonado
@@ -138,8 +138,8 @@ Seguimos en el plan **Spark**, sin Cloud Functions, así que **no hay notificaci
 
 Cómo se entera cada persona:
 
-1. ✅ **Dentro de la app:** avisos en la pantalla principal y en el grupo. Hecho para el sorteo ("¡Ya se hizo el sorteo! Mira tu angelito") y las solicitudes; falta para la transferencia. Lo ya visto se guarda en el teléfono.
-2. ✅ **Revisión periódica en el teléfono:** WorkManager, cada ~12 horas y solo con internet, lee una vez los grupos del usuario (1 lectura por grupo, mínimo 1) y, si se hizo o se disolvió un sorteo o llegaron solicitudes, muestra una **notificación local** que abre la app. Quien mandó una solicitud gasta 1 lectura más por cada una sin respuesta. No lee nada si no hay sesión, si el usuario apagó las notificaciones o si no hay permiso. Lo que el usuario ya vio en la app no se vuelve a avisar. [N-01, N-06, P-03]
+1. ✅ **Dentro de la app:** avisos en la pantalla principal y en el grupo. Hecho para el sorteo ("¡Ya se hizo el sorteo! Mira tu angelito"), las solicitudes y la transferencia de administración. Lo ya visto se guarda en el teléfono.
+2. ✅ **Revisión periódica en el teléfono:** WorkManager, cada ~12 horas y solo con internet, lee una vez los grupos del usuario (1 lectura por grupo, mínimo 1) y, si se hizo o se disolvió un sorteo o llegaron solicitudes o la administración de un grupo, muestra una **notificación local** que abre la app. Quien mandó una solicitud gasta 1 lectura más por cada una sin respuesta. No lee nada si no hay sesión, si el usuario apagó las notificaciones o si no hay permiso. Lo que el usuario ya vio en la app no se vuelve a avisar. [N-01, N-06, P-03]
 3. 🆕 **Recordatorios del evento:** notificaciones locales programadas en el teléfono con la fecha del evento; se reprograman si la fecha cambia. [N-08]
 4. ✅ **FCM solo para anuncios** que se envían a mano desde la consola de Firebase (por ejemplo, a todos los usuarios). La notificación se muestra también con la app abierta, y se pide el permiso en Android 13+. [N-02, N-03, C-09]
 

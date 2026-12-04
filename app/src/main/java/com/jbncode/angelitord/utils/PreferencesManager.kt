@@ -28,6 +28,48 @@ class PreferencesManager @Inject constructor(
         private const val KEY_MY_REQUESTS_PREFIX = "my_join_requests_"
         private const val KEY_SEEN_REJECTIONS_PREFIX = "seen_rejections_"
         private const val KEY_KNOWN_REQUESTS_PREFIX = "known_requests_"
+        private const val KEY_ADMIN_GROUPS_PREFIX = "admin_groups_"
+        private const val KEY_ADMIN_NOTICES_PREFIX = "admin_notices_"
+    }
+
+    // ---- Recibir la administración [N-07] ----
+
+    /** Grupos donde hay que mostrar "Ahora administras este grupo". */
+    fun getAdminNotices(userId: String): Set<String> =
+        prefs.getStringSet(KEY_ADMIN_NOTICES_PREFIX + userId, emptySet())?.toSet().orEmpty()
+
+    fun dismissAdminNotice(userId: String, groupId: String) {
+        prefs.edit()
+            .putStringSet(KEY_ADMIN_NOTICES_PREFIX + userId, getAdminNotices(userId) - groupId)
+            .apply()
+    }
+
+    /**
+     * Guarda qué grupos administra el usuario y devuelve los que acaba de recibir.
+     *
+     * @param knownGroups grupos en los que ya estaba la vez anterior.
+     * @param current groupId -> si lo administra.
+     * @param replaceAll true si current es la lista completa de sus grupos.
+     */
+    fun recordAdminGroups(
+        userId: String,
+        knownGroups: Set<String>,
+        current: Map<String, Boolean>,
+        replaceAll: Boolean
+    ): Set<String> {
+        val previous = prefs.getStringSet(KEY_ADMIN_GROUPS_PREFIX + userId, null)?.toSet()
+        // La primera vez hace falta la lista completa; si no, los demás parecerían nuevos
+        if (previous == null && !replaceAll) return emptySet()
+
+        val admin = current.filterValues { it }.keys
+        val received = findNewAdminGroups(previous, knownGroups, admin)
+        val others = if (replaceAll) emptySet() else previous.orEmpty() - current.keys
+        val lost = current.keys - admin
+        prefs.edit()
+            .putStringSet(KEY_ADMIN_GROUPS_PREFIX + userId, others + admin)
+            .putStringSet(KEY_ADMIN_NOTICES_PREFIX + userId, getAdminNotices(userId) - lost + received)
+            .apply()
+        return received
     }
 
     // ---- Solicitudes de entrada [E-08, N-04, N-05] ----

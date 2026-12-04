@@ -186,11 +186,13 @@ service cloud.firestore {
       }
 
       // Pasar la administración: el nuevo admin es otra persona que YA era miembro
-      // del grupo y sigue siéndolo después del cambio. [M-06, M-07, C-08]
+      // del grupo y sigue siéndolo después del cambio. No puede ser un "Usuario
+      // eliminado" (nombre vacío). [M-06, M-07, C-08]
       function isValidAdminTransfer() {
         return request.resource.data.adminId != uid()
           && request.resource.data.adminId in resource.data.members
-          && request.resource.data.adminId in request.resource.data.members;
+          && request.resource.data.adminId in request.resource.data.members
+          && namesBefore().get(request.resource.data.adminId, 'sin nombre') != '';
       }
 
       // El mapa viejo "assignments" del documento del grupo solo puede quedar

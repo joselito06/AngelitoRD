@@ -1,0 +1,22 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.jbncode.angelitord",
+      "sha256_cert_fingerprints": [
+        "00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00:00"
+      ]
+    }
+  },
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.jbncode.angelitord.dev",
+      "sha256_cert_fingerprints": [
+        "AD:7F:7E:89:E1:D9:CA:86:45:81:21:A3:2D:1E:DC:90:25:87:EF:F0:1B:0A:07:47:D8:56:65:DC:6C:3F:E8:A8"
+      ]
+    }
+  }
+]

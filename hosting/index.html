@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta property="og:title" content="Te invitaron a un Angelito">
+  <meta property="og:description" content="Abre el enlace con la app Angelito RD para entrar al grupo.">
+  <title>Angelito RD</title>
+  <style>
+    :root { color-scheme: light dark; }
+    body {
+      margin: 0; min-height: 100vh; display: grid; place-items: center;
+      font-family: system-ui, sans-serif; line-height: 1.5; text-align: center;
+    }
+    main { max-width: 24rem; padding: 1.5rem; }
+    #code { font: 700 2.25rem ui-monospace, monospace; user-select: all; margin: .25rem 0 1.5rem; }
+    a {
+      display: block; padding: 1rem; border-radius: .75rem;
+      background: #b3261e; color: #fff; font-weight: 700; text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Te invitaron a un Angelito</h1>
+    <div id="invite" hidden>
+      <p>Código del grupo:</p>
+      <p id="code"></p>
+    </div>
+    <a href="https://play.google.com/store/apps/details?id=com.jbncode.angelitord">Descargar en Google Play</a>
+    <p>Cuando la instales, vuelve a tocar el enlace de la invitación o escribe el código en “Unirse a Grupo”.</p>
+  </main>
+  <script>
+    // /j/K7PQX4 -> K7P-QX4 (mismos caracteres que InviteCodes.ALPHABET en la app)
+    const match = location.pathname.toUpperCase().match(/^\/J\/([A-HJKMNP-Z2-9]{3})-?([A-HJKMNP-Z2-9]{3})\/?$/);
+    if (match) {
+      document.getElementById("code").textContent = match[1] + "-" + match[2];
+      document.getElementById("invite").hidden = false;
+    }
+  </script>
+</body>
+</html>

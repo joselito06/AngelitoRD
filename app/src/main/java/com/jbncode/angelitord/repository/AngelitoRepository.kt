@@ -9,6 +9,7 @@ import com.jbncode.angelitord.utils.InviteCodes
 import com.jbncode.angelitord.models.User
 import com.jbncode.angelitord.utils.AngelitoAssigner
 import com.jbncode.angelitord.utils.PreferencesManager
+import com.jbncode.angelitord.utils.adminCandidates
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.UserProfileChangeRequest
 import com.google.firebase.firestore.AggregateSource
@@ -18,6 +19,7 @@ import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.Source
+import com.google.firebase.firestore.Transaction
 import com.google.firebase.firestore.toObject
 import com.google.firebase.messaging.FirebaseMessaging
 import kotlinx.coroutines.channels.awaitClose
@@ -31,6 +33,17 @@ data class DissolveDrawResult(
     val removedAnonymized: Int,
     val stillLocked: Boolean
 )
+
+/** Qué pasó cuando el admin tocó "Salir". [M-07 a M-09] */
+enum class AdminLeaveResult {
+    LEFT,
+
+    /** Ya hay sorteo: sigue participando, solo dejó la administración. */
+    STAYED_IN_DRAW,
+
+    /** No quedaba nadie más. */
+    GROUP_DELETED
+}
 
 class AngelitoRepository @Inject constructor(
     private val firestore: FirebaseFirestore,
@@ -454,7 +467,7 @@ class AngelitoRepository @Inject constructor(
 
                 // No permitir que el admin se salga
                 if (userId == group.adminId) {
-                    throw Exception("El administrador no puede salir del grupo. Debes eliminarlo.")
+                    throw Exception("El administrador primero debe pasar la administración")
                 }
 
                 if (!group.members.contains(userId)) {
@@ -483,6 +496,90 @@ class AngelitoRepository @Inject constructor(
         } catch (e: Exception) {
             Result.failure(e)
         }
+    }
+
+    /** Pasar la administración a otro miembro. El admin anterior queda como miembro. [M-06] */
+    suspend fun transferAdmin(groupId: String, adminId: String, newAdminId: String): Result<Unit> = try {
+        val groupRef = groupsCollection.document(groupId)
+        firestore.runTransaction { transaction ->
+            val group = getGroupAsAdmin(transaction, groupId, adminId)
+            if (newAdminId !in group.adminCandidates()) {
+                throw Exception("Esa persona ya no está en el grupo")
+            }
+            transaction.update(groupRef, "adminId", newAdminId)
+        }.await()
+        Result.success(Unit)
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    /**
+     * El admin sale del grupo y deja a otra persona a cargo. [M-07, M-08, M-09]
+     *
+     * @param newAdminId a quién se la pasa; null (o si ya no está) = el miembro más antiguo.
+     */
+    suspend fun leaveAsAdmin(
+        groupId: String,
+        adminId: String,
+        newAdminId: String?
+    ): Result<AdminLeaveResult> = try {
+        val groupRef = groupsCollection.document(groupId)
+        val result = firestore.runTransaction { transaction ->
+            val group = getGroupAsAdmin(transaction, groupId, adminId)
+            val candidates = group.adminCandidates()
+            val nextAdmin = newAdminId?.takeIf { it in candidates } ?: candidates.firstOrNull()
+
+            if (nextAdmin == null) {
+                deleteGroupWithRelated(transaction, group)
+                AdminLeaveResult.GROUP_DELETED
+            } else if (group.status != GroupStatus.PENDING && group.status != GroupStatus.READY) {
+                transaction.update(groupRef, "adminId", nextAdmin)
+                AdminLeaveResult.STAYED_IN_DRAW
+            } else {
+                val remaining = group.members - adminId
+                transaction.update(
+                    groupRef,
+                    mapOf(
+                        "adminId" to nextAdmin,
+                        "members" to remaining,
+                        "status" to if (remaining.size >= 3) group.status else GroupStatus.PENDING,
+                        memberNameField(adminId) to FieldValue.delete()
+                    )
+                )
+                AdminLeaveResult.LEFT
+            }
+        }.await()
+        Result.success(result)
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    private fun getGroupAsAdmin(transaction: Transaction, groupId: String, adminId: String): AngelitoGroup {
+        val group = transaction.get(groupsCollection.document(groupId)).toObject<AngelitoGroup>()
+            ?: throw Exception("Grupo no encontrado")
+        if (group.adminId != adminId) {
+            throw Exception("Ya no eres el administrador de este grupo")
+        }
+        return group
+    }
+
+    /**
+     * Borrar un grupo con todo lo suyo: asignaciones [S-03], código [E-02] y solicitudes [E-12].
+     * No hace falta leerlas: los IDs están en el documento del grupo.
+     */
+    private fun deleteGroupWithRelated(transaction: Transaction, group: AngelitoGroup) {
+        if (group.status != GroupStatus.PENDING && group.status != GroupStatus.READY) {
+            group.members.forEach {
+                transaction.delete(assignmentsCollection(group.groupId).document(it))
+            }
+        }
+        if (group.inviteCode.isNotBlank()) {
+            transaction.delete(inviteCodesCollection.document(group.inviteCode))
+        }
+        group.pendingRequests.forEach {
+            transaction.delete(joinRequestsCollection(group.groupId).document(it))
+        }
+        transaction.delete(groupsCollection.document(group.groupId))
     }
 
     /**
@@ -687,33 +784,9 @@ class AngelitoRepository @Inject constructor(
      */
     suspend fun deleteGroup(groupId: String, userId: String): Result<Unit> {
         return try {
-            val groupRef = groupsCollection.document(groupId)
-            val group = groupRef.get().await().toObject<AngelitoGroup>() ?: return Result.failure(
-                Exception("Grupo no encontrado")
-            )
-
-            // Verificar que el usuario sea el administrador
-            if (group.adminId != userId) {
-                return Result.failure(Exception("Solo el administrador puede eliminar el grupo"))
-            }
-
-            // Eliminar el grupo junto con sus asignaciones, para que no queden sueltas. [S-03]
-            // No hace falta leerlas: los IDs son los de members (no cambian después del sorteo).
-            val batch = firestore.batch()
-            if (group.status != GroupStatus.PENDING && group.status != GroupStatus.READY) {
-                group.members.forEach { memberId ->
-                    batch.delete(assignmentsCollection(groupId).document(memberId))
-                }
-            }
-            // Y su código de invitación [E-02] y las solicitudes pendientes [E-12]
-            if (group.inviteCode.isNotBlank()) {
-                batch.delete(inviteCodesCollection.document(group.inviteCode))
-            }
-            group.pendingRequests.forEach {
-                batch.delete(joinRequestsCollection(groupId).document(it))
-            }
-            batch.delete(groupRef)
-            batch.commit().await()
+            firestore.runTransaction { transaction ->
+                deleteGroupWithRelated(transaction, getGroupAsAdmin(transaction, groupId, userId))
+            }.await()
 
             Result.success(Unit)
         } catch (e: Exception) {
@@ -952,18 +1025,12 @@ class AngelitoRepository @Inject constructor(
                 val isDrawn = group.status != GroupStatus.PENDING &&
                         group.status != GroupStatus.READY
                 val others = group.members.filter { it != userId }
-                // Miembro más antiguo = el primero en members después del admin
-                val newAdminId = others.firstOrNull()
+                // El miembro más antiguo que no sea un "Usuario eliminado"
+                val newAdminId = others.firstOrNull { group.memberNames[it] != "" }
 
                 when {
                     isAdmin && newAdminId == null -> {
-                        if (group.inviteCode.isNotBlank()) {
-                            transaction.delete(inviteCodesCollection.document(group.inviteCode))
-                        }
-                        group.pendingRequests.forEach {
-                            transaction.delete(groupRef.collection("join_requests").document(it))
-                        }
-                        transaction.delete(groupRef)
+                        deleteGroupWithRelated(transaction, group)
                         false
                     }
 

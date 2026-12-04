@@ -36,6 +36,7 @@ import androidx.navigation.compose.rememberNavController
 import com.jbncode.angelitord.models.AngelitoGroup
 import com.jbncode.angelitord.models.GroupStatus
 import com.jbncode.angelitord.models.MyJoinRequest
+import com.jbncode.angelitord.ui.components.AdminNoticeBanner
 import com.jbncode.angelitord.ui.components.AppTopBarWithLogo
 import com.jbncode.angelitord.ui.components.DrawNoticeBanner
 import com.jbncode.angelitord.ui.components.MyRequestCard
@@ -557,9 +558,14 @@ fun HomeScreen(
         }
     }
 
-    // Al eliminar un grupo desde aquí (deslizar), el estado no lo consume el detalle
+    val adminNotices by viewModel.adminNotices.collectAsStateWithLifecycle()
+
+    // Estados que el detalle no alcanzó a consumir (ya se cerró): si quedan guardados,
+    // el próximo grupo que se abra se cerraría solo
     LaunchedEffect(uiState) {
-        if (uiState is GroupUiState.GroupDeleted) viewModel.resetState()
+        if (uiState is GroupUiState.GroupDeleted || uiState is GroupUiState.LeftGroup ||
+            uiState is GroupUiState.MemberRemoved
+        ) viewModel.resetState()
     }
 
     Column(modifier = modifier.fillMaxSize()) {
@@ -588,6 +594,8 @@ fun HomeScreen(
                     myRequests = myRequests,
                     onRemoveRequest = { viewModel.cancelMyRequest(it) },
                     seenDraws = seenDraws,
+                    adminNotices = adminNotices,
+                    onDismissAdminNotice = { viewModel.dismissAdminNotice(it) },
                     onGroupClick = onGroupClick,
                     onDeleteGroup = { groupId ->
                         groupToDelete = groupId
@@ -687,6 +695,8 @@ fun GroupsList(
     myRequests: List<MyJoinRequest>,
     onRemoveRequest: (String) -> Unit,
     seenDraws: Set<String>,
+    adminNotices: Set<String>,
+    onDismissAdminNotice: (String) -> Unit,
     onGroupClick: (String) -> Unit,
     onDeleteGroup: (String) -> Unit
 ) {
@@ -713,13 +723,19 @@ fun GroupsList(
             val group = groups[index]
             val isAdmin = group.adminId == currentUserId
 
-            SwipeToDeleteGroupCard(
-                group = group,
-                isAdmin = isAdmin,
-                hasUnseenDraw = group.toDrawState().hasUnseenDraw(seenDraws),
-                onClick = { onGroupClick(group.groupId) },
-                onDelete = { onDeleteGroup(group.groupId) }
-            )
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                SwipeToDeleteGroupCard(
+                    group = group,
+                    isAdmin = isAdmin,
+                    hasUnseenDraw = group.toDrawState().hasUnseenDraw(seenDraws),
+                    onClick = { onGroupClick(group.groupId) },
+                    onDelete = { onDeleteGroup(group.groupId) }
+                )
+                // Otra persona me pasó la administración [N-07]
+                if (group.groupId in adminNotices) {
+                    AdminNoticeBanner(onDismiss = { onDismissAdminNotice(group.groupId) })
+                }
+            }
         }
     }
 }

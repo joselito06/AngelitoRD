@@ -24,6 +24,8 @@ import com.jbncode.angelitord.models.AngelitoGroup
 import com.jbncode.angelitord.models.EventLocation
 import com.jbncode.angelitord.models.GroupStatus
 import com.jbncode.angelitord.models.User
+import com.jbncode.angelitord.ui.components.AdminNoticeBanner
+import com.jbncode.angelitord.ui.components.AdminTransferDialog
 import com.jbncode.angelitord.ui.components.AppTopBar
 import com.jbncode.angelitord.ui.components.BlockedUsersCard
 import com.jbncode.angelitord.ui.components.JoinRequestsCard
@@ -33,6 +35,7 @@ import com.jbncode.angelitord.utils.toDrawState
 import com.jbncode.angelitord.ui.components.OSMEventLocationCard
 import com.jbncode.angelitord.ui.components.QrCode
 import com.jbncode.angelitord.utils.AdManager
+import com.jbncode.angelitord.utils.adminCandidates
 import com.jbncode.angelitord.utils.InviteCodes
 import com.jbncode.angelitord.utils.ShareHelper
 import com.jbncode.angelitord.viewmodel.GroupUiState
@@ -64,6 +67,7 @@ fun GroupDetailScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val seenDraws by viewModel.seenDraws.collectAsStateWithLifecycle()
     val joinRequests by viewModel.joinRequests.collectAsStateWithLifecycle()
+    val adminNotices by viewModel.adminNotices.collectAsStateWithLifecycle()
 
     // Salir una sola vez aunque lleguen dos motivos a la vez (por ejemplo, salir del
     // grupo y la escucha que ve que ya no soy miembro)
@@ -89,6 +93,8 @@ fun GroupDetailScreen(
     var showRegenerateCodeDialog by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showLeaveDialog by remember { mutableStateOf(false) }
+    var showTransferDialog by remember { mutableStateOf(false) }
+    var showAdminLeaveDialog by remember { mutableStateOf(false) }
     var showRemoveMemberDialog by remember { mutableStateOf<String?>(null) }
     var showAssignmentDialog by remember { mutableStateOf(false) }
     var assignedUser by remember { mutableStateOf<User?>(null) }
@@ -116,6 +122,14 @@ fun GroupDetailScreen(
                 if (showLeaveDialog) {
                     navigateBackOnce()
                 }
+            }
+            is GroupUiState.AdminTransferred -> {
+                snackbarHostState.showSnackbar(context.getString(R.string.admin_transfer_done))
+                viewModel.resetState()
+            }
+            is GroupUiState.LeftGroup -> {
+                viewModel.resetState()
+                navigateBackOnce()
             }
             is GroupUiState.GroupLockToggled -> {
                 val isLocked = (uiState as GroupUiState.GroupLockToggled).isLocked
@@ -243,6 +257,29 @@ fun GroupDetailScreen(
                                     )
                                 }
                             )
+                            // Pasar la administración [M-06] o salir dejando a otra persona [M-07]
+                            if (currentGroup?.adminCandidates()?.isNotEmpty() == true) {
+                                DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.admin_transfer)) },
+                                    onClick = {
+                                        showTransferDialog = true
+                                        showMenu = false
+                                    },
+                                    leadingIcon = {
+                                        Icon(Icons.Default.ManageAccounts, contentDescription = null)
+                                    }
+                                )
+                            }
+                            DropdownMenuItem(
+                                text = { Text(stringResource(R.string.admin_leave)) },
+                                onClick = {
+                                    showAdminLeaveDialog = true
+                                    showMenu = false
+                                },
+                                leadingIcon = {
+                                    Icon(Icons.Default.ExitToApp, contentDescription = null)
+                                }
+                            )
                             DropdownMenuItem(
                                 text = { Text("Eliminar Grupo") },
                                 onClick = {
@@ -317,6 +354,13 @@ fun GroupDetailScreen(
                             .fillMaxSize()
                             .padding(16.dp)
                     ) {
+                        if (groupId in adminNotices) {
+                            item {
+                                AdminNoticeBanner(onDismiss = { viewModel.dismissAdminNotice(groupId) })
+                                Spacer(modifier = Modifier.height(16.dp))
+                            }
+                        }
+
                         item {
                             GroupInfoCard(groupData)
                             Spacer(modifier = Modifier.height(16.dp))
@@ -542,6 +586,27 @@ fun GroupDetailScreen(
                     viewModel.deleteGroup(groupId, userId)
                 }
                 showDeleteDialog = false
+            }
+        )
+    }
+
+    if (currentGroup != null && (showTransferDialog || showAdminLeaveDialog)) {
+        val isLeaving = showAdminLeaveDialog
+        val close = {
+            showTransferDialog = false
+            showAdminLeaveDialog = false
+        }
+        AdminTransferDialog(
+            candidates = currentGroup.adminCandidates()
+                .mapNotNull { id -> members.find { it.userId == id } },
+            isLeaving = isLeaving,
+            isDrawn = currentGroup.status != GroupStatus.PENDING &&
+                    currentGroup.status != GroupStatus.READY,
+            onDismiss = close,
+            onConfirm = { newAdminId ->
+                close()
+                if (isLeaving) viewModel.leaveAsAdmin(groupId, newAdminId)
+                else newAdminId?.let { viewModel.transferAdmin(groupId, it) }
             }
         )
     }

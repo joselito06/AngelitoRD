@@ -11,6 +11,7 @@ import com.jbncode.angelitord.models.JoinRequestStatus
 import com.jbncode.angelitord.models.MyJoinRequest
 import com.jbncode.angelitord.models.MyRequestState
 import com.jbncode.angelitord.models.User
+import com.jbncode.angelitord.repository.AdminLeaveResult
 import com.jbncode.angelitord.repository.DissolveDrawResult
 import com.jbncode.angelitord.repository.UnitOfWork
 import com.jbncode.angelitord.utils.NotificationManagerHelper
@@ -425,6 +426,12 @@ class GroupViewModel @Inject constructor(
         val (_, seen) = detectDrawChanges(previous, groups.map { it.toDrawState() })
         preferencesManager.saveGroupSnapshot(userId, if (replaceAll) seen else previous + seen)
 
+        // Grupos que acabo de recibir: "Ahora administras este grupo" [N-07]
+        preferencesManager.recordAdminGroups(
+            userId, previous.keys, groups.associate { it.groupId to (it.adminId == userId) }, replaceAll
+        )
+        _adminNotices.value = preferencesManager.getAdminNotices(userId)
+
         // Solicitudes que el admin ya vio en el contador [N-04]
         val requests = groups.filter { it.adminId == userId }
             .associate { it.groupId to it.pendingRequests }
@@ -491,6 +498,51 @@ class GroupViewModel @Inject constructor(
                 }
                 .onFailure { error ->
                     _uiState.value = GroupUiState.Error(error.message ?: "Error al remover miembro")
+                }
+        }
+    }
+
+    /** Grupos donde mostrar "Ahora administras este grupo". [N-07] */
+    private val _adminNotices = MutableStateFlow<Set<String>>(emptySet())
+    val adminNotices: StateFlow<Set<String>> = _adminNotices.asStateFlow()
+
+    fun dismissAdminNotice(groupId: String) {
+        val userId = firebaseAuth.currentUser?.uid ?: return
+        preferencesManager.dismissAdminNotice(userId, groupId)
+        _adminNotices.value = preferencesManager.getAdminNotices(userId)
+    }
+
+    /** Pasar la administración a otro miembro. [M-06] */
+    fun transferAdmin(groupId: String, newAdminId: String) {
+        val adminId = firebaseAuth.currentUser?.uid ?: return
+        viewModelScope.launch {
+            _uiState.value = GroupUiState.Loading
+            repository.angelitoRepository.transferAdmin(groupId, adminId, newAdminId)
+                .onSuccess { _uiState.value = GroupUiState.AdminTransferred }
+                .onFailure { error ->
+                    _uiState.value = GroupUiState.Error(error.message ?: "No se pudo pasar la administración")
+                }
+        }
+    }
+
+    /** El admin sale; newAdminId null = pasa al miembro más antiguo. [M-07, M-08, M-09] */
+    fun leaveAsAdmin(groupId: String, newAdminId: String?) {
+        val adminId = firebaseAuth.currentUser?.uid ?: return
+        viewModelScope.launch {
+            _uiState.value = GroupUiState.Loading
+            repository.angelitoRepository.leaveAsAdmin(groupId, adminId, newAdminId)
+                .onSuccess { result ->
+                    if (result != AdminLeaveResult.STAYED_IN_DRAW) {
+                        runCatching { notificationManager.unsubscribeFromGroup(groupId) }
+                    }
+                    _uiState.value = when (result) {
+                        AdminLeaveResult.LEFT -> GroupUiState.LeftGroup
+                        AdminLeaveResult.STAYED_IN_DRAW -> GroupUiState.AdminTransferred
+                        AdminLeaveResult.GROUP_DELETED -> GroupUiState.GroupDeleted
+                    }
+                }
+                .onFailure { error ->
+                    _uiState.value = GroupUiState.Error(error.message ?: "No se pudo salir del grupo")
                 }
         }
     }
@@ -668,6 +720,8 @@ sealed class GroupUiState {
     object Loading : GroupUiState()
     data class GroupCreated(val groupId: String) : GroupUiState()
     object MemberRemoved : GroupUiState()
+    object AdminTransferred : GroupUiState()
+    object LeftGroup : GroupUiState()
     data class GroupLockToggled(val isLocked: Boolean) : GroupUiState()
     // Sin las asignaciones: el admin no debe verlas [S-03]
     object DrawCompleted : GroupUiState()

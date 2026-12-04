@@ -76,10 +76,10 @@ Al terminar un requisito, cambia su Estado aquí y en la hoja.
 | M-03 | Después del sorteo, para expulsar a alguien el admin primero disuelve el sorteo | Existente | Funciona | Alta | — | Admin | Documentar como regla de negocio |
 | M-04 | El invitado puede salir del grupo antes del sorteo | Existente | Funciona | Alta | — | Invitado | |
 | M-05 | Después del sorteo el invitado no puede salir (salvo grupo abandonado: M-10 a M-12) | Existente | Funciona | Alta | — | Invitado | El error E-11 lo rompía |
-| M-06 | Transferir la administración voluntariamente a otro miembro | Nuevo | No existe | Alta | 2 | Admin | El nuevo admin recibe notificación; el anterior queda como miembro |
-| M-07 | Al salir, el admin elige a quién pasar la administración; si no elige, pasa al miembro más antiguo | Nuevo | No existe | Alta | 2 | Admin | Más antiguo = primero en la lista members después del admin |
-| M-08 | Si el sorteo ya se hizo, el admin que sale sigue participando; solo deja la administración | Nuevo | No existe | Alta | 2 | Admin | Para salir del todo debe disolver el sorteo primero |
-| M-09 | Si no quedan otros miembros, el grupo se elimina | Nuevo | No existe | Media | 2 | Sistema | |
+| M-06 | Transferir la administración voluntariamente a otro miembro | Nuevo | Funciona | Alta | 2 | Admin | Hecho: "Pasar administración" en el menú del grupo. Reglas: isValidAdminTransfer. Sin probar todavía en dev |
+| M-07 | Al salir, el admin elige a quién pasar la administración; si no elige, pasa al miembro más antiguo | Nuevo | Funciona | Alta | 2 | Admin | Hecho: "Salir del grupo" con el más antiguo ya marcado. No cuenta a los usuarios eliminados (adminCandidates) |
+| M-08 | Si el sorteo ya se hizo, el admin que sale sigue participando; solo deja la administración | Nuevo | Funciona | Alta | 2 | Admin | Hecho: la app se lo explica al salir. Para salir del todo debe disolver el sorteo primero |
+| M-09 | Si no quedan otros miembros, el grupo se elimina | Nuevo | Funciona | Media | 2 | Sistema | Hecho: al salir el último, con aviso antes. Se borra junto con su código, solicitudes y asignaciones |
 | M-10 | "Reclamar administración": si el admin no abre la app en 30 días y el evento no ha pasado, un miembro puede volverse admin | Nuevo | No existe | Media | 2 | Invitado | Depende de lastActiveAt (C-10). Validar en reglas con la hora del servidor |
 | M-11 | Salida libre si la fecha del evento pasó hace más de 7 días | Nuevo | No existe | Media | 2 | Invitado | Condición A de grupo abandonado |
 | M-12 | Salida libre si el grupo no tiene fecha y pasaron 60 días desde el sorteo | Nuevo | No existe | Media | 2 | Invitado | Condición B. Requiere drawnAt (S-05) |
@@ -135,7 +135,7 @@ Al terminar un requisito, cambia su Estado aquí y en la hoja.
 | N-04 | Aviso al admin cuando llega una solicitud de entrada | Nuevo | Funciona | Alta | 2 | Admin | Hecho con el método de N-01: contador en el grupo + revisión periódica, sin lecturas extra |
 | N-05 | Aviso al invitado cuando su solicitud es aceptada o rechazada | Sugerido | Funciona | Media | 2 | Invitado | Hecho con el método de N-01: 1 lectura más por solicitud sin respuesta en cada revisión |
 | N-06 | Aviso a todos cuando se hace o se disuelve el sorteo | Corrección | Funciona | Alta | 1 | Sistema | Hecho: aviso "¡Ya se hizo el sorteo! Mira tu angelito" en la tarjeta y el detalle hasta ver el angelito de ese sorteo (marca groupId:drawnAt guardada en el teléfono), más la notificación local de N-01 al hacerse, rehacerse o disolverse. Lo ya visto en la app no se vuelve a notificar |
-| N-07 | Aviso al nuevo admin cuando recibe la administración | Nuevo | No existe | Media | 2 | Admin | Con el método de N-01 |
+| N-07 | Aviso al nuevo admin cuando recibe la administración | Nuevo | Funciona | Media | 2 | Admin | Hecho con el método de N-01: aviso en la tarjeta y el detalle + revisión periódica, sin lecturas extra |
 | N-08 | Recordatorios antes del evento (7 días y 1 día antes) | Sugerido | No existe | Media | 3 | Sistema | Notificaciones locales programadas en el teléfono con la fecha del evento (WorkManager/AlarmManager). Reprogramar si cambia la fecha |
 | N-09 | Al tocar una notificación se abre el grupo correspondiente | Sugerido | No existe | Media | 2 | Usuario | |
 | N-10 | Ajustes de notificaciones, vibración y sonido | Existente | Parcial | Media | 1 | Usuario | Funciona en el teléfono, pero guardar en user_settings falla por falta de regla |

@@ -82,6 +82,7 @@ El sorteo, disolverlo y eliminar un grupo escriben varios documentos a la vez (u
 - [ ] El grupo queda bloqueado y aparece "¡Ya se hizo el sorteo! Mira tu angelito"; al ver el angelito, el aviso desaparece.
 - [ ] Disolver el sorteo: aparece "El grupo sigue bloqueado…", y con un "Usuario eliminado" en el grupo, se le quita.
 - [ ] Eliminar un grupo sorteado.
+- [ ] Pasar la administración, y salir siendo admin: antes del sorteo, después del sorteo y cuando no queda nadie más.
 - [ ] Eliminar la cuenta de un admin con otros miembros: la administración pasa al siguiente.
 - [ ] Solicitar entrada con el código: aparece "Esperando aprobación" y el admin ve el contador. Probar aceptar, aceptar todas, rechazar, cancelar y volver a solicitar.
 - [ ] "Rechazar y bloquear" y expulsar: esa persona ya no puede solicitar hasta que se desbloquee.
