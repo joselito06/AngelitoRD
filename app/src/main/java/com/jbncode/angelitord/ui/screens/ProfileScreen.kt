@@ -17,6 +17,7 @@ import com.jbncode.angelitord.ui.components.AppTopBar
 import com.jbncode.angelitord.viewmodel.ProfileUiState
 import com.jbncode.angelitord.viewmodel.ProfileViewModel
 import com.google.firebase.auth.FirebaseAuth
+import com.jbncode.angelitord.utils.hasPassword
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -173,12 +174,15 @@ fun ProfileScreen(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            SettingOption(
-                icon = Icons.Default.Lock,
-                title = "Cambiar contraseña",
-                subtitle = "Actualizar tu contraseña",
-                onClick = { showChangePasswordDialog = true }
-            )
+            // Quien entró con Google no tiene contraseña [C-11]
+            if (currentUser?.hasPassword() == true) {
+                SettingOption(
+                    icon = Icons.Default.Lock,
+                    title = "Cambiar contraseña",
+                    subtitle = "Actualizar tu contraseña",
+                    onClick = { showChangePasswordDialog = true }
+                )
+            }
 
             Spacer(modifier = Modifier.height(24.dp))
 

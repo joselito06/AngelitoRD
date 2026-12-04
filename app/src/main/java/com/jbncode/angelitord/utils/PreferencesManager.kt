@@ -33,6 +33,15 @@ class PreferencesManager @Inject constructor(
         private const val KEY_SEEN_GROUPS_PREFIX = "seen_groups_"
         private const val KEY_CHANGED_NOTICES_PREFIX = "changed_notices_"
         private const val KEY_DELETED_NOTICES_PREFIX = "deleted_notices_"
+        private const val KEY_PRIVATE_DATA_MOVED_PREFIX = "private_data_moved_"
+    }
+
+    /** Ya se quitaron el correo y el token del perfil público (una sola vez). [SD-05] */
+    fun isPrivateDataMoved(userId: String): Boolean =
+        prefs.getBoolean(KEY_PRIVATE_DATA_MOVED_PREFIX + userId, false)
+
+    fun setPrivateDataMoved(userId: String) {
+        prefs.edit().putBoolean(KEY_PRIVATE_DATA_MOVED_PREFIX + userId, true).apply()
     }
 
     // ---- Avisos de grupos: cambios, eliminados y administración [G-05, G-07, N-07] ----

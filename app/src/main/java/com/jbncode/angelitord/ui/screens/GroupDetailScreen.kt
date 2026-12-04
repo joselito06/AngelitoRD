@@ -54,6 +54,7 @@ import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.AdSize
 import com.google.android.gms.ads.AdView
 import com.google.firebase.auth.FirebaseAuth
+import kotlinx.coroutines.flow.first
 import com.jbncode.angelitord.R
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -119,6 +120,9 @@ fun GroupDetailScreen(
     LaunchedEffect(groupId) {
         viewModel.loadGroupDetails(groupId)
         AdManager.loadInterstitial(context)
+        // No existe o ya no soy miembro (por ejemplo, una notificación vieja) [N-09]
+        viewModel.unavailableGroupId.first { it == groupId }
+        navigateBackOnce()
     }
 
     // Observar el estado
@@ -1285,14 +1289,6 @@ fun AssignmentDialog(
                             textAlign = TextAlign.Center,
                             color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
-                        if (assignedUser.email.isNotBlank()) {
-                            Spacer(modifier = Modifier.height(8.dp))
-                            Text(
-                                text = assignedUser.email,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer
-                            )
-                        }
                     }
                 }
 

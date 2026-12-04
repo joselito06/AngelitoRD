@@ -60,6 +60,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.jbncode.angelitord.R
 import com.jbncode.angelitord.ui.components.ForgotPasswordDialog
+import com.jbncode.angelitord.ui.components.GoogleSignInButton
 import com.jbncode.angelitord.viewmodel.AuthState
 import com.jbncode.angelitord.viewmodel.AuthViewModel
 
@@ -266,6 +267,12 @@ fun LoginScreen(
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))
+
+                GoogleSignInButton(
+                    enabled = authState !is AuthState.Loading,
+                    onIdToken = { viewModel.signInWithGoogle(it) },
+                    onError = { viewModel.showError(it) }
+                )
 
                 // Botón de Crear Cuenta
                 OutlinedButton(

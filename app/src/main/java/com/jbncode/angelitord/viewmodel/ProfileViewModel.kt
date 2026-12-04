@@ -4,6 +4,7 @@ import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jbncode.angelitord.models.User
+import com.jbncode.angelitord.repository.MAX_USER_NAME
 import com.jbncode.angelitord.repository.UnitOfWork
 import com.google.firebase.auth.FirebaseAuth
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -86,8 +87,8 @@ class ProfileViewModel @Inject constructor(
      */
     fun updateUserName(userId: String, newName: String) {
         viewModelScope.launch {
-            if (newName.isBlank() || newName.length < 3) {
-                _uiState.value = ProfileUiState.Error("El nombre debe tener al menos 3 caracteres")
+            if (newName.isBlank() || newName.length !in 3..MAX_USER_NAME) {
+                _uiState.value = ProfileUiState.Error("El nombre debe tener entre 3 y $MAX_USER_NAME caracteres")
                 return@launch
             }
 

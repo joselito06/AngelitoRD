@@ -108,6 +108,11 @@ dependencies {
     // WorkManager: revisión periódica de grupos (avisos sin push) [N-01]
     implementation(libs.androidx.work.runtime.ktx)
 
+    // Iniciar sesión con Google [C-11]
+    implementation(libs.androidx.credentials)
+    implementation(libs.androidx.credentials.play.services)
+    implementation(libs.googleid)
+
     // Código QR de la invitación [E-04]
     implementation(libs.zxing.core)
 

@@ -25,6 +25,9 @@ import com.jbncode.angelitord.ui.components.needsNotificationPermission
 import com.jbncode.angelitord.ui.components.openAppNotificationSettings
 import com.jbncode.angelitord.ui.components.rememberNotificationPermissionRequester
 import kotlinx.coroutines.launch
+import com.google.firebase.auth.FirebaseAuth
+import com.jbncode.angelitord.utils.hasPassword
+import com.jbncode.angelitord.utils.requestGoogleIdToken
 import com.jbncode.angelitord.viewmodel.SettingsUiState
 import com.jbncode.angelitord.viewmodel.SettingsViewModel
 
@@ -348,7 +351,10 @@ fun SettingsScreen(
 
     // Diálogo: Eliminar Cuenta
     if (showDeleteAccountDialog) {
+        // Quien entró con Google no tiene contraseña: confirma con Google [C-11]
+        val usesPassword = remember { FirebaseAuth.getInstance().currentUser?.hasPassword() != false }
         DeleteAccountDialog(
+            usesPassword = usesPassword,
             isDeleting = uiState is SettingsUiState.Loading,
             errorMessage = deleteAccountError,
             onDismiss = {
@@ -357,7 +363,15 @@ fun SettingsScreen(
             },
             onConfirm = { password ->
                 deleteAccountError = null
-                viewModel.deleteAccount(password)
+                if (usesPassword) {
+                    viewModel.deleteAccountWithPassword(password)
+                } else {
+                    scope.launch {
+                        requestGoogleIdToken(context)
+                            .onSuccess { token -> token?.let { viewModel.deleteAccountWithGoogle(it) } }
+                            .onFailure { deleteAccountError = it.message }
+                    }
+                }
             }
         )
     }
@@ -510,11 +524,12 @@ fun SettingsClickableItem(
 }
 
 /**
- * Confirmar la eliminación de la cuenta pidiendo la contraseña,
- * porque Firebase exige una sesión reciente para borrar el usuario. [C-06]
+ * Confirmar la eliminación de la cuenta pidiendo la contraseña (o la cuenta de Google),
+ * porque Firebase exige una sesión reciente para borrar el usuario. [C-06, C-11]
  */
 @Composable
 fun DeleteAccountDialog(
+    usesPassword: Boolean,
     isDeleting: Boolean,
     errorMessage: String?,
     onDismiss: () -> Unit,
@@ -577,28 +592,35 @@ fun DeleteAccountDialog(
 
                 Spacer(modifier = Modifier.height(12.dp))
                 Text(
-                    text = stringResource(R.string.delete_account_password_hint),
+                    text = stringResource(
+                        if (usesPassword) R.string.delete_account_password_hint
+                        else R.string.delete_account_google_hint
+                    ),
                     style = MaterialTheme.typography.bodySmall
                 )
                 Spacer(modifier = Modifier.height(8.dp))
-                OutlinedTextField(
-                    value = password,
-                    onValueChange = { password = it },
-                    label = { Text(stringResource(R.string.delete_account_password_label)) },
-                    singleLine = true,
-                    enabled = !isDeleting,
-                    isError = errorMessage != null,
-                    supportingText = errorMessage?.let { { Text(it) } },
-                    visualTransformation = PasswordVisualTransformation(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-                    modifier = Modifier.fillMaxWidth()
-                )
+                if (usesPassword) {
+                    OutlinedTextField(
+                        value = password,
+                        onValueChange = { password = it },
+                        label = { Text(stringResource(R.string.delete_account_password_label)) },
+                        singleLine = true,
+                        enabled = !isDeleting,
+                        isError = errorMessage != null,
+                        supportingText = errorMessage?.let { { Text(it) } },
+                        visualTransformation = PasswordVisualTransformation(),
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                } else if (errorMessage != null) {
+                    Text(text = errorMessage, color = MaterialTheme.colorScheme.error)
+                }
             }
         },
         confirmButton = {
             Button(
                 onClick = { onConfirm(password) },
-                enabled = !isDeleting && password.isNotBlank(),
+                enabled = !isDeleting && (!usesPassword || password.isNotBlank()),
                 colors = ButtonDefaults.buttonColors(
                     containerColor = MaterialTheme.colorScheme.error
                 )

@@ -132,12 +132,12 @@ Las tres condiciones se validan en `firestore.rules` con la hora del servidor (`
 
 ## 10. Cuentas
 
-1. ✅ Eliminar cuenta borra los datos y también el usuario de Firebase Auth. Antes se pide la contraseña, porque Firebase exige una sesión reciente. [C-06]
+1. ✅ Eliminar cuenta borra los datos y también el usuario de Firebase Auth. Antes se pide la contraseña (o elegir la cuenta, si entró con Google), porque Firebase exige una sesión reciente. [C-06, C-11]
 2. ✅ En grupos ya sorteados, el usuario eliminado se **anonimiza** ("Usuario eliminado") en vez de sacarlo, para no romper el ciclo. [C-07]
 3. ✅ En grupos donde era admin, la administración pasa al miembro más antiguo; si era el único miembro, el grupo se elimina. [C-08, M-09]
 4. ✅ El token de notificaciones (FCM) se guarda al iniciar sesión y cuando cambia, y se borra al cerrar sesión. [C-09]
 5. ✅ Se guarda `lastActiveAt` (hora del servidor) al abrir la app, como máximo una vez al día. [C-10]
-6. 🆕 Los datos privados (correo, token) se separan de los públicos (nombre, avatar). Los miembros de un grupo solo ven nombre y avatar de los demás. [SD-05]
+6. ✅ Los datos privados (correo, token) se separan de los públicos (nombre, avatar). Los miembros de un grupo solo ven nombre y avatar de los demás. [SD-05]
 
 ## 11. Notificaciones
 

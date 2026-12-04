@@ -92,6 +92,11 @@
     <string name="group_deleted_title">Grupo eliminado</string>
     <string name="group_deleted_notice">El organizador eliminó el grupo “%1$s”.</string>
 
+    <!-- Google [C-11] -->
+    <string name="google_continue">Continuar con Google</string>
+    <string name="google_terms">Al continuar con Google aceptas los Términos y Condiciones y la Política de Privacidad.</string>
+    <string name="delete_account_google_hint">Por seguridad, al eliminar te pediremos elegir tu cuenta de Google.</string>
+
     <!-- Lista de deseos [A-02] -->
     <string name="wishlist_mine">Mi lista de deseos</string>
     <string name="wishlist_mine_empty">Escribe qué te gustaría recibir, tu talla o tus colores favoritos. Se le mostrará a quien te regala.</string>

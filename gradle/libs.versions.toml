@@ -19,6 +19,8 @@ foundation = "1.9.4"
 openstreetmap = "6.1.18"
 workRuntime = "2.12.0"
 zxing = "3.5.4"
+credentials = "1.6.0"
+googleid = "1.1.1" # 1.2.x pide Kotlin 2.3 o más nuevo
 playServicesAds = "25.0.0"
 ksp = "2.1.0-1.0.29"
 
@@ -57,6 +59,9 @@ dagger-hilt-compose = { module = "androidx.hilt:hilt-navigation-compose", versio
 androidx-compose-foundation = { group = "androidx.compose.foundation", name = "foundation", version.ref = "foundation" }
 
 openstreetmap-oms = { module = "org.osmdroid:osmdroid-android", version.ref = "openstreetmap" }
+androidx-credentials = { module = "androidx.credentials:credentials", version.ref = "credentials" }
+androidx-credentials-play-services = { module = "androidx.credentials:credentials-play-services-auth", version.ref = "credentials" }
+googleid = { module = "com.google.android.libraries.identity.googleid:googleid", version.ref = "googleid" }
 zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
 androidx-work-runtime-ktx = { module = "androidx.work:work-runtime-ktx", version.ref = "workRuntime" }
 play-services-ads = { module = "com.google.android.gms:play-services-ads", version.ref = "playServicesAds" }

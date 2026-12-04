@@ -31,6 +31,7 @@ import com.google.firebase.messaging.FirebaseMessaging
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 
@@ -50,6 +51,9 @@ enum class AdminLeaveResult {
     /** No quedaba nadie más. */
     GROUP_DELETED
 }
+
+/** Igual en firestore.rules. */
+const val MAX_USER_NAME = 50
 
 class AngelitoRepository @Inject constructor(
     private val firestore: FirebaseFirestore,
@@ -349,12 +353,12 @@ class AngelitoRepository @Inject constructor(
             ?.takeIf { it.uid == userId }
             ?.displayName
             ?.takeIf { it.isNotBlank() }
-            ?.let { return it }
+            ?.let { return it.take(MAX_USER_NAME) }
 
         val name = usersCollection.document(userId).get().await().getString("name").orEmpty()
         if (name.isNotBlank()) setAuthDisplayName(name)
         // "" está reservado para usuarios eliminados [C-07]
-        return name.ifBlank { "Participante" }
+        return name.ifBlank { "Participante" }.take(MAX_USER_NAME)
     }
 
     /** Guarda el nombre también en Firebase Auth (sin lecturas de Firestore). */
@@ -389,17 +393,18 @@ class AngelitoRepository @Inject constructor(
     /** Un grupo en vivo; emite null si el grupo ya no existe. 1 lectura al empezar y 1 por cambio. */
     fun observeGroup(groupId: String): Flow<AngelitoGroup?> = callbackFlow {
         val registration = groupsCollection.document(groupId)
-            .addSnapshotListener { snapshot, error ->
+            .addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
                 if (error != null) {
                     close(error)
                     return@addSnapshotListener
                 }
-                if (snapshot != null) {
+                // Sin conexión, "no existe" en la caché no significa que se haya eliminado
+                if (snapshot != null && (snapshot.exists() || !snapshot.metadata.isFromCache)) {
                     trySend(snapshot.toObject<AngelitoGroup>()?.copy(groupId = snapshot.id))
                 }
             }
         awaitClose { registration.remove() }
-    }
+    }.distinctUntilChanged()
 
     /** Cantidad de grupos del usuario con una consulta de conteo: 1 lectura, no 1 por grupo. */
     suspend fun getUserGroupCount(userId: String): Result<Int> = try {
@@ -1023,16 +1028,46 @@ class AngelitoRepository @Inject constructor(
         Result.failure(e)
     }
 
+    /** Correo y token de notificaciones: solo los lee su dueño. [SD-05] */
+    private fun privateData(userId: String) =
+        usersCollection.document(userId).collection("private").document("data")
+
     /**
-     * Guardar el token de notificaciones (FCM) en users/{uid}. [C-09]
+     * Crear el perfil público si no existe (primera vez con Google). 1 lectura. [C-11]
+     */
+    suspend fun ensureUserDocument(userId: String, displayName: String?) {
+        val userRef = usersCollection.document(userId)
+        if (!userRef.get(Source.SERVER).await().getString("name").isNullOrBlank()) return
+        userRef.set(
+            mapOf(
+                "userId" to userId,
+                "name" to displayName.orEmpty().trim().ifEmpty { "Participante" }.take(MAX_USER_NAME),
+                "createdAt" to System.currentTimeMillis()
+            ),
+            SetOptions.merge()
+        ).await()
+    }
+
+    /**
+     * Guardar el correo y el token de notificaciones (FCM) en users/{uid}/private/data. [C-09, SD-05]
      * Si no se pasa el token, se pide a Firebase Messaging.
-     * Se usa merge para no borrar el resto del documento.
+     * La primera vez también los quita del perfil público, donde estaban antes.
      */
     suspend fun saveFcmToken(userId: String, token: String? = null): Result<Unit> = try {
-        val fcmToken = token ?: FirebaseMessaging.getInstance().token.await()
-        usersCollection.document(userId)
-            .set(mapOf("fcmToken" to fcmToken), SetOptions.merge())
-            .await()
+        if (!preferencesManager.isPrivateDataMoved(userId)) {
+            usersCollection.document(userId).update(
+                mapOf(
+                    "email" to FieldValue.delete(),
+                    "fcmToken" to FieldValue.delete(),
+                    "phoneNumber" to FieldValue.delete()
+                )
+            ).await()
+            preferencesManager.setPrivateDataMoved(userId)
+        }
+
+        val data = mutableMapOf("fcmToken" to (token ?: FirebaseMessaging.getInstance().token.await()))
+        auth.currentUser?.takeIf { it.uid == userId }?.email?.let { data["email"] = it }
+        privateData(userId).set(data, SetOptions.merge()).await()
         Result.success(Unit)
     } catch (e: Exception) {
         Result.failure(e)
@@ -1043,9 +1078,7 @@ class AngelitoRepository @Inject constructor(
      * teléfono no siga recibiendo notificaciones del usuario. [C-09]
      */
     suspend fun clearFcmToken(userId: String): Result<Unit> = try {
-        usersCollection.document(userId)
-            .update("fcmToken", FieldValue.delete())
-            .await()
+        privateData(userId).update("fcmToken", FieldValue.delete()).await()
         Result.success(Unit)
     } catch (e: Exception) {
         Result.failure(e)
@@ -1147,9 +1180,11 @@ class AngelitoRepository @Inject constructor(
             if (stays) staysInDrawnGroup = true
         }
 
+        privateData(userId).delete().await() // correo y token [SD-05]
+
         val userRef = usersCollection.document(userId)
         if (staysInDrawnGroup) {
-            // set() sin merge reemplaza el documento: se borran correo, teléfono, avatar y token
+            // set() sin merge reemplaza el documento: no queda ningún dato personal
             userRef.set(
                 mapOf(
                     "userId" to userId,

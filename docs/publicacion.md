@@ -83,6 +83,9 @@ El sorteo, disolverlo y eliminar un grupo escriben varios documentos a la vez (u
 - [ ] Disolver el sorteo: aparece "El grupo sigue bloqueado…", y con un "Usuario eliminado" en el grupo, se le quita.
 - [ ] Eliminar un grupo sorteado.
 - [ ] Pasar la administración, y salir siendo admin: antes del sorteo, después del sorteo y cuando no queda nadie más.
+- [ ] Crear una cuenta, entrar con una cuenta vieja y entrar con Google: en la consola, `users/{uid}` no tiene correo ni token, y `private/data` sí.
+- [ ] Eliminar una cuenta de Google: pide elegir la cuenta, no la contraseña.
+- [ ] Tocar la notificación de un grupo: se abre ese grupo.
 - [ ] Escribir la lista de deseos: quien le regala la ve junto a su angelito. Salir del grupo y expulsar a alguien que tiene lista escrita.
 - [ ] Ver mi angelito con otra cuenta y luego disolver: el admin ve cuántos lo vieron. Con la fecha del evento de hace dos días, ya no puede disolver.
 - [ ] Cambiar la fecha después del sorteo, y eliminar un grupo: los miembros ven el aviso. A quien sale por su cuenta no le aparece.
@@ -142,6 +145,20 @@ adb shell pm get-app-links com.jbncode.angelitord
 ```
 
 La versión de prod tiene que estar instalada **desde Google Play**: una instalada desde Android Studio lleva otra firma y no se verifica.
+
+---
+
+### 0.6 Iniciar sesión con Google [C-11]
+
+En cada proyecto (`dev` y `prod`), en la consola de Firebase:
+
+1. **Authentication → Método de acceso → Google → Habilitar.**
+2. **Configuración del proyecto → Tus apps →** la app de Android **→ Agregar huella digital.** Agrega las SHA-1:
+   - **dev:** la de depuración de cada computadora. La muestra el comando de `keytool` del paso 0.5, en la línea `SHA1`.
+   - **prod:** la del **certificado de la clave de firma de la app**, en la misma página de Play Console donde está la SHA-256 (paso 0.5).
+3. Descarga el `google-services.json` nuevo y reemplaza el de `app/src/dev` o `app/src/prod`.
+
+Si el botón "Continuar con Google" no aparece, el archivo todavía no trae el cliente web: revisa el paso 1 y descárgalo otra vez.
 
 ---
 
@@ -212,6 +229,13 @@ npm run apply       # aplica los cambios
 - `apply` guarda primero una copia de seguridad (`backup-assignments-<fecha>.json`, en `.gitignore`). **Guárdala** hasta confirmar que todo funciona: tiene los sorteos completos, así que trátala como la clave.
 - Si un grupo dice "el sorteo guardado no es válido", se migra igual. Revísalo a mano en la consola.
 - Se puede volver a correr sin problema: los grupos ya migrados no tienen el campo.
+
+Después, con la misma clave, quita el correo y el token de los perfiles públicos de quienes no han abierto la versión nueva [SD-05]:
+
+```powershell
+npm run private-dry-run
+npm run private-apply
+```
 
 ### 5.3 Comprobar
 

@@ -85,17 +85,24 @@ class MainActivity : ComponentActivity() {
     private val authViewModel: AuthViewModel by viewModels()
     private val groupViewModel: GroupViewModel by viewModels()
 
-    /** Enlace de invitación https://…/j/K7PQX4, tocado o escaneado. [E-03] */
-    private fun handleInviteLink(intent: Intent) {
+    /** Enlace de invitación https://…/j/K7PQX4 [E-03] o notificación de un grupo [N-09]. */
+    private fun handleIntent(intent: Intent) {
         // Al volver desde "recientes" Android repite el intent viejo: no abrirlo otra vez
-        val fromHistory = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
-        if (intent.action != Intent.ACTION_VIEW || fromHistory) return
-        intent.dataString?.let { InviteCodes.fromLink(it) }?.let { groupViewModel.openInviteLink(it) }
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0) return
+
+        if (intent.action == Intent.ACTION_VIEW) {
+            intent.dataString?.let { InviteCodes.fromLink(it) }?.let { groupViewModel.openInviteLink(it) }
+            return
+        }
+        // Cualquier app puede mandar este dato: solo se acepta con forma de ID de Firestore
+        intent.getStringExtra("groupId")
+            ?.takeIf { it.matches(Regex("[A-Za-z0-9]{1,40}")) }
+            ?.let { groupViewModel.openFromNotification(it) }
     }
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
-        handleInviteLink(intent)
+        handleIntent(intent)
     }
 
     override fun onStart() {
@@ -106,7 +113,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) handleInviteLink(intent)
+        if (savedInstanceState == null) handleIntent(intent)
 
         // Inicializar AdMob
         MobileAds.initialize(this) {}
@@ -182,6 +189,16 @@ fun AngelitoApp(
             currentRoute !in setOf(null, "login", "signup", "join_group")
         ) {
             navController.navigate("join_group") { launchSingleTop = true }
+        }
+    }
+
+    // Notificación: abrir su grupo, también si hay otro abierto [N-09]
+    val notificationGroupId by groupViewModel.notificationGroupId.collectAsStateWithLifecycle()
+    LaunchedEffect(notificationGroupId, currentRoute, currentUser) {
+        val groupId = notificationGroupId
+        if (groupId != null && currentUser != null && currentRoute !in setOf(null, "login", "signup")) {
+            groupViewModel.openFromNotification(null)
+            navController.navigate("group_detail/$groupId") { popUpTo("home") }
         }
     }
 

@@ -38,9 +38,32 @@ service cloud.firestore {
     // Colección de USUARIOS
     // ====================================
     match /users/{userId} {
-      // Los miembros necesitan ver nombres de los demás.
-      // Pendiente: separar email/fcmToken en un documento privado.
+      // Datos públicos del perfil. El correo y el token están en private/data. [SD-05]
+      //   userId, name (hasta 50), createdAt, avatarUrl, lastActiveAt, hiddenGroups,
+      //   isAnonymized, deletedAt
       allow read: if isSignedIn();
+
+      function publicFields() {
+        return ['userId', 'name', 'createdAt', 'avatarUrl', 'lastActiveAt',
+                'hiddenGroups', 'isAnonymized', 'deletedAt'];
+      }
+      // Los perfiles viejos todavía pueden tener correo y token: se pueden quitar, pero
+      // no escribir de nuevo. Por eso al actualizar se revisa solo lo que cambia.
+      function onlyPublicFields() {
+        return resource == null
+          ? request.resource.data.keys().hasOnly(publicFields())
+          : (request.resource.data.diff(resource.data).addedKeys().hasOnly(publicFields())
+             && request.resource.data.diff(resource.data).changedKeys().hasOnly(publicFields()));
+      }
+      function isValidProfile() {
+        return onlyPublicFields()
+          && request.resource.data.get('userId', userId) == userId
+          && ((resource != null
+               && request.resource.data.get('name', '') == resource.data.get('name', ''))
+              || (request.resource.data.get('name', '') is string
+                  && request.resource.data.get('name', '').size() <= 50))
+          && request.resource.data.get('hiddenGroups', []).size() <= 500;
+      }
 
       // lastActiveAt [C-10] siempre es la hora del servidor (no la del teléfono):
       // de él dependerá "Reclamar administración" (M-10), así que no se puede falsear.
@@ -52,8 +75,23 @@ service cloud.firestore {
               && request.resource.data.lastActiveAt == resource.data.lastActiveAt);
       }
 
-      allow create, update: if isSignedIn() && uid() == userId && lastActiveOk();
+      allow create, update: if isSignedIn() && uid() == userId
+        && lastActiveOk() && isValidProfile();
       allow delete: if isSignedIn() && uid() == userId;
+
+      // Datos privados: solo los lee y escribe su dueño. [SD-05]
+      match /private/data {
+        function isValidPrivateData() {
+          return request.resource.data.keys().hasOnly(['email', 'fcmToken'])
+            && (!('email' in request.resource.data)
+                || request.resource.data.email == request.auth.token.email)
+            && (!('fcmToken' in request.resource.data)
+                || (request.resource.data.fcmToken is string
+                    && request.resource.data.fcmToken.size() <= 1000));
+        }
+        allow read, delete: if isSignedIn() && uid() == userId;
+        allow create, update: if isSignedIn() && uid() == userId && isValidPrivateData();
+      }
     }
 
     // ====================================

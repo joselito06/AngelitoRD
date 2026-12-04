@@ -99,13 +99,27 @@ class GroupViewModel @Inject constructor(
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     private val currentGroupId = MutableStateFlow<String?>(null)
+    private val groupReload = MutableStateFlow(0)
+
+    /** Grupo que se quiso abrir y no existe o ya no soy miembro: el detalle vuelve a la lista. [N-09] */
+    private val _unavailableGroupId = MutableStateFlow<String?>(null)
+    val unavailableGroupId: StateFlow<String?> = _unavailableGroupId.asStateFlow()
+
+    /** Grupo de la notificación que tocó el usuario, hasta que se abre. [N-09] */
+    private val _notificationGroupId = MutableStateFlow<String?>(null)
+    val notificationGroupId: StateFlow<String?> = _notificationGroupId.asStateFlow()
+
+    fun openFromNotification(groupId: String?) {
+        _notificationGroupId.value = groupId
+    }
 
     /** Grupo abierto en vivo. null = cargando o el grupo ya no existe. */
-    val currentGroup: StateFlow<AngelitoGroup?> = currentGroupId
+    val currentGroup: StateFlow<AngelitoGroup?> = combine(currentGroupId, groupReload) { id, _ -> id }
         .flatMapLatest { groupId ->
             if (groupId == null) return@flatMapLatest flowOf(null)
             repository.angelitoRepository.observeGroup(groupId)
                 .onEach { group ->
+                    _unavailableGroupId.value = if (group == null) groupId else null
                     if (group != null) {
                         rememberGroupsSeen(listOf(group), replaceAll = false)
                         completeMemberNames(group)
@@ -118,6 +132,7 @@ class GroupViewModel @Inject constructor(
                     if (error is FirebaseFirestoreException &&
                         error.code == FirebaseFirestoreException.Code.PERMISSION_DENIED
                     ) {
+                        _unavailableGroupId.value = groupId
                         emit(null)
                     } else {
                         _uiState.value = GroupUiState.Error(error.message ?: "Error al cargar grupo")
@@ -669,6 +684,11 @@ class GroupViewModel @Inject constructor(
      * el detalle ya se actualiza solo. [G-09]
      */
     fun loadGroupDetails(groupId: String) {
+        // Antes no se pudo abrir: volver a intentar (quizás ya me aceptaron)
+        if (_unavailableGroupId.value == groupId) {
+            _unavailableGroupId.value = null
+            groupReload.value++
+        }
         currentGroupId.value = groupId
     }
 

@@ -25,7 +25,7 @@ Al terminar un requisito, cambia su Estado aquí y en la hoja.
 | C-08 | Al eliminar cuenta siendo admin: pasar la administración al miembro más antiguo | Nuevo | Funciona | Alta | 1 | Sistema | Hecho: pasa al primero en members después del admin; si era el único miembro, el grupo se elimina (M-09). Regla isValidAdminTransfer: solo a alguien que ya es miembro |
 | C-09 | Guardar el token de notificaciones (FCM) del usuario al iniciar sesión y cuando cambie | Corrección | Funciona | Alta | 1 | Sistema | Hecho: se guarda en users/{uid} (merge) al iniciar sesión, al registrarse, al abrir la app con sesión y en onNewToken; se borra al cerrar sesión. Con el plan Spark solo sirve para anuncios desde la consola (N-01) |
 | C-10 | Registrar la última actividad del usuario (lastActiveAt) al abrir la app | Nuevo | Funciona | Media | 2 | Sistema | Hecho: users/{uid}.lastActiveAt con la hora del servidor, como máximo 1 escritura al día (el día se guarda en el teléfono; se llama en MainActivity.onStart y al iniciar sesión). Reglas: solo puede ser request.time o quedar igual, para que M-10 no se pueda falsear |
-| C-11 | Iniciar sesión con Google | Sugerido | No existe | Media | 2 | Usuario | Reduce fricción en el registro |
+| C-11 | Iniciar sesión con Google | Sugerido | Parcial | Media | 2 | Usuario | Código hecho (Credential Manager). Falta configurarlo en Firebase: docs/publicacion.md, paso 0.6. Sin eso, el botón no aparece |
 | C-12 | Verificación de correo al registrarse | Sugerido | No existe | Baja | 3 | Usuario | sendEmailVerification de Firebase Auth |
 | C-13 | Avatar con iniciales de color (o foto de perfil) | Sugerido | No existe | Media | 3 | Usuario | El campo avatarUrl existe pero no se usa |
 
@@ -137,7 +137,7 @@ Al terminar un requisito, cambia su Estado aquí y en la hoja.
 | N-06 | Aviso a todos cuando se hace o se disuelve el sorteo | Corrección | Funciona | Alta | 1 | Sistema | Hecho: aviso "¡Ya se hizo el sorteo! Mira tu angelito" en la tarjeta y el detalle hasta ver el angelito de ese sorteo (marca groupId:drawnAt guardada en el teléfono), más la notificación local de N-01 al hacerse, rehacerse o disolverse. Lo ya visto en la app no se vuelve a notificar |
 | N-07 | Aviso al nuevo admin cuando recibe la administración | Nuevo | Funciona | Media | 2 | Admin | Hecho con el método de N-01: aviso en la tarjeta y el detalle + revisión periódica, sin lecturas extra |
 | N-08 | Recordatorios antes del evento (7 días y 1 día antes) | Sugerido | No existe | Media | 3 | Sistema | Notificaciones locales programadas en el teléfono con la fecha del evento (WorkManager/AlarmManager). Reprogramar si cambia la fecha |
-| N-09 | Al tocar una notificación se abre el grupo correspondiente | Sugerido | No existe | Media | 2 | Usuario | |
+| N-09 | Al tocar una notificación se abre el grupo correspondiente | Sugerido | Funciona | Media | 2 | Usuario | Hecho. Si el grupo ya no existe o no soy miembro, vuelve a la lista |
 | N-10 | Ajustes de notificaciones, vibración y sonido | Existente | Parcial | Media | 1 | Usuario | Funciona en el teléfono, pero guardar en user_settings falla por falta de regla |
 
 ## Seguridad y datos
@@ -148,7 +148,7 @@ Al terminar un requisito, cambia su Estado aquí y en la hoja.
 | SD-02 | Corregir el nombre de los campos isLocked e isAnonymized con @PropertyName | Corrección | Funciona | Alta | 1 | Sistema | Hecho: @get:/@set:PropertyName en AngelitoGroup.isLocked y User.isAnonymized (pasaron a var). Sin migración: toggleGroupLock ya escribía isLocked |
 | SD-03 | Reglas de Firestore para solicitudes, códigos, asignaciones, transferencia y grupo abandonado | Nuevo | Funciona | Alta | 2 | Sistema | Hechas: asignaciones (S-03), transferencia de admin (C-08), códigos (E-02), solicitudes (E-07) y grupo abandonado (M-10 a M-12). Sin probar todavía en dev. Cada regla de negocio debe validarse en el servidor, no solo en la app |
 | SD-04 | Guardar firestore.rules en el repositorio y publicarlo con Firebase CLI | Sugerido | Funciona | Alta | 1 | Sistema | Hecho: firebase.json (solo Firestore) y .firebaserc con alias dev (angelitord-dev) y prod (angelitord-120de). Desplegar con `firebase deploy --only firestore:rules --project <dev\|prod>`. Pasos en docs/publicacion.md |
-| SD-05 | Separar datos privados del perfil (correo, token) de los públicos (nombre, avatar) | Sugerido | No existe | Media | 2 | Sistema | Hoy cualquier usuario con sesión puede leer el correo de todos |
+| SD-05 | Separar datos privados del perfil (correo, token) de los públicos (nombre, avatar) | Sugerido | Funciona | Media | 2 | Sistema | Hecho: users/{uid}/private/data, que solo lee su dueño. La app mueve los datos al abrirse; para quienes no vuelvan, scripts/migrate-assignments/migrate-private.js. Reglas sin probar todavía en dev |
 | SD-06 | Firebase App Check para bloquear apps modificadas | Sugerido | No existe | Media | 3 | Sistema | |
 
 ## Costo (plan Spark)

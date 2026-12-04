@@ -7,10 +7,8 @@ import com.google.firebase.firestore.PropertyName
 data class User(
     val userId: String = "",
     val name: String = "",
-    val email: String = "",
     val avatarUrl: String = "",
-    val phoneNumber: String = "",
-    val fcmToken: String = "", // Para notificaciones push
+    // El correo y el token de notificaciones están en users/{uid}/private/data [SD-05]
     val createdAt: Long = System.currentTimeMillis(),
     val deletedAt: Timestamp? = null, // Cuenta eliminada (anonimizada) [C-07]
     val lastActiveAt: Timestamp? = null, // Última vez que abrió la app (hora del servidor) [C-10]

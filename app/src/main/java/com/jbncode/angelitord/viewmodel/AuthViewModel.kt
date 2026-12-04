@@ -5,7 +5,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
+import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.firestore.FirebaseFirestore
+import com.jbncode.angelitord.repository.MAX_USER_NAME
 import com.jbncode.angelitord.repository.UnitOfWork
 import com.jbncode.angelitord.utils.PreferencesManager
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -31,10 +33,16 @@ class AuthViewModel @Inject constructor(
     private val _currentUser = MutableStateFlow<FirebaseUser?>(firebaseAuth.currentUser)
     val currentUser: StateFlow<FirebaseUser?> = _currentUser.asStateFlow()
 
+    /**
+     * true mientras se crea el perfil de una cuenta nueva. Firebase avisa del usuario antes de
+     * que exista su documento, y la pantalla principal lo leería vacío.
+     */
+    private var isCreatingProfile = false
+
     init {
         // Observar cambios en el estado de autenticación
         firebaseAuth.addAuthStateListener { auth ->
-            _currentUser.value = auth.currentUser
+            if (!isCreatingProfile) _currentUser.value = auth.currentUser
         }
 
         // Sesión guardada de una vez anterior: refrescar el token FCM [C-09]
@@ -64,7 +72,7 @@ class AuthViewModel @Inject constructor(
     }
 
     /**
-     * Guardar el token de notificaciones del usuario en users/{uid}. [C-09]
+     * Guardar el correo y el token de notificaciones en users/{uid}/private/data. [C-09, SD-05]
      * Si falla no afecta el inicio de sesión; se reintenta al abrir la app.
      */
     private fun syncFcmToken(userId: String) {
@@ -129,6 +137,35 @@ class AuthViewModel @Inject constructor(
         }
     }
 
+    /** Iniciar sesión con Google. Si es la primera vez, también crea el perfil. [C-11] */
+    fun signInWithGoogle(idToken: String) {
+        viewModelScope.launch {
+            _authState.value = AuthState.Loading
+            isCreatingProfile = true
+            try {
+                val user = firebaseAuth
+                    .signInWithCredential(GoogleAuthProvider.getCredential(idToken, null))
+                    .await().user ?: throw Exception("Google no devolvió el usuario")
+                unitOfWork.angelitoRepository.ensureUserDocument(user.uid, user.displayName)
+                syncFcmToken(user.uid)
+                recordDailyActivity()
+                _authState.value = AuthState.Success("¡Bienvenido!")
+            } catch (e: Exception) {
+                Log.w(TAG, "No se pudo iniciar sesión con Google", e)
+                // Sin perfil no se queda a medias: se puede volver a intentar
+                firebaseAuth.signOut()
+                _authState.value = AuthState.Error("No se pudo iniciar sesión con Google. Inténtalo de nuevo")
+            } finally {
+                isCreatingProfile = false
+                _currentUser.value = firebaseAuth.currentUser
+            }
+        }
+    }
+
+    fun showError(message: String) {
+        _authState.value = AuthState.Error(message)
+    }
+
     /**
      * Registrar nuevo usuario
      */
@@ -164,6 +201,7 @@ class AuthViewModel @Inject constructor(
                 }
 
                 // Crear usuario en Firebase Auth
+                isCreatingProfile = true
                 val result = firebaseAuth.createUserWithEmailAndPassword(email, password).await()
 
                 if (result.user != null) {
@@ -172,8 +210,7 @@ class AuthViewModel @Inject constructor(
                     // Crear documento de usuario en Firestore
                     val user = hashMapOf(
                         "userId" to userId,
-                        "name" to name,
-                        "email" to email,
+                        "name" to name.trim().take(MAX_USER_NAME),
                         "createdAt" to System.currentTimeMillis()
                     )
 
@@ -207,6 +244,9 @@ class AuthViewModel @Inject constructor(
                             "Error: ${e.message}"
                     }
                 )
+            } finally {
+                isCreatingProfile = false
+                _currentUser.value = firebaseAuth.currentUser
             }
         }
     }

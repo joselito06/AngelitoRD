@@ -38,7 +38,7 @@ hosting/                      página de los enlaces de invitación y assetlinks
 scripts/migrate-assignments/  migración de una sola vez (Node + Admin SDK, corre en la computadora)
 ```
 
-Colecciones de Firestore: `angelito_groups` (con la subcolección `assignments/{giverId}` y el mapa `memberNames` uid → nombre, `""` = usuario eliminado), `users`, `user_settings`, `invite_codes/{código}` (vista previa). Solo los miembros leen el grupo: nunca usar el ID del grupo como código de invitación.
+Colecciones de Firestore: `angelito_groups` (con la subcolección `assignments/{giverId}` y el mapa `memberNames` uid → nombre, `""` = usuario eliminado), `users` (solo datos públicos; el correo y el token están en `users/{uid}/private/data`), `user_settings`, `invite_codes/{código}` (vista previa). Solo los miembros leen el grupo: nunca usar el ID del grupo como código de invitación.
 
 Entrar a un grupo: la persona crea `join_requests/{uid}` (subcolección del grupo) y se agrega a `pendingRequests`; solo el admin la pasa a `members` al aceptar. Los dos cambian siempre en la misma operación, también al cancelar, rechazar, bloquear o sortear. `blocked` (uid → nombre) = no pueden volver a solicitar.
 

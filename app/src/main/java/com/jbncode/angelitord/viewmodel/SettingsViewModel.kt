@@ -12,10 +12,12 @@ import com.jbncode.angelitord.utils.PreferencesManager
 import com.jbncode.angelitord.utils.VersionUtils
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.FirebaseTooManyRequestsException
+import com.google.firebase.auth.AuthCredential
 import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseAuthInvalidCredentialsException
 import com.google.firebase.auth.FirebaseAuthRecentLoginRequiredException
+import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.remoteconfig.BuildConfig
@@ -382,24 +384,19 @@ class SettingsViewModel @Inject constructor(
      * Eliminar cuenta del usuario. [C-06, C-07, C-08]
      *
      * Orden:
-     * 1. Volver a iniciar sesión con la contraseña (Firebase exige una sesión reciente
-     *    para borrar el usuario). Si la contraseña está mal, no se toca ningún dato.
+     * 1. Volver a iniciar sesión, con la contraseña o con Google (Firebase exige una sesión
+     *    reciente para borrar el usuario). Si falla, no se toca ningún dato.
      * 2. Borrar/anonimizar los datos en Firestore (con la sesión activa, por las reglas).
      * 3. Borrar el usuario de Firebase Auth (cierra la sesión y la app vuelve al login).
      * 4. Limpiar las preferencias locales.
      *
      * Si algo falla, la cuenta sigue existiendo y el usuario puede reintentar.
      */
-    fun deleteAccount(password: String) {
+    private fun deleteAccount(credential: AuthCredential) {
         viewModelScope.launch {
             val user = firebaseAuth.currentUser
-            val email = user?.email
-            if (user == null || email == null) {
+            if (user == null) {
                 _uiState.value = SettingsUiState.Error("Usuario no autenticado")
-                return@launch
-            }
-            if (password.isBlank()) {
-                _uiState.value = SettingsUiState.Error("Ingresa tu contraseña para confirmar")
                 return@launch
             }
 
@@ -407,7 +404,7 @@ class SettingsViewModel @Inject constructor(
 
             try {
                 // 1. Sesión reciente
-                user.reauthenticate(EmailAuthProvider.getCredential(email, password)).await()
+                user.reauthenticate(credential).await()
 
                 // 2. Datos en Firestore
                 unitOfWork.angelitoRepository.deleteAccountData(user.uid).getOrThrow()
@@ -426,8 +423,23 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    fun deleteAccountWithPassword(password: String) {
+        val email = firebaseAuth.currentUser?.email
+        if (email == null || password.isBlank()) {
+            _uiState.value = SettingsUiState.Error("Ingresa tu contraseña para confirmar")
+            return
+        }
+        deleteAccount(EmailAuthProvider.getCredential(email, password))
+    }
+
+    /** Para quien entró con Google y no tiene contraseña. [C-11] */
+    fun deleteAccountWithGoogle(idToken: String) =
+        deleteAccount(GoogleAuthProvider.getCredential(idToken, null))
+
     private fun deleteAccountErrorMessage(e: Exception): String = when (e) {
-        is FirebaseAuthInvalidCredentialsException -> "Contraseña incorrecta"
+        is FirebaseAuthInvalidCredentialsException ->
+            if (e.errorCode == "ERROR_USER_MISMATCH") "Elige la misma cuenta de Google con la que entraste"
+            else "Contraseña incorrecta"
         is FirebaseTooManyRequestsException ->
             "Demasiados intentos. Espera unos minutos y vuelve a intentarlo"
         is FirebaseNetworkException ->
