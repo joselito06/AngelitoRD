@@ -527,6 +527,17 @@ class GroupViewModel @Inject constructor(
         _groupNotices.value = preferencesManager.getGroupNotices(userId)
     }
 
+    /** Guardar mi lista de deseos en el grupo. El cambio llega solo, en vivo. [A-02] */
+    fun saveWishlist(groupId: String, text: String) {
+        val userId = firebaseAuth.currentUser?.uid ?: return
+        viewModelScope.launch {
+            repository.angelitoRepository.saveWishlist(groupId, userId, text)
+                .onFailure { error ->
+                    _uiState.value = GroupUiState.Error(error.message ?: "No se pudo guardar tu lista")
+                }
+        }
+    }
+
     /** Pasar la administración a otro miembro. [M-06] */
     fun transferAdmin(groupId: String, newAdminId: String) {
         val adminId = firebaseAuth.currentUser?.uid ?: return

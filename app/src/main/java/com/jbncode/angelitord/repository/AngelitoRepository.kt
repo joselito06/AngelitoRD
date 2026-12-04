@@ -327,6 +327,18 @@ class AngelitoRepository @Inject constructor(
     /** Clave de memberNames en las actualizaciones ("memberNames.<uid>"). [P-01] */
     private fun memberNameField(userId: String) = "memberNames.$userId"
 
+    private fun wishlistField(userId: String) = "wishlists.$userId"
+
+    /** Guardar mi lista de deseos en un grupo; vacía la borra. 1 escritura. [A-02] */
+    suspend fun saveWishlist(groupId: String, userId: String, text: String): Result<Unit> = try {
+        groupsCollection.document(groupId)
+            .update(wishlistField(userId), text.trim().ifEmpty { FieldValue.delete() })
+            .await()
+        Result.success(Unit)
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
     /**
      * Nombre del usuario actual para memberNames. [P-01]
      * Usa el displayName de Firebase Auth (0 lecturas). Si no lo tiene (cuentas viejas),
@@ -495,7 +507,8 @@ class AngelitoRepository @Inject constructor(
                     "members" to updatedMembers,
                     // Sin sorteo, si quedan menos de 3 miembros, vuelve a PENDING
                     "status" to if (isDrawn || updatedMembers.size >= 3) group.status else GroupStatus.PENDING,
-                    memberNameField(userId) to FieldValue.delete() // [P-01]
+                    memberNameField(userId) to FieldValue.delete(), // [P-01]
+                    wishlistField(userId) to FieldValue.delete()
                 )
                 if (isDrawn) transaction.delete(assignmentsCollection(groupId).document(userId))
                 if (requesterId != userId) {
@@ -590,7 +603,8 @@ class AngelitoRepository @Inject constructor(
                         "adminId" to nextAdmin,
                         "members" to remaining,
                         "status" to if (isDrawn || remaining.size >= 3) group.status else GroupStatus.PENDING,
-                        memberNameField(adminId) to FieldValue.delete()
+                        memberNameField(adminId) to FieldValue.delete(),
+                        wishlistField(adminId) to FieldValue.delete()
                     )
                 )
                 AdminLeaveResult.LEFT
@@ -770,7 +784,7 @@ class AngelitoRepository @Inject constructor(
             // El nombre sale de memberNames (sin leer users/); solo grupos viejos sin migrar lo leen [P-01]
             val receiver = group.memberNames[receiverId]
                 ?.let { name -> User(userId = receiverId, name = name, isAnonymized = name.isEmpty()) }
-                ?: usersCollection.document(receiverId).get().await().toObject<User>()
+                ?: usersCollection.document(receiverId).get().await().toObject<User>()?.copy(userId = receiverId)
             Result.success(receiver)
         } catch (e: Exception) {
             Result.failure(e)
@@ -914,7 +928,7 @@ class AngelitoRepository @Inject constructor(
                 // Borra el mapa de la versión anterior si el grupo lo tenía
                 "assignments" to FieldValue.delete()
             )
-            // También sus nombres en memberNames [P-01]
+            // También sus nombres en memberNames [P-01]. Su lista se borró con la cuenta.
             toRemove.forEach { updates[memberNameField(it)] = FieldValue.delete() }
             batch.update(groupRef, updates)
             batch.commit().await()
@@ -1106,7 +1120,10 @@ class AngelitoRepository @Inject constructor(
 
                     isDrawn -> {
                         // Se queda en el grupo como "Usuario eliminado": nombre vacío [C-07, P-01]
-                        val updates = mutableMapOf<String, Any>(memberNameField(userId) to "")
+                        val updates = mutableMapOf<String, Any>(
+                            memberNameField(userId) to "",
+                            wishlistField(userId) to FieldValue.delete()
+                        )
                         if (isAdmin && newAdminId != null) updates["adminId"] = newAdminId
                         transaction.update(groupRef, updates)
                         true
@@ -1117,7 +1134,8 @@ class AngelitoRepository @Inject constructor(
                         val updates = mutableMapOf<String, Any>(
                             "members" to others,
                             "status" to newStatus,
-                            memberNameField(userId) to FieldValue.delete() // [P-01]
+                            memberNameField(userId) to FieldValue.delete(), // [P-01]
+                            wishlistField(userId) to FieldValue.delete()
                         )
                         if (isAdmin && newAdminId != null) updates["adminId"] = newAdminId
                         transaction.update(groupRef, updates)

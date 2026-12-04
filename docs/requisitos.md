@@ -109,7 +109,7 @@ Al terminar un requisito, cambia su Estado aquí y en la hoja.
 | ID | Requisito | Tipo | Estado | Prioridad | Fase | Rol | Notas técnicas |
 |---|---|---|---|---|---|---|---|
 | A-01 | Ver a quién le regalo | Corrección | Funciona | Alta | 1 | Miembro | Hecho: lee assignments/{uid} en ASSIGNED y REVEALED. Grupos sorteados antes del cambio necesitan la migración de S-03 |
-| A-02 | Lista de deseos por miembro, visible para quien le regala | Sugerido | No existe | Alta | 2 | Miembro | Subcolección wishlist o campo en el miembro del grupo |
+| A-02 | Lista de deseos por miembro, visible para quien le regala | Sugerido | Funciona | Alta | 2 | Miembro | Hecho: wishlists { uid: texto } en el grupo, sin lecturas extra. Reglas: cada uno escribe solo la suya. Sin probar todavía en dev |
 | A-03 | Mostrar presupuesto, fecha y lugar junto a mi angelito | Sugerido | No existe | Media | 3 | Miembro | |
 | A-04 | Animación al revelar (caja de regalo que se abre) | Sugerido | No existe | Media | 3 | Miembro | |
 | A-05 | Registrar cuándo cada miembro abrió su angelito (viewedAt) | Sugerido | Funciona | Media | 2 | Sistema | Hecho: assignments/{uid}.viewedAt la primera vez que lo abre (1 escritura). Reglas: solo quien da, una vez, solo ese campo y con la hora del servidor. Ojo para M-14 y S-07: el admin no puede leer assignments de otros (verían receiverId); harán falta un campo aparte en el grupo (por ejemplo, viewedBy) |

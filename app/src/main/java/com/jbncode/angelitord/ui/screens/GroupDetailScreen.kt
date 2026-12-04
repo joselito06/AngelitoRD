@@ -6,6 +6,8 @@ import android.net.Uri
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Message
 import androidx.compose.material.icons.filled.*
@@ -34,7 +36,9 @@ import com.jbncode.angelitord.ui.components.DrawNoticeBanner
 import com.jbncode.angelitord.utils.hasUnseenDraw
 import com.jbncode.angelitord.utils.toDrawState
 import com.jbncode.angelitord.ui.components.OSMEventLocationCard
+import com.jbncode.angelitord.ui.components.MyWishlistCard
 import com.jbncode.angelitord.ui.components.QrCode
+import com.jbncode.angelitord.ui.components.ReceiverWishlist
 import com.jbncode.angelitord.utils.AdManager
 import com.jbncode.angelitord.utils.adminCandidates
 import com.jbncode.angelitord.utils.displayStatus
@@ -483,6 +487,17 @@ fun GroupDetailScreen(
                             }
                         }
 
+                        // Mi lista de deseos [A-02]
+                        if (currentUserId != null) {
+                            item {
+                                MyWishlistCard(
+                                    wishlist = groupData.wishlists[currentUserId].orEmpty(),
+                                    onSave = { viewModel.saveWishlist(groupId, it) }
+                                )
+                                Spacer(modifier = Modifier.height(16.dp))
+                            }
+                        }
+
                         if (groupData.locationLatitude != null && groupData.locationLongitude != null) {
                             val location = EventLocation(
                                 latitude = groupData.locationLatitude,
@@ -703,6 +718,7 @@ fun GroupDetailScreen(
     if (showAssignmentDialog && assignedUser != null) {
         AssignmentDialog(
             assignedUser = assignedUser!!,
+            wishlist = currentGroup?.wishlists?.get(assignedUser!!.userId).orEmpty(),
             onDismiss = {
                 showAssignmentDialog = false
                 assignedUser = null
@@ -1217,6 +1233,7 @@ fun RemoveMemberDialog(
 @Composable
 fun AssignmentDialog(
     assignedUser: User,
+    wishlist: String,
     onDismiss: () -> Unit
 ) {
     AlertDialog(
@@ -1239,7 +1256,9 @@ fun AssignmentDialog(
         text = {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
             ) {
                 Card(
                     modifier = Modifier.fillMaxWidth(),
@@ -1276,6 +1295,11 @@ fun AssignmentDialog(
                         }
                     }
                 }
+
+                Spacer(modifier = Modifier.height(16.dp))
+
+                // Sale del grupo que ya está en pantalla: 0 lecturas [A-02]
+                ReceiverWishlist(wishlist)
 
                 Spacer(modifier = Modifier.height(16.dp))
 

@@ -100,6 +100,37 @@ service cloud.firestore {
         return !(uid() in namesAfter()) || isValidName(namesAfter()[uid()]);
       }
 
+      // ---- Listas de deseos: wishlists { uid: texto } [A-02] ----
+      // Están en el grupo y todos los miembros las reciben por igual A PROPÓSITO: si solo
+      // pudiera leerla quien regala, el acceso dependería del sorteo. Así no hay nada que
+      // relacione una lista con quien regala, y no cuesta lecturas.
+      function wishesAfter() {
+        return request.resource.data.get('wishlists', {});
+      }
+      function wishesDiff() {
+        return wishesAfter().diff(resource.data.get('wishlists', {}));
+      }
+      function onlyMyWishChanged() {
+        return wishesDiff().affectedKeys().hasOnly([uid()]);
+      }
+      function myWishOk() {
+        return !(uid() in wishesAfter())
+          || (wishesAfter()[uid()] is string && wishesAfter()[uid()].size() <= 500);
+      }
+      function isUpdatingOwnWish() {
+        return uid() in resource.data.members
+          && changedOnly(['wishlists'])
+          && onlyMyWishChanged()
+          && myWishOk();
+      }
+      // El admin escribe solo la suya, y quita las de quienes ya no son miembros
+      function adminWishesOk() {
+        return wishesDiff().changedKeys().hasOnly([uid()])
+          && wishesDiff().addedKeys().hasOnly([uid()])
+          && !wishesDiff().removedKeys().hasAny(request.resource.data.members.removeAll([uid()]))
+          && myWishOk();
+      }
+
       // ---- Datos del grupo [G-03] (iguales a GroupValidation.kt) ----
       function isGroupNameOk() {
         return request.resource.data.groupName is string
@@ -135,6 +166,7 @@ service cloud.firestore {
         && request.resource.data.get('inviteCode', '') == ''
         && request.resource.data.get('pendingRequests', []).size() == 0
         && isGroupNameOk() && isBudgetOk() && isEventDateOk()
+        && wishesAfter().size() == 0
         && request.resource.data.get('memberNames', {}).keys().hasOnly([uid()])
         && (!(uid() in request.resource.data.get('memberNames', {}))
             || isValidName(request.resource.data.memberNames[uid()]));
@@ -260,9 +292,11 @@ service cloud.firestore {
       function isLeaving() {
         return uid() in resource.data.members
           && uid() != resource.data.adminId
-          && changedOnly(['members', 'status', 'memberNames'])
+          && changedOnly(['members', 'status', 'memberNames', 'wishlists'])
           && onlyMyNameChanged()
           && !(uid() in namesAfter())
+          && onlyMyWishChanged()
+          && !(uid() in wishesAfter())
           && request.resource.data.members == resource.data.members.removeAll([uid()])
           && ((isOpenForChanges()
                && request.resource.data.status ==
@@ -291,7 +325,9 @@ service cloud.firestore {
       // la cuenta, o completar mi entrada en un grupo viejo). En cualquier estado. [P-01, C-07]
       function isUpdatingOwnName() {
         return uid() in resource.data.members
-          && changedOnly(['memberNames'])
+          && changedOnly(['memberNames', 'wishlists']) // al eliminar la cuenta se borra la lista
+          && onlyMyWishChanged()
+          && myWishOk()
           && onlyMyNameChanged()
           && uid() in namesAfter()
           && isValidName(namesAfter()[uid()]);
@@ -349,6 +385,7 @@ service cloud.firestore {
           && dissolveDateOk()
           && keepsNoNewAssignmentsMap()
           && adminNamesOk()
+          && adminWishesOk()
           && (request.resource.data.status != 'ASSIGNED'
               || resource.data.status == 'ASSIGNED'
               || (request.resource.data.get('isLocked', false) == true
@@ -358,7 +395,7 @@ service cloud.firestore {
       allow update: if isSignedIn()
         && (isAdminUpdate() || isLeaving() || isUpdatingOwnName()
             || isRequesting() || isCancellingRequest() || isClaimingAdmin()
-            || isMarkingViewed());
+            || isMarkingViewed() || isUpdatingOwnWish());
 
       // ELIMINAR: solo el admin
       allow delete: if isSignedIn() && uid() == resource.data.adminId;

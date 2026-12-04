@@ -125,7 +125,9 @@ Las tres condiciones se validan en `firestore.rules` con la hora del servidor (`
 1. ✅ Cada miembro ve solo a quién le regala, en estados `ASSIGNED` y `REVEALED`. [A-01]
 2. ✅ Se registra cuándo lo abrió (`viewedAt` en su propia asignación, una sola vez, con la hora del servidor). [A-05]
    - 🆕 El admin ve **quién ya lo abrió**, pero nunca a quién le tocó. [M-14]
-3. 🆕 Lista de deseos por miembro, visible para quien le regala. [A-02]
+3. ✅ Cada miembro escribe su **lista de deseos** (hasta 500 caracteres) y la app se la muestra a quien le regala, junto a su angelito. [A-02]
+   - Está en el documento del grupo y todos los miembros la reciben por igual, para que el acceso no dependa del sorteo y no revele quién le regala a quién.
+   - Por eso **no es secreta**: con una app modificada, otro miembro podría leerla.
 4. 🆕 En `REVEALED` todos ven la lista completa de quién le regaló a quién. [V-02]
 
 ## 10. Cuentas

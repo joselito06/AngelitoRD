@@ -83,6 +83,7 @@ El sorteo, disolverlo y eliminar un grupo escriben varios documentos a la vez (u
 - [ ] Disolver el sorteo: aparece "El grupo sigue bloqueado…", y con un "Usuario eliminado" en el grupo, se le quita.
 - [ ] Eliminar un grupo sorteado.
 - [ ] Pasar la administración, y salir siendo admin: antes del sorteo, después del sorteo y cuando no queda nadie más.
+- [ ] Escribir la lista de deseos: quien le regala la ve junto a su angelito. Salir del grupo y expulsar a alguien que tiene lista escrita.
 - [ ] Ver mi angelito con otra cuenta y luego disolver: el admin ve cuántos lo vieron. Con la fecha del evento de hace dos días, ya no puede disolver.
 - [ ] Cambiar la fecha después del sorteo, y eliminar un grupo: los miembros ven el aviso. A quien sale por su cuenta no le aparece.
 - [ ] Grupo completado: en un grupo sorteado, pon la fecha del evento 8 días atrás (consola → `eventDate`, en milisegundos). Un miembro debe poder salir y ocultarlo. Con la fecha de ayer, no debe poder salir.
