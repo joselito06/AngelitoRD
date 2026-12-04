@@ -31,6 +31,7 @@ import com.jbncode.angelitord.ui.components.DrawNoticeBanner
 import com.jbncode.angelitord.utils.hasUnseenDraw
 import com.jbncode.angelitord.utils.toDrawState
 import com.jbncode.angelitord.ui.components.OSMEventLocationCard
+import com.jbncode.angelitord.ui.components.QrCode
 import com.jbncode.angelitord.utils.AdManager
 import com.jbncode.angelitord.utils.InviteCodes
 import com.jbncode.angelitord.utils.ShareHelper
@@ -753,6 +754,24 @@ fun AdminActionsCard(
                     IconButton(onClick = onCopyCode) {
                         Icon(Icons.Default.ContentCopy, contentDescription = "Copiar código")
                     }
+                }
+            }
+            // QR del enlace; con el grupo bloqueado nadie puede entrar [E-04]
+            if (inviteCode.isNotBlank() && !isLocked) {
+                Column(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    QrCode(
+                        text = ShareHelper.inviteLink(inviteCode),
+                        contentDescription = stringResource(R.string.invite_qr_description),
+                        modifier = Modifier.size(180.dp)
+                    )
+                    Text(
+                        text = stringResource(R.string.invite_qr_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
             if (inviteCode.isNotBlank()) {

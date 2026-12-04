@@ -20,8 +20,14 @@
  *   3. Borra la clave cuando termines (y revócala en la consola).
  *
  * Se puede correr más de una vez: los grupos ya migrados no tienen el campo.
+ *
+ * Antes de cambiar nada, con --apply guarda una copia de los mapas en
+ * backup-assignments-<fecha>.json (está en .gitignore: contiene los sorteos
+ * completos; no compartirlo y borrarlo cuando ya no haga falta).
+ * Para volver atrás: node restore.js backup-assignments-<fecha>.json
  */
 
+const fs = require("fs");
 const admin = require("firebase-admin");
 
 const APPLY = process.argv.includes("--apply");
@@ -43,6 +49,19 @@ async function main() {
   console.log(APPLY ? "== MODO APLICAR ==" : "== MODO PRUEBA (no cambia nada; usa --apply) ==");
 
   const groups = await db.collection("angelito_groups").get();
+
+  // Copia de seguridad de todos los mapas antes de tocar nada
+  const backup = {};
+  for (const doc of groups.docs) {
+    const assignments = doc.data().assignments;
+    if (assignments !== undefined) backup[doc.id] = assignments;
+  }
+  if (APPLY && Object.keys(backup).length > 0) {
+    const file = `backup-assignments-${new Date().toISOString().replace(/[:.]/g, "-")}.json`;
+    fs.writeFileSync(file, JSON.stringify(backup, null, 2));
+    console.log(`Copia de seguridad guardada en ${file} (${Object.keys(backup).length} grupos)\n`);
+  }
+
   let migrated = 0;
   let cleared = 0;
   let skipped = 0;

@@ -214,6 +214,21 @@ class GroupViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Código de un enlace de invitación que todavía no se ha abierto. [E-03]
+     * Se guarda aquí para que sobreviva si la persona primero tiene que iniciar sesión.
+     */
+    private val _linkInviteCode = MutableStateFlow<String?>(null)
+    val linkInviteCode: StateFlow<String?> = _linkInviteCode.asStateFlow()
+
+    fun openInviteLink(code: String) {
+        _linkInviteCode.value = code
+    }
+
+    fun consumeInviteLink() {
+        _linkInviteCode.value = null
+    }
+
     private val _joinPreview = MutableStateFlow<JoinPreviewState>(JoinPreviewState.Idle)
     val joinPreview: StateFlow<JoinPreviewState> = _joinPreview.asStateFlow()
 

@@ -1,0 +1,20 @@
+{
+  "firestore": {
+    "rules": "firestore.rules"
+  },
+  "hosting": {
+    "target": "invite",
+    "public": "hosting",
+    "ignore": ["**/node_modules/**"],
+    "appAssociation": "NONE",
+    "rewrites": [
+      { "source": "/j/**", "destination": "/index.html" }
+    ],
+    "headers": [
+      {
+        "source": "/.well-known/assetlinks.json",
+        "headers": [{ "key": "Content-Type", "value": "application/json" }]
+      }
+    ]
+  }
+}

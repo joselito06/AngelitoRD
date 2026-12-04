@@ -59,11 +59,20 @@ android {
             applicationIdSuffix = ".dev"
             versionNameSuffix = "-dev"
             resValue("string", "app_name", "Angelito RD (Dev)")
+
+            // Dominio de los enlaces de invitación [E-03]. Debe coincidir con .firebaserc
+            val inviteHost = "angelitord-dev.web.app"
+            manifestPlaceholders["inviteHost"] = inviteHost
+            buildConfigField("String", "INVITE_HOST", "\"$inviteHost\"")
         }
         create("prod") {
             dimension = "environment"
             // Mantiene el applicationId original: com.jbncode.angelitord
             resValue("string", "app_name", "Angelito RD")
+
+            val inviteHost = "angelitord.web.app"
+            manifestPlaceholders["inviteHost"] = inviteHost
+            buildConfigField("String", "INVITE_HOST", "\"$inviteHost\"")
         }
     }
 
@@ -98,6 +107,9 @@ dependencies {
 
     // WorkManager: revisión periódica de grupos (avisos sin push) [N-01]
     implementation(libs.androidx.work.runtime.ktx)
+
+    // Código QR de la invitación [E-04]
+    implementation(libs.zxing.core)
 
     //Navigation
     implementation(libs.navigation.compose)

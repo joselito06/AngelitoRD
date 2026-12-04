@@ -3,6 +3,7 @@ package com.jbncode.angelitord.utils
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import com.jbncode.angelitord.BuildConfig
 import com.jbncode.angelitord.R
 
 /**
@@ -15,11 +16,10 @@ object ShareHelper {
     const val PLAY_STORE_URL = "https://play.google.com/store/apps/details?id=com.jbncode.angelitord"
 
     /**
-     * Enlace de la invitación. Hoy es Google Play; con E-03 será
-     * angelitord.web.app/j/{código}, que abre la app directo.
+     * Enlace de la invitación: abre la app directo o, si no está instalada,
+     * una página con el botón a Google Play. [E-03]
      */
-    @Suppress("UNUSED_PARAMETER")
-    fun inviteLink(code: String): String = PLAY_STORE_URL
+    fun inviteLink(code: String): String = "https://${BuildConfig.INVITE_HOST}/j/$code"
 
     /**
      * Mensaje de invitación: primero el enlace y después el código. [E-16]

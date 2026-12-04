@@ -75,6 +75,15 @@ fun JoinGroupScreen(
         clipboardCode = clipboard.getText()?.text?.let { InviteCodes.findIn(it) }
     }
 
+    // Llegó desde un enlace o un QR: llenar el código [E-03]
+    val linkCode by viewModel.linkInviteCode.collectAsStateWithLifecycle()
+    LaunchedEffect(linkCode) {
+        linkCode?.let {
+            code = it
+            viewModel.consumeInviteLink()
+        }
+    }
+
     // Con los 6 caracteres, buscar la vista previa (1 lectura)
     LaunchedEffect(code) {
         if (InviteCodes.isValid(code)) {

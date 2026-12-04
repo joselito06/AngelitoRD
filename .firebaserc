@@ -1,0 +1,19 @@
+{
+  "projects": {
+    "default": "angelitord-dev",
+    "dev": "angelitord-dev",
+    "prod": "angelitord-120de"
+  },
+  "targets": {
+    "angelitord-dev": {
+      "hosting": {
+        "invite": ["angelitord-dev"]
+      }
+    },
+    "angelitord-120de": {
+      "hosting": {
+        "invite": ["angelitord"]
+      }
+    }
+  }
+}

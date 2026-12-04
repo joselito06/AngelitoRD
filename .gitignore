@@ -20,3 +20,10 @@ node_modules/
 # Claves de cuentas de servicio de Firebase: NUNCA en el repositorio
 service-account*.json
 *-firebase-adminsdk-*.json
+# Copias de seguridad de la migración: contienen los sorteos completos
+backup-assignments-*.json
+
+# Firebase CLI
+.firebase/
+firebase-debug.log
+firestore-debug.log

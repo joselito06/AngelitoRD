@@ -34,6 +34,7 @@ app/src/main/java/com/jbncode/angelitord/
   ui/theme/                colores, tipografía, tema
   utils/                   AngelitoAssigner (sorteo), ShareHelper, AdManager, NotificationManagerHelper, PreferencesManager
   notifications/           AngelitoFirebaseMessagingService, GroupChangesWorker (revisión periódica)
+hosting/                      página de los enlaces de invitación y assetlinks.json (Firebase Hosting)
 scripts/migrate-assignments/  migración de una sola vez (Node + Admin SDK, corre en la computadora)
 ```
 

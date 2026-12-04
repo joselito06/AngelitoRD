@@ -85,6 +85,8 @@
 
     <!-- Código en el grupo (admin) [E-02, E-14] -->
     <string name="invite_code_label">Código para unirse</string>
+    <string name="invite_qr_description">Código QR para entrar al grupo</string>
+    <string name="invite_qr_hint">Pueden escanearlo con la cámara del teléfono</string>
     <string name="invite_code_generating">Generando código…</string>
     <string name="invite_code_regenerate">Generar código nuevo</string>
     <string name="invite_code_regenerate_title">¿Generar un código nuevo?</string>
