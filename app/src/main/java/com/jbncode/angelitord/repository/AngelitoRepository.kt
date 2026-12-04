@@ -3,6 +3,8 @@ package com.jbncode.angelitord.repository
 import com.jbncode.angelitord.models.AngelitoGroup
 import com.jbncode.angelitord.models.GroupStatus
 import com.jbncode.angelitord.models.InvitePreview
+import com.jbncode.angelitord.models.JoinRequest
+import com.jbncode.angelitord.models.JoinRequestStatus
 import com.jbncode.angelitord.utils.InviteCodes
 import com.jbncode.angelitord.models.User
 import com.jbncode.angelitord.utils.AngelitoAssigner
@@ -12,6 +14,8 @@ import com.google.firebase.auth.UserProfileChangeRequest
 import com.google.firebase.firestore.AggregateSource
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.SetOptions
 import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.toObject
@@ -41,8 +45,6 @@ class AngelitoRepository @Inject constructor(
     // ====================================================================
     // Códigos de invitación [E-02, E-06, E-14]
     // invite_codes/{código} = vista previa (lo único que ve quien no es miembro).
-    // invite_codes/{código}/visitors/{uid} = "pase": quien escribió el código puede
-    // leer el grupo y unirse. Las reglas solo aceptan pases del código ACTUAL.
     // ====================================================================
 
     /**
@@ -105,20 +107,200 @@ class AngelitoRepository @Inject constructor(
         Result.failure(e)
     }
 
+    // ====================================================================
+    // Solicitudes de entrada [E-07 a E-12]
+    // join_requests/{uid} = la solicitud. group.pendingRequests = uid que esperan
+    // respuesta. Los dos cambian siempre juntos (lo exigen las reglas).
+    // ====================================================================
+
+    private fun joinRequestsCollection(groupId: String) =
+        groupsCollection.document(groupId).collection("join_requests")
+
     /**
-     * Unirse con el código: primero el pase (para que las reglas dejen leer el grupo),
-     * después la misma transacción de siempre. Devuelve el groupId.
+     * Solicitar entrar a un grupo con su código. [E-07]
+     * Quien solicita no puede leer el grupo: las reglas revisan que esté abierto, que el
+     * código sea el actual y que la persona no esté bloqueada. [E-10, E-11]
      */
-    suspend fun joinWithCode(code: String, groupId: String, userId: String): Result<String> = try {
-        inviteCodesCollection.document(code)
-            .collection("visitors").document(userId)
-            .set(mapOf("createdAt" to FieldValue.serverTimestamp()))
-            .await()
-        addMemberToGroup(groupId, userId).getOrThrow()
-        Result.success(groupId)
+    suspend fun requestToJoin(code: String, groupId: String, userId: String): Result<Unit> = try {
+        val requestRef = joinRequestsCollection(groupId).document(userId)
+        val existing = requestRef.get(Source.SERVER).await().toObject<JoinRequest>()
+
+        // Ya está esperando (por ejemplo, la mandó desde otro teléfono): no repetirla
+        if (existing?.status != JoinRequestStatus.PENDING) {
+            val name = ownDisplayName(userId).take(50)
+            val batch = firestore.batch()
+            batch.set(
+                requestRef,
+                mapOf(
+                    "name" to name,
+                    "code" to code,
+                    "status" to JoinRequestStatus.PENDING.name,
+                    "requestedAt" to FieldValue.serverTimestamp()
+                )
+            )
+            batch.update(
+                groupsCollection.document(groupId),
+                "pendingRequests", FieldValue.arrayUnion(userId)
+            )
+            batch.commit().await()
+        }
+        Result.success(Unit)
+    } catch (e: FirebaseFirestoreException) {
+        Result.failure(
+            if (e.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                Exception(
+                    "No se pudo enviar la solicitud. El grupo ya no acepta solicitudes, " +
+                            "el código cambió o el organizador no te permite entrar"
+                )
+            } else e
+        )
     } catch (e: Exception) {
         Result.failure(e)
     }
+
+    /** Cancelar mi solicitud, o quitar una que ya fue rechazada o cancelada. [E-08] */
+    suspend fun cancelJoinRequest(groupId: String, userId: String): Result<Unit> = try {
+        val requestRef = joinRequestsCollection(groupId).document(userId)
+        try {
+            val batch = firestore.batch()
+            batch.delete(requestRef)
+            batch.update(
+                groupsCollection.document(groupId),
+                "pendingRequests", FieldValue.arrayRemove(userId)
+            )
+            batch.commit().await()
+        } catch (_: FirebaseFirestoreException) {
+            // Ya no está entre las pendientes (rechazada) o el grupo no existe: solo
+            // borrar el documento. Si seguía pendiente, las reglas rechazan esto también.
+            requestRef.delete().await()
+        }
+        Result.success(Unit)
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    /** Mi solicitud en vivo; null si ya no existe (aceptada o cancelada). 1 lectura. [E-08] */
+    fun observeMyJoinRequest(groupId: String, userId: String): Flow<JoinRequest?> = callbackFlow {
+        val registration = joinRequestsCollection(groupId).document(userId)
+            .addSnapshotListener(MetadataChanges.INCLUDE) { snapshot, error ->
+                if (error != null) {
+                    close(error)
+                    return@addSnapshotListener
+                }
+                // Sin conexión, "no existe" en la caché no significa que se haya borrado
+                if (snapshot != null && (snapshot.exists() || !snapshot.metadata.isFromCache)) {
+                    trySend(snapshot.toObject<JoinRequest>())
+                }
+            }
+        awaitClose { registration.remove() }
+    }
+
+    /** Estado de mi solicitud, leído del servidor (revisión periódica). 1 lectura. [N-05] */
+    suspend fun getMyJoinRequest(groupId: String, userId: String): Result<JoinRequest?> = try {
+        Result.success(
+            joinRequestsCollection(groupId).document(userId)
+                .get(Source.SERVER).await().toObject<JoinRequest>()
+        )
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    /** Solicitudes pendientes de un grupo, en vivo (solo el admin). 1 lectura por solicitud. [E-09] */
+    fun observeJoinRequests(groupId: String): Flow<List<JoinRequest>> = callbackFlow {
+        val registration = joinRequestsCollection(groupId)
+            .whereEqualTo("status", JoinRequestStatus.PENDING.name)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    close(error)
+                    return@addSnapshotListener
+                }
+                if (snapshot != null) {
+                    trySend(
+                        snapshot.documents
+                            .mapNotNull { it.toObject<JoinRequest>() }
+                            .sortedBy { it.requestedAt }
+                    )
+                }
+            }
+        awaitClose { registration.remove() }
+    }
+
+    /**
+     * Aceptar una solicitud: la única forma de entrar a un grupo. [E-07, E-11]
+     * En una transacción: agrega a la persona, recalcula el estado y borra la solicitud.
+     */
+    suspend fun acceptJoinRequest(groupId: String, requesterId: String, adminId: String): Result<Unit> = try {
+        val groupRef = groupsCollection.document(groupId)
+        val requestRef = joinRequestsCollection(groupId).document(requesterId)
+
+        firestore.runTransaction { transaction ->
+            val group = transaction.get(groupRef).toObject<AngelitoGroup>()
+                ?: throw Exception("Grupo no encontrado")
+            val request = transaction.get(requestRef).toObject<JoinRequest>()
+
+            if (group.adminId != adminId) {
+                throw Exception("Solo el administrador puede aceptar solicitudes")
+            }
+            if (group.status != GroupStatus.PENDING && group.status != GroupStatus.READY) {
+                throw Exception("Este grupo ya hizo el sorteo y no acepta nuevos miembros")
+            }
+            if (group.isLocked) {
+                throw Exception("Este grupo está bloqueado y no acepta nuevos miembros")
+            }
+            if (request == null || requesterId !in group.pendingRequests) {
+                throw Exception("Esta solicitud ya no está pendiente")
+            }
+
+            val updatedMembers = group.members + requesterId
+            transaction.update(
+                groupRef,
+                mapOf(
+                    "members" to updatedMembers,
+                    "status" to if (updatedMembers.size >= 3) GroupStatus.READY else GroupStatus.PENDING,
+                    "pendingRequests" to group.pendingRequests - requesterId,
+                    memberNameField(requesterId) to request.name
+                )
+            )
+            transaction.delete(requestRef)
+        }.await()
+        Result.success(Unit)
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    /**
+     * Rechazar una solicitud. La persona ve el rechazo y puede volver a solicitar,
+     * salvo que se bloquee. [E-09, E-10]
+     */
+    suspend fun rejectJoinRequest(groupId: String, request: JoinRequest, block: Boolean): Result<Unit> = try {
+        val updates = mutableMapOf<String, Any>(
+            "pendingRequests" to FieldValue.arrayRemove(request.userId)
+        )
+        if (block) updates[blockedField(request.userId)] = request.name
+
+        val batch = firestore.batch()
+        batch.update(
+            joinRequestsCollection(groupId).document(request.userId),
+            "status", JoinRequestStatus.REJECTED.name
+        )
+        batch.update(groupsCollection.document(groupId), updates)
+        batch.commit().await()
+        Result.success(Unit)
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    /** Quitar a alguien de la lista de bloqueados: puede volver a solicitar entrada. [E-10] */
+    suspend fun unblockUser(groupId: String, userId: String): Result<Unit> = try {
+        groupsCollection.document(groupId)
+            .update(blockedField(userId), FieldValue.delete())
+            .await()
+        Result.success(Unit)
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    private fun blockedField(userId: String) = "blocked.$userId"
 
     /** Clave de memberNames en las actualizaciones ("memberNames.<uid>"). [P-01] */
     private fun memberNameField(userId: String) = "memberNames.$userId"
@@ -253,43 +435,48 @@ class AngelitoRepository @Inject constructor(
     }
 
     /**
-     * Agregar miembro al grupo.
-     * Solo si el grupo está abierto: sin sorteo (PENDING/READY) y sin bloqueo. [E-11, M-01]
-     * Se hace en una transacción para que nadie entre mientras se hace el sorteo.
+     * Remover miembro del grupo (admin o el mismo usuario).
+     * Si lo expulsa el admin, pasa a la lista de bloqueados. [E-10]
+     * En una transacción, para no pisar a alguien aceptado al mismo tiempo.
      */
-    suspend fun addMemberToGroup(groupId: String, userId: String): Result<Unit> {
+    suspend fun removeMemberFromGroup(groupId: String, userId: String, requesterId: String): Result<Unit> {
         return try {
             val groupRef = groupsCollection.document(groupId)
-            val myName = ownDisplayName(userId) // [P-01]
 
             firestore.runTransaction { transaction ->
                 val group = transaction.get(groupRef).toObject<AngelitoGroup>()
                     ?: throw Exception("Grupo no encontrado")
 
-                if (group.members.contains(userId)) {
-                    throw Exception("El usuario ya está en el grupo")
+                // Verificar permisos: admin o el mismo usuario
+                if (requesterId != group.adminId && requesterId != userId) {
+                    throw Exception("No tienes permiso para remover este miembro")
                 }
 
+                // No permitir que el admin se salga
+                if (userId == group.adminId) {
+                    throw Exception("El administrador no puede salir del grupo. Debes eliminarlo.")
+                }
+
+                if (!group.members.contains(userId)) {
+                    throw Exception("El usuario no está en el grupo")
+                }
+
+                // Si ya se hizo el sorteo, no permitir salir
                 if (group.status != GroupStatus.PENDING && group.status != GroupStatus.READY) {
-                    throw Exception("Este grupo ya hizo el sorteo y no acepta nuevos miembros")
+                    throw Exception("No puedes salir después de que se ha realizado el sorteo")
                 }
 
-                if (group.isLocked) {
-                    throw Exception("Este grupo está bloqueado y no acepta nuevos miembros")
-                }
-
-                // El grupo está abierto: el estado solo puede ser PENDING o READY
-                val updatedMembers = group.members + userId
-                val newStatus = if (updatedMembers.size >= 3) GroupStatus.READY else GroupStatus.PENDING
-
-                transaction.update(
-                    groupRef,
-                    mapOf(
-                        "members" to updatedMembers,
-                        "status" to newStatus,
-                        memberNameField(userId) to myName // [P-01]
-                    )
+                val updatedMembers = group.members - userId
+                val updates = mutableMapOf<String, Any>(
+                    "members" to updatedMembers,
+                    // Si quedan menos de 3 miembros, cambiar status a PENDING
+                    "status" to if (updatedMembers.size >= 3) group.status else GroupStatus.PENDING,
+                    memberNameField(userId) to FieldValue.delete() // [P-01]
                 )
+                if (requesterId != userId) {
+                    updates[blockedField(userId)] = group.memberNames[userId].orEmpty()
+                }
+                transaction.update(groupRef, updates)
             }.await()
 
             Result.success(Unit)
@@ -299,70 +486,32 @@ class AngelitoRepository @Inject constructor(
     }
 
     /**
-     * Remover miembro del grupo (admin o el mismo usuario)
-     */
-    suspend fun removeMemberFromGroup(groupId: String, userId: String, requesterId: String): Result<Unit> {
-        return try {
-            val groupRef = groupsCollection.document(groupId)
-            val group = groupRef.get().await().toObject<AngelitoGroup>() ?: return Result.failure(
-                Exception("Grupo no encontrado")
-            )
-
-            // Verificar permisos: admin o el mismo usuario
-            if (requesterId != group.adminId && requesterId != userId) {
-                return Result.failure(Exception("No tienes permiso para remover este miembro"))
-            }
-
-            // No permitir que el admin se salga
-            if (userId == group.adminId) {
-                return Result.failure(Exception("El administrador no puede salir del grupo. Debes eliminarlo."))
-            }
-
-            if (!group.members.contains(userId)) {
-                return Result.failure(Exception("El usuario no está en el grupo"))
-            }
-
-            // Si ya se hizo el sorteo, no permitir salir
-            if (group.status == GroupStatus.ASSIGNED || group.status == GroupStatus.REVEALED || group.status == GroupStatus.COMPLETED) {
-                return Result.failure(Exception("No puedes salir después de que se ha realizado el sorteo"))
-            }
-
-            val updatedMembers = group.members - userId
-
-            // Si quedan menos de 3 miembros, cambiar status a PENDING
-            val newStatus = if (updatedMembers.size >= 3) group.status else GroupStatus.PENDING
-
-            groupRef.update(
-                mapOf(
-                    "members" to updatedMembers,
-                    "status" to newStatus,
-                    memberNameField(userId) to FieldValue.delete() // [P-01]
-                )
-            ).await()
-
-            Result.success(Unit)
-        } catch (e: Exception) {
-            Result.failure(e)
-        }
-    }
-
-    /**
-     * Bloquear/Desbloquear grupo (solo admin)
+     * Bloquear/Desbloquear grupo (solo admin).
+     * Al bloquear se cancelan las solicitudes pendientes. [E-12]
      */
     suspend fun toggleGroupLock(groupId: String, adminId: String): Result<Boolean> {
         return try {
             val groupRef = groupsCollection.document(groupId)
-            val group = groupRef.get().await().toObject<AngelitoGroup>() ?: return Result.failure(
-                Exception("Grupo no encontrado")
-            )
 
-            if (group.adminId != adminId) {
-                return Result.failure(Exception("Solo el administrador puede bloquear/desbloquear el grupo"))
-            }
+            val newLockedState = firestore.runTransaction { transaction ->
+                val group = transaction.get(groupRef).toObject<AngelitoGroup>()
+                    ?: throw Exception("Grupo no encontrado")
 
-            val newLockedState = !group.isLocked
+                if (group.adminId != adminId) {
+                    throw Exception("Solo el administrador puede bloquear/desbloquear el grupo")
+                }
 
-            groupRef.update("isLocked", newLockedState).await()
+                val locked = !group.isLocked
+                val updates = mutableMapOf<String, Any>("isLocked" to locked)
+                if (locked) {
+                    updates["pendingRequests"] = emptyList<String>()
+                    group.pendingRequests.forEach {
+                        transaction.delete(joinRequestsCollection(groupId).document(it))
+                    }
+                }
+                transaction.update(groupRef, updates)
+                locked
+            }.await()
 
             Result.success(newLockedState)
         } catch (e: Exception) {
@@ -379,6 +528,7 @@ class AngelitoRepository @Inject constructor(
      * - Cada asignación se guarda en assignments/{giverId}; las reglas solo dejan
      *   leer la propia. El mapa completo nunca se guarda en el grupo. [S-03]
      * - Al sortear, el grupo se bloquea automáticamente y se guarda drawnAt. [S-04, S-05]
+     * - Las solicitudes pendientes se cancelan. [E-12]
      * - Todo en una transacción: o se guarda el sorteo completo o nada.
      *
      * No devuelve las asignaciones: la app no debe mostrárselas al admin.
@@ -413,11 +563,16 @@ class AngelitoRepository @Inject constructor(
                     )
                 }
 
+                group.pendingRequests.forEach {
+                    transaction.delete(joinRequestsCollection(groupId).document(it))
+                }
+
                 transaction.update(
                     groupRef,
                     mapOf(
                         "status" to GroupStatus.ASSIGNED,
                         "isLocked" to true,
+                        "pendingRequests" to emptyList<String>(),
                         "drawnAt" to FieldValue.serverTimestamp(),
                         // Borra el mapa de la versión anterior si el grupo lo tenía
                         "assignments" to FieldValue.delete()
@@ -550,9 +705,12 @@ class AngelitoRepository @Inject constructor(
                     batch.delete(assignmentsCollection(groupId).document(memberId))
                 }
             }
-            // Y su código de invitación [E-02]
+            // Y su código de invitación [E-02] y las solicitudes pendientes [E-12]
             if (group.inviteCode.isNotBlank()) {
                 batch.delete(inviteCodesCollection.document(group.inviteCode))
+            }
+            group.pendingRequests.forEach {
+                batch.delete(joinRequestsCollection(groupId).document(it))
             }
             batch.delete(groupRef)
             batch.commit().await()
@@ -772,6 +930,9 @@ class AngelitoRepository @Inject constructor(
      * Se puede repetir sin problema si falla a mitad: cada paso revisa el estado actual.
      */
     suspend fun deleteAccountData(userId: String): Result<Unit> = try {
+        // Solicitudes que todavía esperan respuesta (o rechazadas): llevan mi nombre [E-08]
+        preferencesManager.getMyJoinRequests(userId).keys.forEach { cancelJoinRequest(it, userId) }
+
         val groupRefs = groupsCollection
             .whereArrayContains("members", userId)
             .get()
@@ -798,6 +959,9 @@ class AngelitoRepository @Inject constructor(
                     isAdmin && newAdminId == null -> {
                         if (group.inviteCode.isNotBlank()) {
                             transaction.delete(inviteCodesCollection.document(group.inviteCode))
+                        }
+                        group.pendingRequests.forEach {
+                            transaction.delete(groupRef.collection("join_requests").document(it))
                         }
                         transaction.delete(groupRef)
                         false

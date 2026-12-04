@@ -21,6 +21,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -33,8 +34,10 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.jbncode.angelitord.models.AngelitoGroup
 import com.jbncode.angelitord.models.GroupStatus
+import com.jbncode.angelitord.models.MyJoinRequest
 import com.jbncode.angelitord.ui.components.AppTopBarWithLogo
 import com.jbncode.angelitord.ui.components.DrawNoticeBanner
+import com.jbncode.angelitord.ui.components.MyRequestCard
 import com.jbncode.angelitord.utils.hasUnseenDraw
 import com.jbncode.angelitord.utils.toDrawState
 import com.jbncode.angelitord.ui.components.NotificationPermissionPrompt
@@ -237,7 +240,9 @@ fun AngelitoApp(
         composable("join_group") {
             JoinGroupScreen(
                 viewModel = groupViewModel,
-                onGroupJoined = { groupId ->
+                // "Esperando aprobación" aparece en la pantalla principal [E-08]
+                onRequestSent = { navController.popBackStack("home", inclusive = false) },
+                onAlreadyMember = { groupId ->
                     navController.navigate("group_detail/$groupId") {
                         popUpTo("home")
                     }
@@ -515,6 +520,7 @@ fun HomeScreen(
     val isRefreshing by viewModel.isRefreshingGroups.collectAsStateWithLifecycle()
     val seenDraws by viewModel.seenDraws.collectAsStateWithLifecycle()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val myRequests by viewModel.myJoinRequests.collectAsStateWithLifecycle()
     var groupToDelete by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(currentUser?.uid) {
@@ -545,12 +551,14 @@ fun HomeScreen(
                 }
 
                 // Lista vacía dentro de un LazyColumn para que también se pueda deslizar
-                groups.isEmpty() -> LazyColumn(modifier = Modifier.fillMaxSize()) {
+                groups.isEmpty() && myRequests.isEmpty() -> LazyColumn(modifier = Modifier.fillMaxSize()) {
                     item { EmptyGroupsScreen(modifier = Modifier.fillParentMaxSize()) }
                 }
 
                 else -> GroupsList(
                     groups = groups,
+                    myRequests = myRequests,
+                    onRemoveRequest = { viewModel.cancelMyRequest(it) },
                     seenDraws = seenDraws,
                     onGroupClick = onGroupClick,
                     onDeleteGroup = { groupId ->
@@ -648,6 +656,8 @@ fun EmptyGroupsScreen(modifier: Modifier = Modifier.fillMaxSize()) {
 @Composable
 fun GroupsList(
     groups: List<AngelitoGroup>,
+    myRequests: List<MyJoinRequest>,
+    onRemoveRequest: (String) -> Unit,
     seenDraws: Set<String>,
     onGroupClick: (String) -> Unit,
     onDeleteGroup: (String) -> Unit
@@ -659,6 +669,15 @@ fun GroupsList(
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        // Mis solicitudes: esperando, rechazadas o canceladas [E-08]
+        items(
+            count = myRequests.size,
+            key = { index -> "request_${myRequests[index].groupId}" }
+        ) { index ->
+            val request = myRequests[index]
+            MyRequestCard(request = request, onRemove = { onRemoveRequest(request.groupId) })
+        }
+
         items(
             count = groups.size,
             key = { index -> groups[index].groupId }
@@ -812,6 +831,26 @@ fun GroupCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary
                 )
+            }
+
+            // Contador de solicitudes para el admin, sin lecturas extra [E-09, N-04]
+            if (isAdmin && group.pendingRequests.isNotEmpty()) {
+                Spacer(modifier = Modifier.height(8.dp))
+                Surface(
+                    color = MaterialTheme.colorScheme.error,
+                    shape = MaterialTheme.shapes.small
+                ) {
+                    Text(
+                        text = pluralStringResource(
+                            R.plurals.requests_pending,
+                            group.pendingRequests.size,
+                            group.pendingRequests.size
+                        ),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onError,
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                }
             }
 
             // N-06: "¡Ya se hizo el sorteo! Mira tu angelito" (tocar la tarjeta abre el grupo)

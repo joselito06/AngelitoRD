@@ -25,6 +25,8 @@ import com.jbncode.angelitord.models.EventLocation
 import com.jbncode.angelitord.models.GroupStatus
 import com.jbncode.angelitord.models.User
 import com.jbncode.angelitord.ui.components.AppTopBar
+import com.jbncode.angelitord.ui.components.BlockedUsersCard
+import com.jbncode.angelitord.ui.components.JoinRequestsCard
 import com.jbncode.angelitord.ui.components.DrawNoticeBanner
 import com.jbncode.angelitord.utils.hasUnseenDraw
 import com.jbncode.angelitord.utils.toDrawState
@@ -60,6 +62,7 @@ fun GroupDetailScreen(
     val members by viewModel.groupMembers.collectAsStateWithLifecycle()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val seenDraws by viewModel.seenDraws.collectAsStateWithLifecycle()
+    val joinRequests by viewModel.joinRequests.collectAsStateWithLifecycle()
 
     // Salir una sola vez aunque lleguen dos motivos a la vez (por ejemplo, salir del
     // grupo y la escucha que ve que ya no soy miembro)
@@ -307,12 +310,6 @@ fun GroupDetailScreen(
                 .padding(padding)
         ) {
             Box(modifier = Modifier.weight(1f)) {
-                // Cargando [G-09]
-                if (currentGroup == null) {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator()
-                    }
-                }
                 currentGroup?.let { groupData  ->
                     LazyColumn(
                         modifier = Modifier
@@ -343,6 +340,21 @@ fun GroupDetailScreen(
                         item {
                             GroupStatusCard(groupData, members.size)
                             Spacer(modifier = Modifier.height(16.dp))
+                        }
+
+                        // Solicitudes por responder [E-09]
+                        if (groupData.adminId == currentUserId && joinRequests.isNotEmpty()) {
+                            item {
+                                JoinRequestsCard(
+                                    requests = joinRequests,
+                                    enabled = uiState !is GroupUiState.Loading,
+                                    onAccept = { viewModel.acceptRequests(groupId, it) },
+                                    onReject = { request, block ->
+                                        viewModel.rejectRequest(groupId, request, block)
+                                    }
+                                )
+                                Spacer(modifier = Modifier.height(16.dp))
+                            }
                         }
 
                         if (currentGroup.adminId == currentUserId) {
@@ -443,6 +455,17 @@ fun GroupDetailScreen(
                                 canRemove = groupData.status == GroupStatus.PENDING || groupData.status == GroupStatus.READY,
                                 onRemove = { showRemoveMemberDialog = member.userId }
                             )
+                        }
+
+                        // Bloqueados y expulsados [E-10]
+                        if (groupData.adminId == currentUserId && groupData.blocked.isNotEmpty()) {
+                            item {
+                                Spacer(modifier = Modifier.height(16.dp))
+                                BlockedUsersCard(
+                                    blocked = groupData.blocked,
+                                    onUnblock = { viewModel.unblockUser(groupId, it) }
+                                )
+                            }
                         }
                     }
                 } ?: Box(
@@ -1020,7 +1043,7 @@ fun RemoveMemberDialog(
         onDismissRequest = onDismiss,
         title = { Text("Expulsar Miembro") },
         text = {
-            Text("¿Estás seguro de que deseas expulsar a $memberName del grupo?")
+            Text(stringResource(R.string.remove_member_body, memberName))
         },
         confirmButton = {
             Button(

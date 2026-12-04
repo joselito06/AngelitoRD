@@ -25,6 +25,64 @@ class PreferencesManager @Inject constructor(
         private const val KEY_GROUP_SNAPSHOT_PREFIX = "group_snapshot_"
         private const val KEY_LAST_ACTIVE_DAY_PREFIX = "last_active_day_"
         private const val KEY_INVITE_PREVIEW_PREFIX = "invite_preview_"
+        private const val KEY_MY_REQUESTS_PREFIX = "my_join_requests_"
+        private const val KEY_SEEN_REJECTIONS_PREFIX = "seen_rejections_"
+        private const val KEY_KNOWN_REQUESTS_PREFIX = "known_requests_"
+    }
+
+    // ---- Solicitudes de entrada [E-08, N-04, N-05] ----
+
+    /** Solicitudes que mandé desde este teléfono: groupId -> nombre del grupo. */
+    fun getMyJoinRequests(userId: String): Map<String, String> =
+        readStringMap(KEY_MY_REQUESTS_PREFIX + userId)
+
+    fun addMyJoinRequest(userId: String, groupId: String, groupName: String) {
+        writeStringMap(KEY_MY_REQUESTS_PREFIX + userId, getMyJoinRequests(userId) + (groupId to groupName))
+        // Solicitud nueva: si la rechazan otra vez, hay que volver a avisar
+        saveSeenRejections(userId, getSeenRejections(userId) - groupId)
+    }
+
+    fun removeMyJoinRequests(userId: String, groupIds: Set<String>) {
+        writeStringMap(KEY_MY_REQUESTS_PREFIX + userId, getMyJoinRequests(userId) - groupIds)
+        saveSeenRejections(userId, getSeenRejections(userId) - groupIds)
+    }
+
+    /** Grupos cuyo rechazo ya vio el usuario (en la app o en una notificación). */
+    fun getSeenRejections(userId: String): Set<String> =
+        prefs.getStringSet(KEY_SEEN_REJECTIONS_PREFIX + userId, emptySet())?.toSet().orEmpty()
+
+    fun markRejectionSeen(userId: String, groupId: String) {
+        saveSeenRejections(userId, getSeenRejections(userId) + groupId)
+    }
+
+    private fun saveSeenRejections(userId: String, groupIds: Set<String>) {
+        prefs.edit().putStringSet(KEY_SEEN_REJECTIONS_PREFIX + userId, groupIds).apply()
+    }
+
+    /** Solicitudes que el admin ya vio o de las que ya se le avisó: groupId -> uid. */
+    fun getKnownRequests(userId: String): Map<String, Set<String>> =
+        readStringMap(KEY_KNOWN_REQUESTS_PREFIX + userId)
+            .mapValues { (_, ids) -> ids.split(",").filter { it.isNotEmpty() }.toSet() }
+
+    fun saveKnownRequests(userId: String, requests: Map<String, List<String>>) {
+        writeStringMap(
+            KEY_KNOWN_REQUESTS_PREFIX + userId,
+            requests.mapValues { (_, ids) -> ids.joinToString(",") }
+        )
+    }
+
+    private fun readStringMap(key: String): Map<String, String> {
+        val json = prefs.getString(key, null) ?: return emptyMap()
+        return try {
+            val obj = JSONObject(json)
+            obj.keys().asSequence().associateWith { obj.getString(it) }
+        } catch (_: Exception) {
+            emptyMap()
+        }
+    }
+
+    private fun writeStringMap(key: String, map: Map<String, String>) {
+        prefs.edit().putString(key, JSONObject(map).toString()).apply()
     }
 
     /**
@@ -63,21 +121,11 @@ class PreferencesManager @Inject constructor(
      * Último estado conocido de los sorteos de cada grupo del usuario (groupId -> drawKey).
      * Lo usan la app al cargar grupos y la revisión periódica para saber qué cambió.
      */
-    fun getGroupSnapshot(userId: String): Map<String, String> {
-        val json = prefs.getString(KEY_GROUP_SNAPSHOT_PREFIX + userId, null) ?: return emptyMap()
-        return try {
-            val obj = JSONObject(json)
-            obj.keys().asSequence().associateWith { obj.getString(it) }
-        } catch (e: Exception) {
-            emptyMap()
-        }
-    }
+    fun getGroupSnapshot(userId: String): Map<String, String> =
+        readStringMap(KEY_GROUP_SNAPSHOT_PREFIX + userId)
 
-    fun saveGroupSnapshot(userId: String, snapshot: Map<String, String>) {
-        prefs.edit()
-            .putString(KEY_GROUP_SNAPSHOT_PREFIX + userId, JSONObject(snapshot).toString())
-            .apply()
-    }
+    fun saveGroupSnapshot(userId: String, snapshot: Map<String, String>) =
+        writeStringMap(KEY_GROUP_SNAPSHOT_PREFIX + userId, snapshot)
 
     // Notificaciones
     var notificationsEnabled: Boolean

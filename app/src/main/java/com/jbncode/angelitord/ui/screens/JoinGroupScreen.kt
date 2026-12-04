@@ -46,16 +46,17 @@ import java.util.Date
 import java.util.Locale
 
 /**
- * Unirse con un código de 6 caracteres. [E-05, E-06]
+ * Solicitar entrada con un código de 6 caracteres. [E-05, E-06, E-07]
  * - 6 casillas, mayúsculas automáticas, ignora guiones y espacios.
  * - Detecta un código copiado y ofrece pegarlo.
- * - Al completar los 6 caracteres muestra la vista previa del grupo antes de unirse.
+ * - Al completar los 6 caracteres muestra la vista previa del grupo antes de solicitar.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun JoinGroupScreen(
     viewModel: GroupViewModel,
-    onGroupJoined: (String) -> Unit,
+    onRequestSent: () -> Unit,
+    onAlreadyMember: (String) -> Unit,
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -86,9 +87,13 @@ fun JoinGroupScreen(
 
     LaunchedEffect(uiState) {
         when (val state = uiState) {
-            is GroupUiState.JoinedGroup -> {
+            is GroupUiState.JoinRequestSent -> {
                 viewModel.resetState()
-                onGroupJoined(state.groupId)
+                onRequestSent()
+            }
+            is GroupUiState.AlreadyMember -> {
+                viewModel.resetState()
+                onAlreadyMember(state.groupId)
             }
             is GroupUiState.Error -> {
                 snackbarHostState.showSnackbar(
@@ -187,7 +192,7 @@ fun JoinGroupScreen(
                     isJoining = uiState is GroupUiState.Loading,
                     onJoin = {
                         if (currentUserId != null) {
-                            viewModel.joinWithCode(state.code, state.preview.groupId, currentUserId)
+                            viewModel.requestToJoin(state.code, state.preview, currentUserId)
                         }
                     }
                 )
@@ -307,6 +312,11 @@ private fun GroupPreviewCard(
                     style = MaterialTheme.typography.bodyMedium
                 )
             } else {
+                Text(
+                    text = stringResource(R.string.join_request_hint),
+                    style = MaterialTheme.typography.bodySmall
+                )
+                Spacer(modifier = Modifier.height(8.dp))
                 Button(
                     onClick = onJoin,
                     enabled = !isJoining,

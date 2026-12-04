@@ -18,6 +18,10 @@ data class AngelitoGroup(
     // Código de invitación actual (sin guion). Apunta a invite_codes/{código}. [E-02]
     // Vacío en grupos viejos hasta que el admin abre el grupo.
     val inviteCode: String = "",
+    // uid de quienes pidieron entrar y esperan respuesta (contador del admin). [E-09]
+    val pendingRequests: List<String> = emptyList(),
+    // uid -> nombre de quienes no pueden volver a solicitar (bloqueados y expulsados). [E-10]
+    val blocked: Map<String, String> = emptyMap(),
     val status: GroupStatus = GroupStatus.PENDING,
     // Las asignaciones NO van aquí: están en angelito_groups/{id}/assignments/{giverId}
     // y cada miembro solo puede leer la suya. [S-03]

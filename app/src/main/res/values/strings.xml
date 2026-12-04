@@ -44,8 +44,42 @@
     </plurals>
     <string name="join_preview_date">Fecha: %1$s</string>
     <string name="join_preview_closed">Este grupo ya no acepta miembros (ya se hizo el sorteo o está bloqueado).</string>
-    <string name="join_button">Unirme al grupo</string>
-    <string name="join_joining">Uniéndote…</string>
+    <string name="join_button">Solicitar unirme</string>
+    <string name="join_joining">Enviando solicitud…</string>
+    <string name="join_request_hint">El organizador recibirá tu solicitud y decidirá si entras.</string>
+
+    <!-- Mis solicitudes, en la pantalla principal [E-08] -->
+    <string name="my_request_waiting">⏳ Esperando aprobación</string>
+    <string name="my_request_rejected">El organizador rechazó tu solicitud. Puedes volver a solicitar con el código.</string>
+    <string name="my_request_cancelled">La solicitud se canceló: el grupo ya no acepta miembros.</string>
+    <string name="my_request_cancel">Cancelar solicitud</string>
+    <string name="my_request_dismiss">Quitar</string>
+
+    <!-- Solicitudes, para el admin [E-09, E-10] -->
+    <plurals name="requests_pending">
+        <item quantity="one">%d solicitud por responder</item>
+        <item quantity="other">%d solicitudes por responder</item>
+    </plurals>
+    <string name="request_accept">Aceptar</string>
+    <string name="request_accept_all">Aceptar todas</string>
+    <string name="request_reject">Rechazar</string>
+    <string name="request_reject_block">Rechazar y bloquear</string>
+    <string name="blocked_title">Personas bloqueadas</string>
+    <string name="blocked_body">No pueden volver a solicitar entrada a este grupo.</string>
+    <string name="blocked_unblock">Desbloquear</string>
+    <string name="blocked_no_name">Sin nombre</string>
+    <string name="remove_member_body">¿Expulsar a %1$s del grupo? No podrá volver a solicitar entrada, a menos que lo quites de las personas bloqueadas.</string>
+
+    <!-- Notificaciones de solicitudes [N-04, N-05] -->
+    <string name="requests_notice_title">Quieren entrar a tu grupo</string>
+    <plurals name="requests_notice_body">
+        <item quantity="one">%1$d solicitud nueva en “%2$s”.</item>
+        <item quantity="other">%1$d solicitudes nuevas en “%2$s”.</item>
+    </plurals>
+    <string name="request_accepted_title">¡Te aceptaron! 🎁</string>
+    <string name="request_accepted_body">Ya eres parte de “%1$s”.</string>
+    <string name="request_rejected_title">Solicitud rechazada</string>
+    <string name="request_rejected_body">El organizador de “%1$s” rechazó tu solicitud.</string>
     <string name="join_help_title">¿Dónde está el código?</string>
     <string name="join_help_body">El organizador lo ve en el grupo, en “Invitar amigos”, y te lo puede mandar por WhatsApp, SMS, correo o cualquier app.</string>
 

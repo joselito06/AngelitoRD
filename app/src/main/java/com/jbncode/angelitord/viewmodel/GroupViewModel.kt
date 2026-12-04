@@ -6,6 +6,10 @@ import androidx.lifecycle.viewModelScope
 import com.jbncode.angelitord.models.AngelitoGroup
 import com.jbncode.angelitord.models.EventLocation
 import com.jbncode.angelitord.models.InvitePreview
+import com.jbncode.angelitord.models.JoinRequest
+import com.jbncode.angelitord.models.JoinRequestStatus
+import com.jbncode.angelitord.models.MyJoinRequest
+import com.jbncode.angelitord.models.MyRequestState
 import com.jbncode.angelitord.models.User
 import com.jbncode.angelitord.repository.DissolveDrawResult
 import com.jbncode.angelitord.repository.UnitOfWork
@@ -24,6 +28,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
@@ -74,6 +79,7 @@ class GroupViewModel @Inject constructor(
                             lastGroups = groups
                             _isRefreshingGroups.value = false
                             rememberGroupsSeen(groups, replaceAll = true)
+                            forgetAcceptedRequests(userId, groups)
                         }
                     }
                     .catch { error ->
@@ -233,18 +239,150 @@ class GroupViewModel @Inject constructor(
         _joinPreview.value = JoinPreviewState.Idle
     }
 
-    /** Unirse con el código de la vista previa. [E-02] */
-    fun joinWithCode(code: String, groupId: String, userId: String) {
+    // ====================================================================
+    // Solicitudes de entrada [E-07 a E-12, N-04, N-05]
+    // ====================================================================
+
+    /** Solicitar entrar al grupo de la vista previa. El admin decide. [E-07] */
+    fun requestToJoin(code: String, preview: InvitePreview, userId: String) {
+        if (lastGroups.any { it.groupId == preview.groupId }) {
+            _uiState.value = GroupUiState.AlreadyMember(preview.groupId)
+            return
+        }
         viewModelScope.launch {
             _uiState.value = GroupUiState.Loading
-            repository.angelitoRepository.joinWithCode(code, groupId, userId)
+            repository.angelitoRepository.requestToJoin(code, preview.groupId, userId)
                 .onSuccess {
-                    notificationManager.subscribeToGroup(groupId)
+                    preferencesManager.addMyJoinRequest(userId, preview.groupId, preview.groupName)
+                    myLocalRequests.value = preferencesManager.getMyJoinRequests(userId)
                     _joinPreview.value = JoinPreviewState.Idle
-                    _uiState.value = GroupUiState.JoinedGroup(groupId)
+                    _uiState.value = GroupUiState.JoinRequestSent
                 }
                 .onFailure { error ->
-                    _uiState.value = GroupUiState.Error(error.message ?: "No se pudo unir al grupo")
+                    _uiState.value = GroupUiState.Error(error.message ?: "No se pudo enviar la solicitud")
+                }
+        }
+    }
+
+    /** Solicitudes que mandé desde este teléfono: groupId -> nombre del grupo. */
+    private val myLocalRequests = MutableStateFlow<Map<String, String>>(emptyMap())
+
+    /**
+     * Mis solicitudes, en vivo, para la pantalla principal. [E-08, N-05]
+     * 1 lectura por solicitud; 0 si no hay ninguna.
+     */
+    val myJoinRequests: StateFlow<List<MyJoinRequest>> =
+        combine(groupsUserId, myLocalRequests) { userId, requests -> userId to requests }
+            .flatMapLatest { (userId, requests) ->
+                if (userId == null || requests.isEmpty()) return@flatMapLatest flowOf(emptyList())
+                combine(requests.map { (groupId, name) -> observeMyRequest(userId, groupId, name) }) {
+                    it.toList()
+                }
+            }
+            // Aceptada = el grupo ya está en mi lista
+            .combine(userGroups) { requests, groups ->
+                requests.filter { request -> groups.none { it.groupId == request.groupId } }
+            }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    private fun observeMyRequest(userId: String, groupId: String, groupName: String) =
+        repository.angelitoRepository.observeMyJoinRequest(groupId, userId)
+            .map { request ->
+                val state = when (request?.status) {
+                    JoinRequestStatus.PENDING -> MyRequestState.WAITING
+                    JoinRequestStatus.REJECTED -> MyRequestState.REJECTED
+                    null -> MyRequestState.CANCELLED
+                }
+                // Ya lo vio en la app: la revisión periódica no lo repite
+                if (state == MyRequestState.REJECTED) {
+                    preferencesManager.markRejectionSeen(userId, groupId)
+                }
+                MyJoinRequest(groupId, groupName, state)
+            }
+            .onStart { emit(MyJoinRequest(groupId, groupName, MyRequestState.WAITING)) }
+            .catch { Log.w("GroupViewModel", "No se pudo leer la solicitud", it) }
+
+    /** Los grupos que ya aparecen en mi lista dejaron de ser solicitudes. */
+    private fun forgetAcceptedRequests(userId: String, groups: List<AngelitoGroup>) {
+        val saved = preferencesManager.getMyJoinRequests(userId)
+        val accepted = groups.map { it.groupId }.filter { it in saved }.toSet()
+        if (accepted.isNotEmpty()) {
+            preferencesManager.removeMyJoinRequests(userId, accepted)
+            viewModelScope.launch {
+                accepted.forEach { runCatching { notificationManager.subscribeToGroup(it) } }
+            }
+        }
+        myLocalRequests.value = saved - accepted
+    }
+
+    /** Cancelar mi solicitud o quitar de la lista una rechazada o cancelada. [E-08] */
+    fun cancelMyRequest(groupId: String) {
+        val userId = firebaseAuth.currentUser?.uid ?: return
+        viewModelScope.launch {
+            repository.angelitoRepository.cancelJoinRequest(groupId, userId)
+                .onSuccess {
+                    preferencesManager.removeMyJoinRequests(userId, setOf(groupId))
+                    myLocalRequests.value = preferencesManager.getMyJoinRequests(userId)
+                }
+                .onFailure { Log.w("GroupViewModel", "No se pudo cancelar la solicitud", it) }
+        }
+    }
+
+    /**
+     * Solicitudes pendientes del grupo abierto, solo para su admin. [E-09]
+     * Solo escucha si el grupo dice que hay alguna: 0 lecturas si no hay.
+     */
+    val joinRequests: StateFlow<List<JoinRequest>> = currentGroup
+        .map { group ->
+            group?.takeIf {
+                it.adminId == firebaseAuth.currentUser?.uid && it.pendingRequests.isNotEmpty()
+            }?.groupId
+        }
+        .distinctUntilChanged()
+        .flatMapLatest { groupId ->
+            if (groupId == null) return@flatMapLatest flowOf(emptyList())
+            repository.angelitoRepository.observeJoinRequests(groupId)
+                .onStart { emit(emptyList()) }
+                .catch { Log.w("GroupViewModel", "No se pudieron leer las solicitudes", it) }
+        }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Aceptar una o varias solicitudes, cada una en su transacción. [E-09] */
+    fun acceptRequests(groupId: String, requests: List<JoinRequest>) {
+        val adminId = firebaseAuth.currentUser?.uid ?: return
+        viewModelScope.launch {
+            _uiState.value = GroupUiState.Loading
+            requests.forEach { request ->
+                repository.angelitoRepository.acceptJoinRequest(groupId, request.userId, adminId)
+                    .onFailure { error ->
+                        _uiState.value = GroupUiState.Error(
+                            error.message ?: "No se pudo aceptar la solicitud"
+                        )
+                        return@launch
+                    }
+            }
+            _uiState.value = GroupUiState.Initial
+        }
+    }
+
+    /** Rechazar una solicitud y, si se pide, bloquear a la persona. [E-09, E-10] */
+    fun rejectRequest(groupId: String, request: JoinRequest, block: Boolean) {
+        viewModelScope.launch {
+            _uiState.value = GroupUiState.Loading
+            repository.angelitoRepository.rejectJoinRequest(groupId, request, block)
+                .onSuccess { _uiState.value = GroupUiState.Initial }
+                .onFailure { error ->
+                    _uiState.value = GroupUiState.Error(error.message ?: "No se pudo rechazar la solicitud")
+                }
+        }
+    }
+
+    /** Permitir que una persona bloqueada vuelva a solicitar entrada. [E-10] */
+    fun unblockUser(groupId: String, userId: String) {
+        viewModelScope.launch {
+            repository.angelitoRepository.unblockUser(groupId, userId)
+                .onFailure { error ->
+                    _uiState.value = GroupUiState.Error(error.message ?: "No se pudo desbloquear")
                 }
         }
     }
@@ -271,6 +409,12 @@ class GroupViewModel @Inject constructor(
         val previous = preferencesManager.getGroupSnapshot(userId)
         val (_, seen) = detectDrawChanges(previous, groups.map { it.toDrawState() })
         preferencesManager.saveGroupSnapshot(userId, if (replaceAll) seen else previous + seen)
+
+        // Solicitudes que el admin ya vio en el contador [N-04]
+        val requests = groups.filter { it.adminId == userId }
+            .associate { it.groupId to it.pendingRequests }
+        val known = preferencesManager.getKnownRequests(userId).mapValues { it.value.toList() }
+        preferencesManager.saveKnownRequests(userId, if (replaceAll) requests else known + requests)
     }
 
     private fun markDrawSeen(groupId: String) {
@@ -396,6 +540,7 @@ class GroupViewModel @Inject constructor(
      * la lista ya se actualiza sola. [G-09]
      */
     fun loadUserGroups(userId: String) {
+        myLocalRequests.value = preferencesManager.getMyJoinRequests(userId)
         groupsUserId.value = userId
     }
 
@@ -513,7 +658,8 @@ sealed class GroupUiState {
     object DrawCompleted : GroupUiState()
     data class DrawDissolved(val result: DissolveDrawResult) : GroupUiState()
     data class InviteCodeRegenerated(val code: String) : GroupUiState()
-    data class JoinedGroup(val groupId: String) : GroupUiState()
+    object JoinRequestSent : GroupUiState()
+    data class AlreadyMember(val groupId: String) : GroupUiState()
     object GroupUpdated : GroupUiState()
     data class AssignmentRetrieved(val receiver: User?) : GroupUiState()
     object GroupDeleted : GroupUiState()

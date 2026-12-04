@@ -16,6 +16,7 @@ import com.jbncode.angelitord.R
 import com.google.firebase.messaging.FirebaseMessaging
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.tasks.await
+import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -32,6 +33,9 @@ class NotificationManagerHelper @Inject constructor(
         const val CHANNEL_NAME = "Notificaciones de Angelito"
         const val CHANNEL_DESCRIPTION = "Notificaciones sobre sorteos y actualizaciones de grupos"
     }
+
+    // Uno distinto por aviso: con la hora sola, dos avisos seguidos se pisaban
+    private val nextNotificationId = AtomicInteger(System.currentTimeMillis().toInt())
 
     init {
         createNotificationChannel()
@@ -121,7 +125,7 @@ class NotificationManagerHelper @Inject constructor(
         if (!preferencesManager.notificationsEnabled) return
         if (!hasPostNotificationsPermission()) return
 
-        val notificationId = System.currentTimeMillis().toInt()
+        val notificationId = nextNotificationId.getAndIncrement()
 
         val intent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or

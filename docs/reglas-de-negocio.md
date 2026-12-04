@@ -39,22 +39,20 @@ Leyenda: ✅ ya funciona así · 🔧 existe pero hay que corregirlo · 🆕 por
 
 ### 4.1 Código e invitación
 1. ✅ Cada grupo tiene un **código corto de 6 caracteres** (ej. `K7P-QX4`), sin caracteres que se confunden (0/O, 1/I/L). Se guarda en `invite_codes/{código}` apuntando al grupo, con la vista previa. Los grupos viejos lo reciben cuando el admin los abre. [E-02]
-   - ✅ Solo los **miembros** pueden leer el grupo. Quien escribe el código deja un pase (`invite_codes/{código}/visitors/{uid}`) que le permite leer el grupo y unirse, solo mientras ese código sea el actual.
-   - Mientras no exista E-07 (solicitudes), con el código se entra directo.
+   - ✅ Solo los **miembros** pueden leer el grupo. Con el código se ve la vista previa y se manda una solicitud (sección 4.2).
 2. 🆕 El código se comparte como **enlace** (`angelitord.web.app/j/K7PQX4`) que abre la app, o una página con el botón de Google Play si no la tiene. No se usa Firebase Dynamic Links. [E-03]
 3. 🆕 El grupo muestra un **código QR** del enlace. [E-04]
 4. ✅ El mensaje de invitación lleva primero el enlace y luego el código. Hasta E-03, el enlace es el de Google Play. [E-16]
 5. ✅ El admin puede **generar un código nuevo**; el anterior deja de funcionar. [E-14]
 
 ### 4.2 Solicitudes de entrada (el admin decide quién entra)
-1. 🔧 Con el código o el enlace, la persona ve una **vista previa** (nombre del grupo, organizador, cantidad de miembros, fecha) y toca **"Solicitar unirme"**. No entra directamente. [E-06, E-07]
-   - ✅ Vista previa hecha [E-06]. Mientras no exista E-07, el botón es "Unirme al grupo" y entra directo.
-2. 🆕 Solo se puede solicitar si el grupo está **abierto** (sin sorteo y sin bloqueo), la persona no es miembro y no está en la lista de bloqueados. [E-11]
-3. 🆕 El solicitante ve "Esperando aprobación" en su pantalla principal y puede **cancelar** la solicitud. [E-08]
-4. 🆕 El admin recibe una notificación y ve las solicitudes con **Aceptar**, **Rechazar** y **Aceptar todas**. [E-09, N-04]
-5. 🆕 Al aceptar, el admin agrega a la persona a `members` y recalcula el estado (`READY` si llega a 3). Se hace en una transacción. El solicitante recibe aviso. [N-05]
-6. 🆕 **Rechazar**: la persona puede volver a solicitar. **Rechazar y bloquear**: queda en la lista de bloqueados y no puede volver a solicitar. [E-10]
-7. 🆕 Al **bloquear** el grupo o al **hacer el sorteo**, las solicitudes pendientes se cancelan. [E-12]
+1. ✅ Con el código, la persona ve una **vista previa** (nombre del grupo, organizador, cantidad de miembros, fecha) y toca **"Solicitar unirme"**. No entra directamente. El enlace depende de E-03. [E-06, E-07]
+2. ✅ Solo se puede solicitar con el código actual, si el grupo está **abierto** (sin sorteo y sin bloqueo), la persona no es miembro y no está en la lista de bloqueados. [E-11]
+3. ✅ El solicitante ve "Esperando aprobación" en su pantalla principal y puede **cancelar** la solicitud. [E-08]
+4. ✅ El admin ve el contador en la tarjeta del grupo, recibe una notificación de la revisión periódica y responde con **Aceptar**, **Rechazar** o **Aceptar todas**. [E-09, N-04]
+5. ✅ Al aceptar, el admin agrega a la persona a `members` y recalcula el estado (`READY` si llega a 3). Se hace en una transacción y es la única forma de entrar. El solicitante recibe aviso (sección 11). [N-05]
+6. ✅ **Rechazar**: la persona puede volver a solicitar. **Rechazar y bloquear**: queda en la lista de bloqueados y no puede volver a solicitar, hasta que el admin la desbloquee. [E-10]
+7. ✅ Al **bloquear** el grupo o al **hacer el sorteo**, las solicitudes pendientes se cancelan. [E-12]
 8. 🆕 Opcional: interruptor de **aprobación automática** por grupo, apagado por defecto. [E-13]
 9. ✅ Una persona no puede estar dos veces en el mismo grupo. [E-17]
 
@@ -107,7 +105,7 @@ Las tres condiciones se validan en `firestore.rules` con la hora del servidor (`
    - ⚠️ **Riesgo aceptado:** el teléfono del admin genera el sorteo completo. La app no se lo muestra ni lo guarda en el grupo, pero con una app modificada el admin podría verlo o arreglarlo. Las reglas no pueden revisar el sorteo completo (que todos den y reciban una vez); eso lo garantiza `AngelitoAssigner`. Para cerrar el riesgo haría falta una Cloud Function (plan Blaze).
 4. Al sortear: [S-04, S-05, N-06]
    - ✅ se guarda `drawnAt` y el grupo se bloquea;
-   - 🆕 se cancelan las solicitudes pendientes [E-12];
+   - ✅ se cancelan las solicitudes pendientes [E-12];
    - ✅ los miembros se enteran con el aviso "¡Ya se hizo el sorteo! Mira tu angelito" en la tarjeta y en el detalle del grupo (hasta que ven su angelito de ese sorteo) y con la revisión periódica en el teléfono (sección 11).
 5. ✅ El admin puede **disolver** el sorteo y volver a sortear cuando quiera. Se borran las asignaciones en la misma operación. [S-06]
    - 🆕 Antes de confirmar, la app le dice cuántos miembros ya vieron su angelito. [S-07]
@@ -140,8 +138,8 @@ Seguimos en el plan **Spark**, sin Cloud Functions, así que **no hay notificaci
 
 Cómo se entera cada persona:
 
-1. ✅ **Dentro de la app:** avisos en la pantalla principal y en el grupo. Hecho para el sorteo ("¡Ya se hizo el sorteo! Mira tu angelito"); falta para solicitudes y transferencia. Lo ya visto se guarda en el teléfono.
-2. ✅ **Revisión periódica en el teléfono:** WorkManager, cada ~12 horas y solo con internet, lee una vez los grupos del usuario (1 lectura por grupo, mínimo 1) y, si se hizo o se disolvió un sorteo, muestra una **notificación local** que abre la app. No lee nada si no hay sesión, si el usuario apagó las notificaciones o si no hay permiso. Lo que el usuario ya vio en la app no se vuelve a avisar. [N-01, N-06, P-03]
+1. ✅ **Dentro de la app:** avisos en la pantalla principal y en el grupo. Hecho para el sorteo ("¡Ya se hizo el sorteo! Mira tu angelito") y las solicitudes; falta para la transferencia. Lo ya visto se guarda en el teléfono.
+2. ✅ **Revisión periódica en el teléfono:** WorkManager, cada ~12 horas y solo con internet, lee una vez los grupos del usuario (1 lectura por grupo, mínimo 1) y, si se hizo o se disolvió un sorteo o llegaron solicitudes, muestra una **notificación local** que abre la app. Quien mandó una solicitud gasta 1 lectura más por cada una sin respuesta. No lee nada si no hay sesión, si el usuario apagó las notificaciones o si no hay permiso. Lo que el usuario ya vio en la app no se vuelve a avisar. [N-01, N-06, P-03]
 3. 🆕 **Recordatorios del evento:** notificaciones locales programadas en el teléfono con la fecha del evento; se reprograman si la fecha cambia. [N-08]
 4. ✅ **FCM solo para anuncios** que se envían a mano desde la consola de Firebase (por ejemplo, a todos los usuarios). La notificación se muestra también con la app abierta, y se pide el permiso en Android 13+. [N-02, N-03, C-09]
 

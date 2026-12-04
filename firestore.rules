@@ -3,7 +3,8 @@ rules_version = '2';
 // Reglas de Firestore para AngelitoRD
 // Las asignaciones del sorteo viven en angelito_groups/{id}/assignments/{giverId}
 // y cada miembro solo puede leer la suya. [S-03]
-// Pendiente: restringir la lectura del grupo con códigos de invitación [E-02].
+// El grupo solo lo leen sus miembros. Para entrar se manda una solicitud
+// (join_requests/{uid}) y solo el admin agrega a la persona. [E-02, E-07]
 
 service cloud.firestore {
   match /databases/{database}/documents {
@@ -67,18 +68,9 @@ service cloud.firestore {
     // ====================================
     match /angelito_groups/{groupId} {
 
-      // "Pase" de quien escribió el código ACTUAL del grupo [E-02].
-      // Si el admin genera un código nuevo (E-14), los pases del anterior dejan de servir.
-      function hasInvitePass() {
-        return 'inviteCode' in resource.data
-          && resource.data.inviteCode != ''
-          && exists(/databases/$(database)/documents/invite_codes/$(resource.data.inviteCode)/visitors/$(uid()));
-      }
-
       // GET de un documento: solo miembros. Quien todavía no es miembro solo ve la
-      // vista previa (invite_codes) y, con el pase del código actual, puede leer el
-      // grupo para unirse. [E-02, S-03]
-      allow get: if isSignedIn() && (uid() in resource.data.members || hasInvitePass());
+      // vista previa (invite_codes). [E-02, S-03]
+      allow get: if isSignedIn() && uid() in resource.data.members;
 
       // LIST (consultas): solo grupos donde soy miembro.
       // Coincide con whereArrayContains("members", uid) de la app.
@@ -115,22 +107,69 @@ service cloud.firestore {
         && request.resource.data.status == 'PENDING'
         && request.resource.data.get('assignments', {}).size() == 0
         && request.resource.data.get('inviteCode', '') == ''
+        && request.resource.data.get('pendingRequests', []).size() == 0
         && request.resource.data.get('memberNames', {}).keys().hasOnly([uid()])
         && (!(uid() in request.resource.data.get('memberNames', {}))
             || isValidName(request.resource.data.memberNames[uid()]));
 
-      // Unirse: solo me agrego yo al final (con mi nombre), nada más cambia, y solo
-      // con el pase del código actual [E-02, E-14]
-      function isJoining() {
+      // ---- Solicitudes de entrada [E-07 a E-12] ----
+      // pendingRequests = uid de quienes esperan respuesta. Está en el grupo para que el
+      // contador y la revisión periódica no cuesten lecturas. El detalle (nombre, código)
+      // está en join_requests/{uid}. Las reglas obligan a cambiar los dos a la vez.
+      function requestPath(requesterId) {
+        return /databases/$(database)/documents/angelito_groups/$(groupId)/join_requests/$(requesterId);
+      }
+      function pendingBefore() {
+        return resource.data.get('pendingRequests', []);
+      }
+      function pendingAfter() {
+        return request.resource.data.get('pendingRequests', []);
+      }
+
+      // Solicitar entrar: solo me agrego a pendingRequests (nunca a members), con el
+      // código ACTUAL, si el grupo está abierto y no estoy bloqueado. [E-07, E-10, E-11]
+      function isRequesting() {
         return !(uid() in resource.data.members)
-          && hasInvitePass()
-          && changedOnly(['members', 'status', 'memberNames'])
-          && onlyMyNameChanged()
-          && myNameOk()
-          && request.resource.data.members == resource.data.members.concat([uid()])
+          && !(uid() in resource.data.get('blocked', {}))
+          && !(uid() in pendingBefore())
+          && changedOnly(['pendingRequests'])
+          && pendingAfter() == pendingBefore().concat([uid()])
           && isOpenForChanges()
           && resource.data.get('isLocked', false) != true
+          && resource.data.get('inviteCode', '') != ''
+          && getAfter(requestPath(uid())).data.status == 'PENDING'
+          && getAfter(requestPath(uid())).data.code == resource.data.inviteCode;
+      }
+
+      // Cancelar mi solicitud: solo me quito yo, y mi solicitud se borra. [E-08]
+      function isCancellingRequest() {
+        return uid() in pendingBefore()
+          && changedOnly(['pendingRequests'])
+          && pendingAfter() == pendingBefore().removeAll([uid()])
+          && !existsAfter(requestPath(uid()));
+      }
+
+      // Aceptar: el admin agrega a UNA persona, al final, que estaba en pendingRequests,
+      // y su solicitud se borra en la misma operación. Es la única forma de entrar. [E-07]
+      function newMember() {
+        return request.resource.data.members[request.resource.data.members.size() - 1];
+      }
+      function isAcceptingRequest() {
+        return isOpenForChanges()
+          && resource.data.get('isLocked', false) != true
+          && request.resource.data.members == resource.data.members.concat([newMember()])
+          && newMember() in pendingBefore()
+          && !(newMember() in pendingAfter())
+          && !existsAfter(requestPath(newMember()))
           && request.resource.data.status == statusFor(request.resource.data.members);
+      }
+
+      // El admin puede quitar solicitudes, nunca inventarlas. Con el grupo bloqueado
+      // (o sorteado, que siempre bloquea) no queda ninguna pendiente. [E-12]
+      function adminRequestsOk() {
+        return pendingBefore().hasAll(pendingAfter())
+          && (request.resource.data.get('isLocked', false) != true
+              || pendingAfter().size() == 0);
       }
 
       // Salir: solo me quito yo (y mi nombre), antes del sorteo, y no soy el admin
@@ -192,6 +231,17 @@ service cloud.firestore {
           && resource.data.adminId in request.resource.data.members;
       }
 
+      // Cómo puede cambiar el admin la lista de miembros:
+      // nada, expulsar (sin sorteo), aceptar una solicitud o disolver.
+      function adminMembersOk() {
+        return request.resource.data.members == resource.data.members
+          || (isOpenForChanges()
+              && request.resource.data.members.size() < resource.data.members.size()
+              && resource.data.members.hasAll(request.resource.data.members))
+          || isAcceptingRequest()
+          || isDissolvingAndShrinking();
+      }
+
       // Admin: puede editar el grupo.
       // - La administración solo pasa a alguien que ya es miembro. [C-08]
       // - Con el sorteo hecho, los miembros no cambian (primero se disuelve); al
@@ -202,9 +252,8 @@ service cloud.firestore {
         return uid() == resource.data.adminId
           && (request.resource.data.adminId == resource.data.adminId
               || isValidAdminTransfer())
-          && (isOpenForChanges()
-              || request.resource.data.members == resource.data.members
-              || isDissolvingAndShrinking())
+          && adminMembersOk()
+          && adminRequestsOk()
           && keepsNoNewAssignmentsMap()
           && adminNamesOk()
           && (request.resource.data.status != 'ASSIGNED'
@@ -214,10 +263,67 @@ service cloud.firestore {
       }
 
       allow update: if isSignedIn()
-        && (isAdminUpdate() || isJoining() || isLeaving() || isUpdatingOwnName());
+        && (isAdminUpdate() || isLeaving() || isUpdatingOwnName()
+            || isRequesting() || isCancellingRequest());
 
       // ELIMINAR: solo el admin
       allow delete: if isSignedIn() && uid() == resource.data.adminId;
+
+      // ====================================
+      // SOLICITUDES DE ENTRADA [E-07 a E-10]
+      // join_requests/{uid} = { name, code, status, requestedAt }
+      // status: PENDING (esperando) o REJECTED. Al aceptar o cancelar se borra.
+      // ====================================
+      match /join_requests/{requesterId} {
+
+        function requestGroupPath() {
+          return /databases/$(database)/documents/angelito_groups/$(groupId);
+        }
+        function isGroupAdmin() {
+          return get(requestGroupPath()).data.adminId == uid();
+        }
+        // Después de la operación, ¿sigue en la lista de pendientes del grupo?
+        function isPendingAfter() {
+          return existsAfter(requestGroupPath())
+            && requesterId in getAfter(requestGroupPath()).data.get('pendingRequests', []);
+        }
+
+        // LEER: quien la mandó (la suya) y el admin (todas)
+        allow get: if isSignedIn() && (uid() == requesterId || isGroupAdmin());
+        allow list: if isSignedIn() && isGroupAdmin();
+
+        // MANDAR (o volver a mandar después de un rechazo): solo la mía. Las
+        // condiciones del grupo (abierto, código, bloqueados) están en isRequesting.
+        function isOwnRequest() {
+          return uid() == requesterId
+            && request.resource.data.keys().hasOnly(['name', 'code', 'status', 'requestedAt'])
+            && request.resource.data.name is string
+            && request.resource.data.name.size() > 0
+            && request.resource.data.name.size() <= 50
+            && request.resource.data.code is string
+            && request.resource.data.status == 'PENDING'
+            && request.resource.data.requestedAt == request.time
+            && isPendingAfter();
+        }
+
+        // RECHAZAR: solo el admin, y solo cambia el estado
+        function isRejecting() {
+          return isGroupAdmin()
+            && resource.data.status == 'PENDING'
+            && request.resource.data.status == 'REJECTED'
+            && changedOnly(['status'])
+            && !isPendingAfter();
+        }
+
+        allow create: if isSignedIn() && isOwnRequest();
+        allow update: if isSignedIn() && (isOwnRequest() || isRejecting());
+
+        // BORRAR: quien la mandó (cancelar o quitar un rechazo) o el admin (aceptar,
+        // bloquear, sortear o eliminar el grupo), sin dejarla en pendientes.
+        allow delete: if isSignedIn()
+          && (uid() == requesterId || isGroupAdmin())
+          && !isPendingAfter();
+      }
 
       // ====================================
       // ASIGNACIONES DEL SORTEO [S-03, A-01]
@@ -328,16 +434,6 @@ service cloud.firestore {
         && isAdminOf(resource.data.groupId)
         && (!existsAfter(groupPathOf(resource.data.groupId))
             || getAfter(groupPathOf(resource.data.groupId)).data.get('inviteCode', '') != code);
-
-      // PASES: quien escribió el código deja constancia para poder leer el grupo y
-      // unirse (ver hasInvitePass). Solo el suyo, solo si el código existe.
-      match /visitors/{visitorId} {
-        allow create, update: if isSignedIn()
-          && visitorId == uid()
-          && exists(/databases/$(database)/documents/invite_codes/$(code))
-          && request.resource.data.keys().hasOnly(['createdAt']);
-        allow get, delete: if isSignedIn() && visitorId == uid();
-      }
     }
   }
 }
