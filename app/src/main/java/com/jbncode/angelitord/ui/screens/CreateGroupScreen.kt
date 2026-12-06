@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -42,7 +43,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import com.jbncode.angelitord.R
 import androidx.compose.ui.unit.dp
 import com.jbncode.angelitord.models.EventLocation
 import com.jbncode.angelitord.ui.components.AppTopBar
@@ -104,7 +109,7 @@ fun CreateGroupScreen(
     Scaffold(
         topBar = {
             AppTopBar(
-                title = "Crear Grupo de Angelito",
+                title = stringResource(R.string.create_title),
                 onNavigationClick = onNavigateBack
             )
         },
@@ -127,8 +132,8 @@ fun CreateGroupScreen(
             OutlinedTextField(
                 value = groupName,
                 onValueChange = { groupName = it.take(MAX_GROUP_NAME) },
-                label = { Text("Nombre del Grupo") },
-                placeholder = { Text("Ej: Angelito Navidad 2025") },
+                label = { Text(stringResource(R.string.group_form_name)) },
+                placeholder = { Text(stringResource(R.string.group_form_name_placeholder)) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 16.dp),
@@ -140,9 +145,9 @@ fun CreateGroupScreen(
             OutlinedTextField(
                 value = budget,
                 onValueChange = { budget = it.filter { char -> char.isDigit() } },
-                label = { Text("Presupuesto (Opcional)") },
-                placeholder = { Text("Ej: 1000") },
-                prefix = { Text("RD$ ") },
+                label = { Text(stringResource(R.string.group_form_budget)) },
+                placeholder = { Text(stringResource(R.string.group_form_budget_placeholder)) },
+                prefix = { Text(stringResource(R.string.group_form_currency_prefix)) },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(bottom = 16.dp),
@@ -164,7 +169,8 @@ fun CreateGroupScreen(
                     modifier = Modifier.padding(end = 8.dp)
                 )
                 Text(
-                    text = eventDate?.let { formatEventDate(it) } ?: "Seleccionar fecha del evento"
+                    text = eventDate?.let { formatEventDate(it) }
+                        ?: stringResource(R.string.group_form_pick_date)
                 )
             }
 
@@ -172,11 +178,11 @@ fun CreateGroupScreen(
             OutlinedTextField(
                 value = description,
                 onValueChange = { description = it },
-                label = { Text("Descripción (Opcional)") },
-                placeholder = { Text("Ej: Intercambio de regalos navideños") },
+                label = { Text(stringResource(R.string.group_form_description)) },
+                placeholder = { Text(stringResource(R.string.group_form_description_placeholder)) },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(120.dp)
+                    .heightIn(min = 120.dp) // crece con letra grande [UI-08]
                     .padding(bottom = 24.dp),
                 maxLines = 4,
                 enabled = uiState !is GroupUiState.Loading
@@ -185,10 +191,11 @@ fun CreateGroupScreen(
             // ✅ UBICACIÓN CON OSM
             Column {
                 Text(
-                    text = "Ubicación del evento",
+                    text = stringResource(R.string.group_form_location),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.semantics { heading() }
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -205,7 +212,7 @@ fun CreateGroupScreen(
                     ) {
                         Icon(Icons.Default.Delete, contentDescription = null)
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Quitar ubicación")
+                        Text(stringResource(R.string.group_form_remove_location))
                     }
                 }
             }
@@ -233,7 +240,7 @@ fun CreateGroupScreen(
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(56.dp),
+                    .heightIn(min = 56.dp),
                 enabled = groupName.isNotBlank() && uiState !is GroupUiState.Loading
             ) {
                 if (uiState is GroupUiState.Loading) {
@@ -242,10 +249,10 @@ fun CreateGroupScreen(
                         color = MaterialTheme.colorScheme.onPrimary
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Creando...")
+                    Text(stringResource(R.string.create_loading))
                 } else {
                     Text(
-                        text = "Crear Grupo",
+                        text = stringResource(R.string.create_button),
                         style = MaterialTheme.typography.titleMedium
                     )
                 }
@@ -263,16 +270,13 @@ fun CreateGroupScreen(
                     modifier = Modifier.padding(16.dp)
                 ) {
                     Text(
-                        text = "ℹ️ Información",
+                        text = stringResource(R.string.create_info_title),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         modifier = Modifier.padding(bottom = 8.dp)
                     )
                     Text(
-                        text = "• Serás el administrador del grupo\n" +
-                                "• Podrás invitar amigos al grupo\n" +
-                                "• Se necesitan mínimo 3 personas\n" +
-                                "• El sorteo se realizará cuando estés listo",
+                        text = stringResource(R.string.create_info_body),
                         style = MaterialTheme.typography.bodyMedium
                     )
                 }
@@ -290,12 +294,12 @@ fun CreateGroupScreen(
                             showDatePicker = false
                         }
                     ) {
-                        Text("Aceptar")
+                        Text(stringResource(R.string.common_accept))
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = { showDatePicker = false }) {
-                        Text("Cancelar")
+                        Text(stringResource(R.string.common_cancel))
                     }
                 }
             ) {
@@ -303,7 +307,7 @@ fun CreateGroupScreen(
                     state = datePickerState,
                     title = {
                         Text(
-                            text = "Seleccionar fecha del evento",
+                            text = stringResource(R.string.group_form_pick_date),
                             modifier = Modifier.padding(16.dp)
                         )
                     }

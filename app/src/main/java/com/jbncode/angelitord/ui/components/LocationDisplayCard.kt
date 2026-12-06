@@ -7,7 +7,9 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import com.jbncode.angelitord.R
 import androidx.compose.ui.unit.dp
 import com.jbncode.angelitord.models.EventLocation
 
@@ -70,8 +72,11 @@ fun LocationDisplayCard(
                     )
 
                     Text(
-                        text = "${String.format("%.6f", location.latitude)}, " +
-                                "${String.format("%.6f", location.longitude)}",
+                        text = stringResource(
+                            R.string.location_coordinates,
+                            location.latitude,
+                            location.longitude
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.7f)
                     )
@@ -80,7 +85,7 @@ fun LocationDisplayCard(
                 // Ícono de editar
                 Icon(
                     Icons.Default.Edit,
-                    contentDescription = "Editar ubicación",
+                    contentDescription = stringResource(R.string.location_edit),
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(20.dp)
                 )
@@ -106,7 +111,7 @@ fun LocationDisplayCard(
                 )
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
-                    text = "Agregar ubicación del evento",
+                    text = stringResource(R.string.location_add),
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.primary
                 )

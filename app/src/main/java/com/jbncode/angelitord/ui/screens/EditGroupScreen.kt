@@ -10,7 +10,11 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import com.jbncode.angelitord.R
 import androidx.compose.ui.unit.dp
 import com.jbncode.angelitord.models.AngelitoGroup
 import com.jbncode.angelitord.models.EventLocation
@@ -83,7 +87,7 @@ fun EditGroupScreen(
     Scaffold(
         topBar = {
             AppTopBar(
-                title = "Editar Grupo",
+                title = stringResource(R.string.edit_title),
                 onNavigationClick = onNavigateBack
             )
 
@@ -102,17 +106,19 @@ fun EditGroupScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = "Modificar Información",
+                text = stringResource(R.string.edit_heading),
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(bottom = 24.dp)
+                modifier = Modifier
+                    .padding(bottom = 24.dp)
+                    .semantics { heading() }
             )
 
             // Nombre del grupo
             OutlinedTextField(
                 value = groupName,
                 onValueChange = { groupName = it.take(MAX_GROUP_NAME) },
-                label = { Text("Nombre del Grupo") },
+                label = { Text(stringResource(R.string.group_form_name)) },
                 leadingIcon = {
                     Icon(Icons.Default.Group, contentDescription = null)
                 },
@@ -127,9 +133,9 @@ fun EditGroupScreen(
             OutlinedTextField(
                 value = budget,
                 onValueChange = { budget = it.filter { char -> char.isDigit() } },
-                label = { Text("Presupuesto (Opcional)") },
-                placeholder = { Text("Ej: 1000") },
-                prefix = { Text("RD$ ") },
+                label = { Text(stringResource(R.string.group_form_budget)) },
+                placeholder = { Text(stringResource(R.string.group_form_budget_placeholder)) },
+                prefix = { Text(stringResource(R.string.group_form_currency_prefix)) },
                 leadingIcon = {
                     Icon(Icons.Default.AttachMoney, contentDescription = null)
                 },
@@ -154,7 +160,8 @@ fun EditGroupScreen(
                     modifier = Modifier.padding(end = 8.dp)
                 )
                 Text(
-                    text = eventDate?.let { formatEventDate(it) } ?: "Seleccionar fecha del evento"
+                    text = eventDate?.let { formatEventDate(it) }
+                        ?: stringResource(R.string.group_form_pick_date)
                 )
             }
 
@@ -178,14 +185,14 @@ fun EditGroupScreen(
             OutlinedTextField(
                 value = description,
                 onValueChange = { description = it },
-                label = { Text("Descripción (Opcional)") },
-                placeholder = { Text("Detalles adicionales del evento") },
+                label = { Text(stringResource(R.string.group_form_description)) },
+                placeholder = { Text(stringResource(R.string.group_form_description_placeholder_edit)) },
                 leadingIcon = {
                     Icon(Icons.Default.Description, contentDescription = null)
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(120.dp)
+                    .heightIn(min = 120.dp) // crece con letra grande [UI-08]
                     .padding(bottom = 24.dp),
                 maxLines = 4,
                 enabled = uiState !is GroupUiState.Loading
@@ -194,10 +201,11 @@ fun EditGroupScreen(
             // ✅ UBICACIÓN CON OSM
             Column {
                 Text(
-                    text = "Ubicación del evento",
+                    text = stringResource(R.string.group_form_location),
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.semantics { heading() }
                 )
 
                 Spacer(modifier = Modifier.height(8.dp))
@@ -214,7 +222,7 @@ fun EditGroupScreen(
                     ) {
                         Icon(Icons.Default.Delete, contentDescription = null)
                         Spacer(modifier = Modifier.width(4.dp))
-                        Text("Quitar ubicación")
+                        Text(stringResource(R.string.group_form_remove_location))
                     }
                 }
             }
@@ -240,7 +248,7 @@ fun EditGroupScreen(
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(56.dp),
+                    .heightIn(min = 56.dp),
                 enabled = groupName.isNotBlank() && uiState !is GroupUiState.Loading
             ) {
                 if (uiState is GroupUiState.Loading) {
@@ -249,11 +257,11 @@ fun EditGroupScreen(
                         color = MaterialTheme.colorScheme.onPrimary
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Guardando...")
+                    Text(stringResource(R.string.edit_saving))
                 } else {
                     Icon(Icons.Default.Save, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Guardar Cambios")
+                    Text(stringResource(R.string.edit_save))
                 }
             }
 
@@ -277,7 +285,7 @@ fun EditGroupScreen(
                     )
                     Spacer(modifier = Modifier.width(12.dp))
                     Text(
-                        text = "Puedes modificar la información del grupo en cualquier momento antes del intercambio.",
+                        text = stringResource(R.string.edit_info),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSecondaryContainer
                     )
@@ -298,12 +306,12 @@ fun EditGroupScreen(
                             showDatePicker = false
                         }
                     ) {
-                        Text("Aceptar")
+                        Text(stringResource(R.string.common_accept))
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = { showDatePicker = false }) {
-                        Text("Cancelar")
+                        Text(stringResource(R.string.common_cancel))
                     }
                 }
             ) {
@@ -311,7 +319,7 @@ fun EditGroupScreen(
                     state = datePickerState,
                     title = {
                         Text(
-                            text = "Seleccionar fecha del evento",
+                            text = stringResource(R.string.group_form_pick_date),
                             modifier = Modifier.padding(16.dp)
                         )
                     }

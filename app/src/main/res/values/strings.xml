@@ -279,4 +279,50 @@
     <string name="common_menu">Menú</string>
     <string name="logo_angelito">Angelito</string>
     <string name="logo_rd">" RD"</string>
+
+    <!-- Crear y editar grupo [UI-07] -->
+    <string name="create_title">Crear grupo de Angelito</string>
+    <string name="edit_title">Editar grupo</string>
+    <string name="edit_heading">Modificar información</string>
+    <string name="group_form_name">Nombre del grupo</string>
+    <string name="group_form_name_placeholder">Ej: Angelito Navidad 2025</string>
+    <string name="group_form_budget">Presupuesto (opcional)</string>
+    <string name="group_form_budget_placeholder">Ej: 1000</string>
+    <string name="group_form_currency_prefix">"RD$ "</string>
+    <string name="group_form_pick_date">Seleccionar fecha del evento</string>
+    <string name="group_form_date_description">Fecha del evento: %1$s. Toca para cambiarla</string>
+    <string name="group_form_description">Descripción (opcional)</string>
+    <string name="group_form_description_placeholder">Ej: Intercambio de regalos navideños</string>
+    <string name="group_form_description_placeholder_edit">Detalles adicionales del evento</string>
+    <string name="group_form_location">Ubicación del evento</string>
+    <string name="group_form_remove_location">Quitar ubicación</string>
+    <string name="create_button">Crear grupo</string>
+    <string name="create_loading">Creando…</string>
+    <string name="create_info_title">ℹ️ Información</string>
+    <string name="create_info_body">• Serás el administrador del grupo\n• Podrás invitar amigos al grupo\n• Se necesitan mínimo 3 personas\n• El sorteo se realizará cuando estés listo</string>
+    <string name="edit_save">Guardar cambios</string>
+    <string name="edit_saving">Guardando…</string>
+    <string name="edit_info">Puedes modificar la información del grupo en cualquier momento antes del intercambio.</string>
+    <string name="common_accept">Aceptar</string>
+
+    <!-- Ubicación en el mapa [UI-07] -->
+    <string name="location_add">Agregar ubicación del evento</string>
+    <string name="location_edit">Editar ubicación</string>
+    <string name="location_coordinates">%1$.6f, %2$.6f</string>
+    <string name="location_picker_title">Seleccionar ubicación</string>
+    <string name="location_close">Cerrar</string>
+    <string name="location_save">Guardar</string>
+    <string name="location_place_name">Nombre del lugar</string>
+    <string name="location_place_name_placeholder">Ej: Casa de María</string>
+    <string name="location_address">Dirección</string>
+    <string name="location_address_placeholder">Ej: Calle Principal #123</string>
+    <string name="location_picker_coordinates">Coordenadas: %1$.6f, %2$.6f</string>
+    <string name="location_picker_hint">Mantén presionado en el mapa para seleccionar la ubicación</string>
+    <string name="location_marker_event">Ubicación del evento</string>
+    <string name="location_marker_selected">Ubicación seleccionada</string>
+    <string name="location_marker_mine">Mi ubicación</string>
+    <string name="location_my_location">Mi ubicación</string>
+    <string name="location_center">Centrar</string>
+    <string name="location_osm_note">🌍 Usando OpenStreetMap - Datos abiertos y gratuitos</string>
+    <string name="location_map_description">Mapa. Mantén presionado para elegir el lugar, o usa Mi ubicación</string>
 </resources>

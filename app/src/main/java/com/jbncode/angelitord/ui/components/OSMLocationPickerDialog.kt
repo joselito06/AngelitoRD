@@ -12,7 +12,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
@@ -93,13 +98,18 @@ fun OSMLocationPickerDialog(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     IconButton(onClick = onDismiss) {
-                        Icon(Icons.Default.Close, contentDescription = "Cerrar")
+                        Icon(Icons.Default.Close, contentDescription = stringResource(R.string.location_close))
                     }
 
                     Text(
-                        text = "Seleccionar Ubicación",
+                        text = stringResource(R.string.location_picker_title),
                         style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        textAlign = TextAlign.Center,
+                        // Con letra grande el título baja de línea en vez de empujar los botones [UI-08]
+                        modifier = Modifier
+                            .weight(1f)
+                            .semantics { heading() }
                     )
 
                     TextButton(
@@ -116,7 +126,7 @@ fun OSMLocationPickerDialog(
                             onDismiss()
                         }
                     ) {
-                        Text("Guardar")
+                        Text(stringResource(R.string.location_save))
                     }
                 }
 
@@ -129,8 +139,8 @@ fun OSMLocationPickerDialog(
                     OutlinedTextField(
                         value = placeName,
                         onValueChange = { placeName = it },
-                        label = { Text("Nombre del lugar") },
-                        placeholder = { Text("Ej: Casa de María") },
+                        label = { Text(stringResource(R.string.location_place_name)) },
+                        placeholder = { Text(stringResource(R.string.location_place_name_placeholder)) },
                         leadingIcon = {
                             Icon(Icons.Default.LocationOn, contentDescription = null)
                         },
@@ -143,8 +153,8 @@ fun OSMLocationPickerDialog(
                     OutlinedTextField(
                         value = address,
                         onValueChange = { address = it },
-                        label = { Text("Dirección") },
-                        placeholder = { Text("Ej: Calle Principal #123") },
+                        label = { Text(stringResource(R.string.location_address)) },
+                        placeholder = { Text(stringResource(R.string.location_address_placeholder)) },
                         leadingIcon = {
                             Icon(Icons.Default.Home, contentDescription = null)
                         },
@@ -154,8 +164,11 @@ fun OSMLocationPickerDialog(
 
                     // Coordenadas actuales
                     Text(
-                        text = "Coordenadas: ${String.format("%.6f", selectedPosition.latitude)}, " +
-                                "${String.format("%.6f", selectedPosition.longitude)}",
+                        text = stringResource(
+                            R.string.location_picker_coordinates,
+                            selectedPosition.latitude,
+                            selectedPosition.longitude
+                        ),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(top = 8.dp)
@@ -185,7 +198,7 @@ fun OSMLocationPickerDialog(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Mantén presionado en el mapa para seleccionar la ubicación",
+                            text = stringResource(R.string.location_picker_hint),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSecondaryContainer
                         )
@@ -196,6 +209,7 @@ fun OSMLocationPickerDialog(
 
                 // Mapa OSM
                 var mapView: MapView? by remember { mutableStateOf(null) }
+                val mapDescription = stringResource(R.string.location_map_description)
 
                 Box(
                     modifier = Modifier
@@ -219,7 +233,7 @@ fun OSMLocationPickerDialog(
                                 // Crear marcador inicial
                                 val initialMarker = Marker(this).apply {
                                     position = selectedPosition
-                                    title = placeName.ifBlank { "Ubicación del evento" }
+                                    title = placeName.ifBlank { ctx.getString(R.string.location_marker_event) }
                                     snippet = address.ifBlank { null }
 
                                     // Ícono del marcador
@@ -259,7 +273,9 @@ fun OSMLocationPickerDialog(
                                             // Crear nuevo marcador
                                             val newMarker = Marker(currentMapView).apply {
                                                 position = geoPoint
-                                                title = placeName.ifBlank { "Ubicación seleccionada" }
+                                                title = placeName.ifBlank {
+                                                    currentMapView.context.getString(R.string.location_marker_selected)
+                                                }
                                                 snippet = address.ifBlank { null }
 
                                                 try {
@@ -286,7 +302,9 @@ fun OSMLocationPickerDialog(
                                 mapView = this
                             }
                         },
-                        modifier = Modifier.fillMaxSize()
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .semantics { contentDescription = mapDescription }
                     )
 
                     // Marcador central visual (cruz)
@@ -334,7 +352,9 @@ fun OSMLocationPickerDialog(
 
                                                 val marker = Marker(mapView).apply {
                                                     position = selectedPosition
-                                                    title = placeName.ifBlank { "Mi ubicación" }
+                                                    title = placeName.ifBlank {
+                                                        context.getString(R.string.location_marker_mine)
+                                                    }
                                                     try {
                                                         icon = ResourcesCompat.getDrawable(
                                                             context.resources,
@@ -370,7 +390,7 @@ fun OSMLocationPickerDialog(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Mi Ubicación")
+                        Text(stringResource(R.string.location_my_location))
                     }
 
                     // Botón de centrar mapa
@@ -389,13 +409,13 @@ fun OSMLocationPickerDialog(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Centrar")
+                        Text(stringResource(R.string.location_center))
                     }
                 }
 
                 // Nota sobre privacidad
                 Text(
-                    text = "🌍 Usando OpenStreetMap - Datos abiertos y gratuitos",
+                    text = stringResource(R.string.location_osm_note),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier
