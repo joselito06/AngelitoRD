@@ -3,6 +3,7 @@ package com.jbncode.angelitord.ui.screens
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Help
@@ -14,6 +15,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
@@ -116,7 +120,7 @@ fun SettingsScreen(
     Scaffold(
         topBar = {
             AppTopBar(
-                title = "Configuración",
+                title = stringResource(R.string.settings_title),
                 onNavigationClick = onNavigateBack
             )
         },
@@ -132,13 +136,13 @@ fun SettingsScreen(
             // SECCIÓN: NOTIFICACIONES
             SectionHeader(
                 icon = Icons.Default.Notifications,
-                title = "Notificaciones"
+                title = stringResource(R.string.settings_notifications)
             )
 
             SettingsSwitchItem(
                 icon = Icons.Default.NotificationsActive,
-                title = "Notificaciones Push",
-                subtitle = "Recibir notificaciones de sorteos y eventos",
+                title = stringResource(R.string.settings_push),
+                subtitle = stringResource(R.string.settings_push_hint),
                 checked = settings.notificationsEnabled,
                 onCheckedChange = { enabled ->
                     if (enabled && context.needsNotificationPermission()) {
@@ -151,8 +155,8 @@ fun SettingsScreen(
 
             SettingsSwitchItem(
                 icon = Icons.Default.Vibration,
-                title = "Vibración",
-                subtitle = "Vibrar al recibir notificaciones",
+                title = stringResource(R.string.settings_vibration),
+                subtitle = stringResource(R.string.settings_vibration_hint),
                 checked = settings.vibrationEnabled,
                 onCheckedChange = { viewModel.updateVibrationSetting(it) },
                 enabled = settings.notificationsEnabled
@@ -160,8 +164,8 @@ fun SettingsScreen(
 
             SettingsSwitchItem(
                 icon = Icons.AutoMirrored.Filled.VolumeUp,
-                title = "Sonido",
-                subtitle = "Reproducir sonido en notificaciones",
+                title = stringResource(R.string.settings_sound),
+                subtitle = stringResource(R.string.settings_sound_hint),
                 checked = settings.soundEnabled,
                 onCheckedChange = { viewModel.updateSoundSetting(it) },
                 enabled = settings.notificationsEnabled
@@ -172,13 +176,13 @@ fun SettingsScreen(
             // SECCIÓN: APARIENCIA
             SectionHeader(
                 icon = Icons.Default.Palette,
-                title = "Apariencia"
+                title = stringResource(R.string.settings_appearance)
             )
 
             SettingsSwitchItem(
                 icon = Icons.Default.DarkMode,
-                title = "Tema Oscuro",
-                subtitle = "Usar tema oscuro en la aplicación",
+                title = stringResource(R.string.settings_dark_theme),
+                subtitle = stringResource(R.string.settings_dark_theme_hint),
                 checked = settings.darkThemeEnabled,
                 onCheckedChange = { viewModel.updateDarkThemeSetting(it) }
             )
@@ -211,13 +215,13 @@ fun SettingsScreen(
             // SECCIÓN: ALMACENAMIENTO
             SectionHeader(
                 icon = Icons.Default.Storage,
-                title = "Almacenamiento"
+                title = stringResource(R.string.settings_storage)
             )
 
             SettingsClickableItem(
                 icon = Icons.Default.CleaningServices,
-                title = "Limpiar Caché",
-                subtitle = "Liberar espacio eliminando archivos temporales",
+                title = stringResource(R.string.settings_clear_cache),
+                subtitle = stringResource(R.string.settings_clear_cache_hint),
                 onClick = { showClearCacheDialog = true }
             )
 
@@ -226,34 +230,34 @@ fun SettingsScreen(
             // SECCIÓN: ACERCA DE
             SectionHeader(
                 icon = Icons.Default.Info,
-                title = "Acerca de"
+                title = stringResource(R.string.settings_about_section)
             )
 
             SettingsClickableItem(
                 icon = Icons.Default.Info,
-                title = "Acerca de Angelito RD",
-                subtitle = "Versión $versionName",
+                title = stringResource(R.string.settings_about),
+                subtitle = stringResource(R.string.settings_version, versionName),
                 onClick = onNavigateToAbout
             )
 
             SettingsClickableItem(
                 icon = Icons.Default.Description,
-                title = "Términos y Condiciones",
-                subtitle = "Lee nuestros términos de servicio",
+                title = stringResource(R.string.settings_terms),
+                subtitle = stringResource(R.string.settings_terms_hint),
                 onClick = onNavigateToTerms
             )
 
             SettingsClickableItem(
                 icon = Icons.Default.PrivacyTip,
-                title = "Política de Privacidad",
-                subtitle = "Cómo manejamos tus datos",
+                title = stringResource(R.string.settings_privacy),
+                subtitle = stringResource(R.string.settings_privacy_hint),
                 onClick = onNavigateToPrivacy
             )
 
             SettingsClickableItem(
                 icon = Icons.AutoMirrored.Filled.Help,
-                title = "Ayuda y Soporte",
-                subtitle = "¿Necesitas ayuda?",
+                title = stringResource(R.string.settings_help),
+                subtitle = stringResource(R.string.settings_help_hint),
                 onClick = onNavigateToHelp
             )
 
@@ -262,7 +266,7 @@ fun SettingsScreen(
             // SECCIÓN: ZONA PELIGROSA
             SectionHeader(
                 icon = Icons.Default.Warning,
-                title = "Zona Peligrosa",
+                title = stringResource(R.string.settings_danger_zone),
                 color = MaterialTheme.colorScheme.error
             )
 
@@ -277,8 +281,8 @@ fun SettingsScreen(
                 ) {
                     SettingsClickableItem(
                         icon = Icons.Default.DeleteForever,
-                        title = "Eliminar Cuenta",
-                        subtitle = "Eliminar permanentemente tu cuenta y todos tus datos",
+                        title = stringResource(R.string.settings_delete_account),
+                        subtitle = stringResource(R.string.settings_delete_account_hint),
                         onClick = { showDeleteAccountDialog = true },
                         iconTint = MaterialTheme.colorScheme.error,
                         titleColor = MaterialTheme.colorScheme.error
@@ -300,13 +304,17 @@ fun SettingsScreen(
                         modifier = Modifier.padding(16.dp)
                     ) {
                         Text(
-                            text = "🔧 Modo Depuración",
+                            text = stringResource(R.string.settings_debug_title),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
-                            text = "Build: Debug\nVersión: 1.0.0\nSDK: ${android.os.Build.VERSION.SDK_INT}",
+                            text = stringResource(
+                                R.string.settings_debug_body,
+                                versionName,
+                                android.os.Build.VERSION.SDK_INT
+                            ),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onTertiaryContainer
                         )
@@ -327,9 +335,9 @@ fun SettingsScreen(
                     tint = MaterialTheme.colorScheme.primary
                 )
             },
-            title = { Text("Limpiar Caché") },
+            title = { Text(stringResource(R.string.settings_clear_cache)) },
             text = {
-                Text("¿Deseas eliminar los archivos temporales? Esto liberará espacio pero puede hacer que la app sea más lenta temporalmente.")
+                Text(stringResource(R.string.settings_clear_cache_body))
             },
             confirmButton = {
                 Button(
@@ -338,12 +346,12 @@ fun SettingsScreen(
                         showClearCacheDialog = false
                     }
                 ) {
-                    Text("Limpiar")
+                    Text(stringResource(R.string.settings_clear_cache_confirm))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showClearCacheDialog = false }) {
-                    Text("Cancelar")
+                    Text(stringResource(R.string.common_cancel))
                 }
             }
         )
@@ -401,7 +409,8 @@ fun SectionHeader(
             text = title,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
-            color = color
+            color = color,
+            modifier = Modifier.semantics { heading() }
         )
     }
     HorizontalDivider(modifier = Modifier.padding(bottom = 8.dp))
@@ -428,9 +437,17 @@ fun SettingsSwitchItem(
                 MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
         )
     ) {
+        // Toda la fila es el interruptor: se toca en cualquier parte y TalkBack lee el
+        // título junto con el estado [UI-08]
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .toggleable(
+                    value = checked,
+                    enabled = enabled,
+                    role = Role.Switch,
+                    onValueChange = onCheckedChange
+                )
                 .padding(16.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -465,7 +482,7 @@ fun SettingsSwitchItem(
             }
             Switch(
                 checked = checked,
-                onCheckedChange = onCheckedChange,
+                onCheckedChange = null,
                 enabled = enabled
             )
         }

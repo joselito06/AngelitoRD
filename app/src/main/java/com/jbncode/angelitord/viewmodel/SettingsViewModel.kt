@@ -2,8 +2,10 @@ package com.jbncode.angelitord.viewmodel
 
 import android.content.Context
 import android.util.Log
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.jbncode.angelitord.R
 import com.jbncode.angelitord.models.AppSettings
 import com.jbncode.angelitord.repository.AngelitoRepository
 import com.jbncode.angelitord.repository.UnitOfWork
@@ -23,6 +25,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.remoteconfig.BuildConfig
 import com.google.firebase.remoteconfig.FirebaseRemoteConfig
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -38,7 +41,11 @@ class SettingsViewModel @Inject constructor(
     private val unitOfWork: UnitOfWork,
     private val preferencesManager: PreferencesManager,
     private val notificationManager: NotificationManagerHelper,
+    @param:ApplicationContext private val appContext: Context,
 ) : ViewModel() {
+    /** Textos en strings.xml [UI-07] */
+    private fun str(@StringRes id: Int, vararg args: Any): String = appContext.getString(id, *args)
+
 
     private val _showForceUpdate = MutableStateFlow(false)
     val showForceUpdate: StateFlow<Boolean> = _showForceUpdate
@@ -197,18 +204,15 @@ class SettingsViewModel @Inject constructor(
 
                 // 6. Verificar permisos del sistema
                 if (enabled && !notificationManager.areNotificationsEnabled()) {
-                    _uiState.value = SettingsUiState.Error(
-                        "Las notificaciones están bloqueadas en la configuración del sistema. " +
-                                "Por favor, actívalas en Configuración > Aplicaciones > Angelito RD"
-                    )
+                    _uiState.value = SettingsUiState.Error(str(R.string.settings_notifications_blocked))
                 } else {
                     _uiState.value = SettingsUiState.Success(
-                        if (enabled) "Notificaciones activadas ✓" else "Notificaciones desactivadas"
+                        str(if (enabled) R.string.settings_notifications_on else R.string.settings_notifications_off)
                     )
                 }
             } catch (e: Exception) {
                 _uiState.value = SettingsUiState.Error(
-                    "Error al actualizar notificaciones: ${e.message}"
+                    str(R.string.settings_notifications_error, e.message.orEmpty())
                 )
             }
         }
@@ -230,7 +234,7 @@ class SettingsViewModel @Inject constructor(
             saveSettingsToFirestore()
 
             _uiState.value = SettingsUiState.Success(
-                if (enabled) "Vibración activada ✓" else "Vibración desactivada"
+                str(if (enabled) R.string.settings_vibration_on else R.string.settings_vibration_off)
             )
         }
     }
@@ -251,7 +255,7 @@ class SettingsViewModel @Inject constructor(
             saveSettingsToFirestore()
 
             _uiState.value = SettingsUiState.Success(
-                if (enabled) "Sonido activado ✓" else "Sonido desactivado"
+                str(if (enabled) R.string.settings_sound_on else R.string.settings_sound_off)
             )
         }
     }
@@ -272,8 +276,7 @@ class SettingsViewModel @Inject constructor(
         //saveSettingsToFirestore()
 
         _uiState.value = SettingsUiState.Success(
-            if (enabled) "Tema oscuro activado ✓"
-            else "Tema claro activado ✓"
+            str(if (enabled) R.string.settings_dark_on else R.string.settings_dark_off)
         )
 
         /*viewModelScope.launch {
@@ -312,7 +315,7 @@ class SettingsViewModel @Inject constructor(
             saveSettingsToFirestore()
 
             _uiState.value = SettingsUiState.Success(
-                if (enabled) "Análisis activado ✓" else "Análisis desactivado"
+                str(if (enabled) R.string.settings_analytics_on else R.string.settings_analytics_off)
             )
         }
     }
@@ -322,20 +325,16 @@ class SettingsViewModel @Inject constructor(
      */
     fun testNotification() {
         if (!preferencesManager.notificationsEnabled) {
-            _uiState.value = SettingsUiState.Error(
-                "Las notificaciones están desactivadas. Por favor, actívalas primero."
-            )
+            _uiState.value = SettingsUiState.Error(str(R.string.settings_test_disabled))
             return
         }
 
         try {
             notificationManager.showTestNotification()
-            _uiState.value = SettingsUiState.Success(
-                "Notificación de prueba enviada ✓"
-            )
+            _uiState.value = SettingsUiState.Success(str(R.string.settings_test_sent))
         } catch (e: Exception) {
             _uiState.value = SettingsUiState.Error(
-                "Error al enviar notificación: ${e.message}"
+                str(R.string.settings_test_error, e.message.orEmpty())
             )
         }
     }
@@ -352,11 +351,9 @@ class SettingsViewModel @Inject constructor(
                 cacheDir.deleteRecursively()
 
                 val sizeInMB = cacheSize / (1024.0 * 1024.0)
-                _uiState.value = SettingsUiState.Success(
-                    "Caché limpiado: ${String.format("%.2f", sizeInMB)} MB liberados ✓"
-                )
+                _uiState.value = SettingsUiState.Success(str(R.string.settings_cache_cleared, sizeInMB))
             } catch (e: Exception) {
-                _uiState.value = SettingsUiState.Error("Error al limpiar caché: ${e.message}")
+                _uiState.value = SettingsUiState.Error(str(R.string.settings_cache_error, e.message.orEmpty()))
             }
         }
     }
@@ -396,7 +393,7 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             val user = firebaseAuth.currentUser
             if (user == null) {
-                _uiState.value = SettingsUiState.Error("Usuario no autenticado")
+                _uiState.value = SettingsUiState.Error(str(R.string.common_not_signed_in))
                 return@launch
             }
 
@@ -426,7 +423,7 @@ class SettingsViewModel @Inject constructor(
     fun deleteAccountWithPassword(password: String) {
         val email = firebaseAuth.currentUser?.email
         if (email == null || password.isBlank()) {
-            _uiState.value = SettingsUiState.Error("Ingresa tu contraseña para confirmar")
+            _uiState.value = SettingsUiState.Error(str(R.string.delete_account_enter_password))
             return
         }
         deleteAccount(EmailAuthProvider.getCredential(email, password))
@@ -438,20 +435,16 @@ class SettingsViewModel @Inject constructor(
 
     private fun deleteAccountErrorMessage(e: Exception): String = when (e) {
         is FirebaseAuthInvalidCredentialsException ->
-            if (e.errorCode == "ERROR_USER_MISMATCH") "Elige la misma cuenta de Google con la que entraste"
-            else "Contraseña incorrecta"
-        is FirebaseTooManyRequestsException ->
-            "Demasiados intentos. Espera unos minutos y vuelve a intentarlo"
-        is FirebaseNetworkException ->
-            "Error de conexión. Verifica tu internet y vuelve a intentarlo"
+            str(if (e.errorCode == "ERROR_USER_MISMATCH") R.string.delete_account_wrong_google else R.string.auth_wrong_password)
+        is FirebaseTooManyRequestsException -> str(R.string.delete_account_too_many)
+        is FirebaseNetworkException -> str(R.string.delete_account_network)
         is FirebaseFirestoreException ->
-            if (e.code == FirebaseFirestoreException.Code.UNAVAILABLE)
-                "Error de conexión. Verifica tu internet y vuelve a intentarlo"
-            else
-                "No se pudieron borrar tus datos. Tu cuenta no fue eliminada; vuelve a intentarlo"
-        is FirebaseAuthRecentLoginRequiredException ->
-            "Por seguridad, cierra sesión, vuelve a entrar e inténtalo de nuevo"
-        else -> "No se pudo eliminar la cuenta. Vuelve a intentarlo"
+            str(
+                if (e.code == FirebaseFirestoreException.Code.UNAVAILABLE) R.string.delete_account_network
+                else R.string.delete_account_data_error
+            )
+        is FirebaseAuthRecentLoginRequiredException -> str(R.string.delete_account_relogin)
+        else -> str(R.string.delete_account_error)
     }
 
     fun resetState() {
