@@ -1,13 +1,17 @@
 package com.jbncode.angelitord.viewmodel
 
+import android.content.Context
 import android.util.Log
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.jbncode.angelitord.R
 import com.jbncode.angelitord.models.User
 import com.jbncode.angelitord.repository.MAX_USER_NAME
 import com.jbncode.angelitord.repository.UnitOfWork
 import com.google.firebase.auth.FirebaseAuth
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -18,8 +22,12 @@ import javax.inject.Inject
 @HiltViewModel
 class ProfileViewModel @Inject constructor(
     private val repository: UnitOfWork,
-    private val firebaseAuth: FirebaseAuth
+    private val firebaseAuth: FirebaseAuth,
+    @param:ApplicationContext private val context: Context
 ) : ViewModel() {
+    /** Textos en strings.xml [UI-07] */
+    private fun str(@StringRes id: Int, vararg args: Any): String = context.getString(id, *args)
+
 
     private val _uiState = MutableStateFlow<ProfileUiState>(ProfileUiState.Initial)
     val uiState: StateFlow<ProfileUiState> = _uiState.asStateFlow()
@@ -49,7 +57,7 @@ class ProfileViewModel @Inject constructor(
                     _uiState.value = ProfileUiState.Success
                 }
                 .onFailure { error ->
-                    _uiState.value = ProfileUiState.Error(error.message ?: "Error al cargar perfil")
+                    _uiState.value = ProfileUiState.Error(error.message ?: str(R.string.profile_load_error))
                 }
         }
     }
@@ -88,7 +96,7 @@ class ProfileViewModel @Inject constructor(
     fun updateUserName(userId: String, newName: String) {
         viewModelScope.launch {
             if (newName.isBlank() || newName.length !in 3..MAX_USER_NAME) {
-                _uiState.value = ProfileUiState.Error("El nombre debe tener entre 3 y $MAX_USER_NAME caracteres")
+                _uiState.value = ProfileUiState.Error(str(R.string.profile_name_length, MAX_USER_NAME))
                 return@launch
             }
 
@@ -97,10 +105,10 @@ class ProfileViewModel @Inject constructor(
             repository.angelitoRepository.updateUserInfo(userId, newName)
                 .onSuccess {
                     _userInfo.value = _userInfo.value?.copy(name = newName)
-                    _uiState.value = ProfileUiState.UpdateSuccess("Nombre actualizado correctamente")
+                    _uiState.value = ProfileUiState.UpdateSuccess(str(R.string.profile_name_updated))
                 }
                 .onFailure { error ->
-                    _uiState.value = ProfileUiState.Error(error.message ?: "Error al actualizar nombre")
+                    _uiState.value = ProfileUiState.Error(error.message ?: str(R.string.profile_name_update_error))
                 }
         }
     }
@@ -113,17 +121,17 @@ class ProfileViewModel @Inject constructor(
             try {
                 // Validaciones
                 if (currentPassword.isBlank() || newPassword.isBlank() || confirmPassword.isBlank()) {
-                    _uiState.value = ProfileUiState.Error("Por favor completa todos los campos")
+                    _uiState.value = ProfileUiState.Error(str(R.string.common_fill_all_fields))
                     return@launch
                 }
 
                 if (newPassword.length < 6) {
-                    _uiState.value = ProfileUiState.Error("La contraseña debe tener al menos 6 caracteres")
+                    _uiState.value = ProfileUiState.Error(str(R.string.auth_password_too_short))
                     return@launch
                 }
 
                 if (newPassword != confirmPassword) {
-                    _uiState.value = ProfileUiState.Error("Las contraseñas no coinciden")
+                    _uiState.value = ProfileUiState.Error(str(R.string.auth_passwords_mismatch))
                     return@launch
                 }
 
@@ -131,7 +139,7 @@ class ProfileViewModel @Inject constructor(
 
                 val user = firebaseAuth.currentUser
                 if (user == null) {
-                    _uiState.value = ProfileUiState.Error("Usuario no autenticado")
+                    _uiState.value = ProfileUiState.Error(str(R.string.common_not_signed_in))
                     return@launch
                 }
 
@@ -146,16 +154,16 @@ class ProfileViewModel @Inject constructor(
                 // Cambiar contraseña
                 user.updatePassword(newPassword).await()
 
-                _uiState.value = ProfileUiState.UpdateSuccess("Contraseña actualizada correctamente")
+                _uiState.value = ProfileUiState.UpdateSuccess(str(R.string.profile_password_updated))
             } catch (e: Exception) {
                 _uiState.value = ProfileUiState.Error(
                     when {
                         e.message?.contains("password is invalid") == true ->
-                            "Contraseña actual incorrecta"
+                            str(R.string.profile_wrong_current_password)
                         e.message?.contains("network") == true ->
-                            "Error de conexión. Verifica tu internet"
+                            str(R.string.common_network_error)
                         else ->
-                            "Error: ${e.message}"
+                            str(R.string.common_error_detail, e.message.orEmpty())
                     }
                 )
             }

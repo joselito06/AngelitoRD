@@ -9,7 +9,12 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import com.jbncode.angelitord.R
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.unit.dp
@@ -67,7 +72,7 @@ fun ProfileScreen(
     Scaffold(
         topBar = {
             AppTopBar(
-                title = "Mi Perfil",
+                title = stringResource(R.string.profile_title),
                 onNavigationClick = onNavigateBack
             )
             /*TopAppBar(
@@ -112,7 +117,7 @@ fun ProfileScreen(
                     )
                     Spacer(modifier = Modifier.height(16.dp))
                     Text(
-                        text = userInfo?.name ?: "Cargando...",
+                        text = userInfo?.name ?: stringResource(R.string.detail_loading),
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold
                     )
@@ -128,10 +133,12 @@ fun ProfileScreen(
 
             // Estadísticas
             Text(
-                text = "Estadísticas",
+                text = stringResource(R.string.profile_stats),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(bottom = 12.dp)
+                modifier = Modifier
+                    .padding(bottom = 12.dp)
+                    .semantics { heading() }
             )
 
             Row(
@@ -139,17 +146,17 @@ fun ProfileScreen(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 StatCard(
-                    title = "Grupos",
+                    title = stringResource(R.string.profile_stat_groups),
                     value = groupCount.toString(),
                     icon = Icons.Default.Group,
                     modifier = Modifier.weight(1f)
                 )
                 StatCard(
-                    title = "Miembro desde",
+                    title = stringResource(R.string.profile_stat_member_since),
                     value = userInfo?.let {
-                        val days = (System.currentTimeMillis() - it.createdAt) / (1000 * 60 * 60 * 24)
-                        "${days.toInt()} días"
-                    } ?: "...",
+                        val days = ((System.currentTimeMillis() - it.createdAt) / (1000 * 60 * 60 * 24)).toInt()
+                        pluralStringResource(R.plurals.profile_days, days, days)
+                    } ?: "…",
                     icon = Icons.Default.DateRange,
                     modifier = Modifier.weight(1f)
                 )
@@ -159,16 +166,18 @@ fun ProfileScreen(
 
             // Opciones
             Text(
-                text = "Configuración",
+                text = stringResource(R.string.profile_settings),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(bottom = 12.dp)
+                modifier = Modifier
+                    .padding(bottom = 12.dp)
+                    .semantics { heading() }
             )
 
             SettingOption(
                 icon = Icons.Default.Edit,
-                title = "Editar nombre",
-                subtitle = "Cambiar tu nombre de usuario",
+                title = stringResource(R.string.profile_edit_name),
+                subtitle = stringResource(R.string.profile_edit_name_hint),
                 onClick = { showEditNameDialog = true }
             )
 
@@ -178,8 +187,8 @@ fun ProfileScreen(
             if (currentUser?.hasPassword() == true) {
                 SettingOption(
                     icon = Icons.Default.Lock,
-                    title = "Cambiar contraseña",
-                    subtitle = "Actualizar tu contraseña",
+                    title = stringResource(R.string.profile_change_password),
+                    subtitle = stringResource(R.string.profile_change_password_hint),
                     onClick = { showChangePasswordDialog = true }
                 )
             }
@@ -206,19 +215,23 @@ fun ProfileScreen(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Información de la cuenta",
+                            text = stringResource(R.string.profile_account_info),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold
                         )
                     }
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "UID: ${currentUser?.uid?.take(10)}...",
+                        text = stringResource(R.string.profile_uid, currentUser?.uid?.take(10).orEmpty()),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     Text(
-                        text = "Creado: ${java.text.SimpleDateFormat("dd/MM/yyyy", java.util.Locale.getDefault()).format(java.util.Date(userInfo?.createdAt ?: 0))}",
+                        text = stringResource(
+                            R.string.profile_created,
+                            java.text.SimpleDateFormat("dd/MM/yyyy", java.util.Locale.getDefault())
+                                .format(java.util.Date(userInfo?.createdAt ?: 0))
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -258,8 +271,9 @@ fun StatCard(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     modifier: Modifier = Modifier
 ) {
+    // TalkBack lee la tarjeta de una vez: "3, Grupos" [UI-08]
     Card(
-        modifier = modifier,
+        modifier = modifier.semantics(mergeDescendants = true) {},
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.secondaryContainer
         )
@@ -348,12 +362,12 @@ fun EditNameDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Editar Nombre") },
+        title = { Text(stringResource(R.string.profile_edit_name)) },
         text = {
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it },
-                label = { Text("Nombre") },
+                label = { Text(stringResource(R.string.profile_name)) },
                 singleLine = true,
                 enabled = !isLoading,
                 modifier = Modifier.fillMaxWidth()
@@ -370,7 +384,7 @@ fun EditNameDialog(
                         color = MaterialTheme.colorScheme.onPrimary
                     )
                 } else {
-                    Text("Guardar")
+                    Text(stringResource(R.string.common_save))
                 }
             }
         },
@@ -379,7 +393,7 @@ fun EditNameDialog(
                 onClick = onDismiss,
                 enabled = !isLoading
             ) {
-                Text("Cancelar")
+                Text(stringResource(R.string.common_cancel))
             }
         }
     )
@@ -400,13 +414,13 @@ fun ChangePasswordDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Cambiar Contraseña") },
+        title = { Text(stringResource(R.string.profile_change_password)) },
         text = {
             Column {
                 OutlinedTextField(
                     value = currentPassword,
                     onValueChange = { currentPassword = it },
-                    label = { Text("Contraseña actual") },
+                    label = { Text(stringResource(R.string.profile_current_password)) },
                     visualTransformation = if (currentPasswordVisible)
                         VisualTransformation.None
                     else
@@ -416,7 +430,10 @@ fun ChangePasswordDialog(
                             Icon(
                                 if (currentPasswordVisible) Icons.Default.Visibility
                                 else Icons.Default.VisibilityOff,
-                                contentDescription = null
+                                contentDescription = stringResource(
+                                    if (currentPasswordVisible) R.string.common_password_hide
+                                    else R.string.common_password_show
+                                )
                             )
                         }
                     },
@@ -428,7 +445,7 @@ fun ChangePasswordDialog(
                 OutlinedTextField(
                     value = newPassword,
                     onValueChange = { newPassword = it },
-                    label = { Text("Nueva contraseña") },
+                    label = { Text(stringResource(R.string.profile_new_password)) },
                     visualTransformation = if (newPasswordVisible)
                         VisualTransformation.None
                     else
@@ -438,7 +455,10 @@ fun ChangePasswordDialog(
                             Icon(
                                 if (newPasswordVisible) Icons.Default.Visibility
                                 else Icons.Default.VisibilityOff,
-                                contentDescription = null
+                                contentDescription = stringResource(
+                                    if (newPasswordVisible) R.string.common_password_hide
+                                    else R.string.common_password_show
+                                )
                             )
                         }
                     },
@@ -450,7 +470,7 @@ fun ChangePasswordDialog(
                 OutlinedTextField(
                     value = confirmPassword,
                     onValueChange = { confirmPassword = it },
-                    label = { Text("Confirmar contraseña") },
+                    label = { Text(stringResource(R.string.signup_confirm_password)) },
                     visualTransformation = if (confirmPasswordVisible)
                         VisualTransformation.None
                     else
@@ -460,7 +480,10 @@ fun ChangePasswordDialog(
                             Icon(
                                 if (confirmPasswordVisible) Icons.Default.Visibility
                                 else Icons.Default.VisibilityOff,
-                                contentDescription = null
+                                contentDescription = stringResource(
+                                    if (confirmPasswordVisible) R.string.common_password_hide
+                                    else R.string.common_password_show
+                                )
                             )
                         }
                     },
@@ -484,7 +507,7 @@ fun ChangePasswordDialog(
                         color = MaterialTheme.colorScheme.onPrimary
                     )
                 } else {
-                    Text("Cambiar")
+                    Text(stringResource(R.string.profile_change))
                 }
             }
         },
@@ -493,7 +516,7 @@ fun ChangePasswordDialog(
                 onClick = onDismiss,
                 enabled = !isLoading
             ) {
-                Text("Cancelar")
+                Text(stringResource(R.string.common_cancel))
             }
         }
     )

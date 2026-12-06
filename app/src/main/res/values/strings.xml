@@ -430,4 +430,34 @@
     <string name="error_get_assignment">Error al obtener asignación</string>
     <string name="error_delete_group">Error al eliminar grupo</string>
     <string name="error_dissolve">Error al disolver sorteo</string>
+
+    <!-- Perfil [UI-07] -->
+    <string name="profile_title">Mi perfil</string>
+    <string name="profile_stats">Estadísticas</string>
+    <string name="profile_stat_groups">Grupos</string>
+    <string name="profile_stat_member_since">Miembro desde</string>
+    <plurals name="profile_days">
+        <item quantity="one">%d día</item>
+        <item quantity="other">%d días</item>
+    </plurals>
+    <string name="profile_settings">Configuración</string>
+    <string name="profile_edit_name">Editar nombre</string>
+    <string name="profile_edit_name_hint">Cambiar tu nombre de usuario</string>
+    <string name="profile_change_password">Cambiar contraseña</string>
+    <string name="profile_change_password_hint">Actualizar tu contraseña</string>
+    <string name="profile_account_info">Información de la cuenta</string>
+    <string name="profile_uid">UID: %1$s…</string>
+    <string name="profile_created">Creado: %1$s</string>
+    <string name="profile_name">Nombre</string>
+    <string name="profile_current_password">Contraseña actual</string>
+    <string name="profile_new_password">Nueva contraseña</string>
+    <string name="profile_change">Cambiar</string>
+    <string name="common_save">Guardar</string>
+    <string name="profile_load_error">Error al cargar perfil</string>
+    <string name="profile_name_length">El nombre debe tener entre 3 y %1$d caracteres</string>
+    <string name="profile_name_updated">Nombre actualizado correctamente</string>
+    <string name="profile_name_update_error">Error al actualizar nombre</string>
+    <string name="common_not_signed_in">Usuario no autenticado</string>
+    <string name="profile_password_updated">Contraseña actualizada correctamente</string>
+    <string name="profile_wrong_current_password">Contraseña actual incorrecta</string>
 </resources>
