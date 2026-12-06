@@ -638,4 +638,39 @@
     <string name="privacy_10_body">Para preguntas sobre privacidad:\n\nEmail: privacidad.angelitord@gmail.com\nSoporte: soporte.angelitord@gmail.com\n\nEn la app: Configuración &gt; Ayuda y Soporte\n\nResponderemos dentro de 48 horas hábiles.</string>
     <string name="privacy_footer_title">🛡️ Compromiso de Privacidad</string>
     <string name="privacy_footer_body">Nos comprometemos a proteger tu privacidad y mantener tus datos seguros. Nunca venderemos tu información personal a terceros.</string>
+
+    <!-- Validaciones del grupo (GroupValidation) [G-03, UI-07] -->
+    <string name="validation_name_required">Escribe el nombre del grupo</string>
+    <string name="validation_name_too_long">El nombre puede tener hasta %1$d caracteres</string>
+    <string name="validation_budget_positive">El presupuesto debe ser mayor que 0</string>
+    <string name="validation_date_passed">La fecha del evento ya pasó</string>
+
+    <!-- Errores del repositorio [UI-07] -->
+    <string name="repo_group_not_found">Grupo no encontrado</string>
+    <string name="repo_only_admin_code">Solo el administrador puede generar el código</string>
+    <string name="repo_code_failed">No se pudo generar el código. Inténtalo de nuevo</string>
+    <string name="repo_request_denied">No se pudo enviar la solicitud. El grupo ya no acepta solicitudes, el código cambió o el organizador no te permite entrar</string>
+    <string name="repo_only_admin_accept">Solo el administrador puede aceptar solicitudes</string>
+    <string name="repo_already_drawn">Este grupo ya hizo el sorteo y no acepta nuevos miembros</string>
+    <string name="repo_group_locked">Este grupo está bloqueado y no acepta nuevos miembros</string>
+    <string name="repo_group_full">El grupo ya tiene el máximo de %1$d miembros</string>
+    <string name="repo_request_not_pending">Esta solicitud ya no está pendiente</string>
+    <string name="repo_no_permission_remove">No tienes permiso para remover este miembro</string>
+    <string name="repo_admin_must_transfer">El administrador primero debe pasar la administración</string>
+    <string name="repo_user_not_in_group">El usuario no está en el grupo</string>
+    <string name="repo_cannot_leave_drawn">No puedes salir después de que se ha realizado el sorteo</string>
+    <string name="repo_person_not_in_group">Esa persona ya no está en el grupo</string>
+    <string name="repo_claim_too_soon">Todavía no se puede: el administrador debe pasar %1$d días sin abrir la app y lleva %2$d</string>
+    <string name="repo_not_admin_anymore">Ya no eres el administrador de este grupo</string>
+    <string name="repo_only_admin_lock">Solo el administrador puede bloquear/desbloquear el grupo</string>
+    <string name="repo_not_ready">El grupo no está listo para el sorteo</string>
+    <string name="repo_min_members">Se necesitan al menos 3 miembros</string>
+    <string name="repo_draw_failed">No se pudo generar un sorteo válido. Inténtalo de nuevo</string>
+    <string name="repo_not_assigned">Aún no se han asignado los angelitos</string>
+    <string name="repo_no_assignment">No tienes asignación en este grupo</string>
+    <string name="repo_only_admin_dissolve">Solo el administrador puede disolver el sorteo</string>
+    <string name="repo_no_draw">No hay sorteo para disolver</string>
+    <string name="repo_dissolve_after_event">No se puede disolver después de la fecha del evento</string>
+    <string name="repo_only_admin_edit">Solo el administrador puede editar el grupo</string>
+    <string name="repo_user_not_found">Usuario no encontrado</string>
 </resources>

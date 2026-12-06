@@ -1,5 +1,8 @@
 package com.jbncode.angelitord.repository
 
+import android.content.Context
+import androidx.annotation.StringRes
+import com.jbncode.angelitord.R
 import com.jbncode.angelitord.models.AngelitoGroup
 import com.jbncode.angelitord.models.GroupStatus
 import com.jbncode.angelitord.models.InvitePreview
@@ -11,6 +14,7 @@ import com.jbncode.angelitord.utils.AngelitoAssigner
 import com.jbncode.angelitord.utils.PreferencesManager
 import com.jbncode.angelitord.utils.ADMIN_INACTIVE_DAYS
 import com.jbncode.angelitord.utils.MAX_GROUP_MEMBERS
+import com.jbncode.angelitord.utils.MAX_GROUP_NAME
 import com.jbncode.angelitord.utils.groupDetailsError
 import com.jbncode.angelitord.utils.hasEventPassed
 import com.jbncode.angelitord.utils.adminCandidates
@@ -28,6 +32,7 @@ import com.google.firebase.firestore.Source
 import com.google.firebase.firestore.Transaction
 import com.google.firebase.firestore.toObject
 import com.google.firebase.messaging.FirebaseMessaging
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
@@ -58,8 +63,12 @@ const val MAX_USER_NAME = 50
 class AngelitoRepository @Inject constructor(
     private val firestore: FirebaseFirestore,
     private val preferencesManager: PreferencesManager,
-    private val auth: FirebaseAuth
+    private val auth: FirebaseAuth,
+    @param:ApplicationContext private val context: Context
 ) {
+    /** Mensajes de error en strings.xml [UI-07] */
+    private fun str(@StringRes id: Int, vararg args: Any): String = context.getString(id, *args)
+
     private val groupsCollection = firestore.collection("angelito_groups")
     private val usersCollection = firestore.collection("users")
     private val userSettingsCollection = firestore.collection("user_settings")
@@ -84,9 +93,9 @@ class AngelitoRepository @Inject constructor(
         val groupRef = groupsCollection.document(groupId)
         val code = firestore.runTransaction { transaction ->
             val group = transaction.get(groupRef).toObject<AngelitoGroup>()?.copy(groupId = groupId)
-                ?: throw Exception("Grupo no encontrado")
+                ?: throw Exception(str(R.string.repo_group_not_found))
             if (group.adminId != adminId) {
-                throw Exception("Solo el administrador puede generar el código")
+                throw Exception(str(R.string.repo_only_admin_code))
             }
             if (!rotate && group.inviteCode.isNotBlank()) return@runTransaction group.inviteCode
 
@@ -100,7 +109,7 @@ class AngelitoRepository @Inject constructor(
                     }
                 }
             }
-            val code = newCode ?: throw Exception("No se pudo generar el código. Inténtalo de nuevo")
+            val code = newCode ?: throw Exception(str(R.string.repo_code_failed))
 
             transaction.set(inviteCodesCollection.document(code), InvitePreview.from(group))
             transaction.update(groupRef, "inviteCode", code)
@@ -171,10 +180,7 @@ class AngelitoRepository @Inject constructor(
     } catch (e: FirebaseFirestoreException) {
         Result.failure(
             if (e.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
-                Exception(
-                    "No se pudo enviar la solicitud. El grupo ya no acepta solicitudes, " +
-                            "el código cambió o el organizador no te permite entrar"
-                )
+                Exception(str(R.string.repo_request_denied))
             } else e
         )
     } catch (e: Exception) {
@@ -258,23 +264,23 @@ class AngelitoRepository @Inject constructor(
 
         firestore.runTransaction { transaction ->
             val group = transaction.get(groupRef).toObject<AngelitoGroup>()
-                ?: throw Exception("Grupo no encontrado")
+                ?: throw Exception(str(R.string.repo_group_not_found))
             val request = transaction.get(requestRef).toObject<JoinRequest>()
 
             if (group.adminId != adminId) {
-                throw Exception("Solo el administrador puede aceptar solicitudes")
+                throw Exception(str(R.string.repo_only_admin_accept))
             }
             if (group.status != GroupStatus.PENDING && group.status != GroupStatus.READY) {
-                throw Exception("Este grupo ya hizo el sorteo y no acepta nuevos miembros")
+                throw Exception(str(R.string.repo_already_drawn))
             }
             if (group.isLocked) {
-                throw Exception("Este grupo está bloqueado y no acepta nuevos miembros")
+                throw Exception(str(R.string.repo_group_locked))
             }
             if (group.members.size >= MAX_GROUP_MEMBERS) {
-                throw Exception("El grupo ya tiene el máximo de $MAX_GROUP_MEMBERS miembros")
+                throw Exception(str(R.string.repo_group_full, MAX_GROUP_MEMBERS))
             }
             if (request == null || requesterId !in group.pendingRequests) {
-                throw Exception("Esta solicitud ya no está pendiente")
+                throw Exception(str(R.string.repo_request_not_pending))
             }
 
             val updatedMembers = group.members + requesterId
@@ -450,7 +456,9 @@ class AngelitoRepository @Inject constructor(
         locationAddress: String = "", // Dirección exacta del lugar
         locationPlaceName: String = "", // URL de la imagen del lugar
     ): Result<String> = try {
-        groupDetailsError(groupName, budget, eventDate)?.let { throw Exception(it) } // [G-03]
+        groupDetailsError(groupName, budget, eventDate)?.let {
+            throw Exception(str(it, MAX_GROUP_NAME)) // [G-03]
+        }
         val group = AngelitoGroup(
             groupName = groupName.trim(),
             adminId = adminId,
@@ -485,26 +493,26 @@ class AngelitoRepository @Inject constructor(
 
             firestore.runTransaction { transaction ->
                 val group = transaction.get(groupRef).toObject<AngelitoGroup>()
-                    ?: throw Exception("Grupo no encontrado")
+                    ?: throw Exception(str(R.string.repo_group_not_found))
 
                 // Verificar permisos: admin o el mismo usuario
                 if (requesterId != group.adminId && requesterId != userId) {
-                    throw Exception("No tienes permiso para remover este miembro")
+                    throw Exception(str(R.string.repo_no_permission_remove))
                 }
 
                 // No permitir que el admin se salga
                 if (userId == group.adminId) {
-                    throw Exception("El administrador primero debe pasar la administración")
+                    throw Exception(str(R.string.repo_admin_must_transfer))
                 }
 
                 if (!group.members.contains(userId)) {
-                    throw Exception("El usuario no está en el grupo")
+                    throw Exception(str(R.string.repo_user_not_in_group))
                 }
 
                 // Con el sorteo hecho solo se sale por cuenta propia y si ya terminó [M-05, M-11, M-12]
                 val isDrawn = group.status != GroupStatus.PENDING && group.status != GroupStatus.READY
                 if (isDrawn && !(requesterId == userId && group.isCompleted())) {
-                    throw Exception("No puedes salir después de que se ha realizado el sorteo")
+                    throw Exception(str(R.string.repo_cannot_leave_drawn))
                 }
 
                 val updatedMembers = group.members - userId
@@ -534,7 +542,7 @@ class AngelitoRepository @Inject constructor(
         firestore.runTransaction { transaction ->
             val group = getGroupAsAdmin(transaction, groupId, adminId)
             if (newAdminId !in group.adminCandidates()) {
-                throw Exception("Esa persona ya no está en el grupo")
+                throw Exception(str(R.string.repo_person_not_in_group))
             }
             transaction.update(groupRef, "adminId", newAdminId)
         }.await()
@@ -553,10 +561,7 @@ class AngelitoRepository @Inject constructor(
             .getTimestamp("lastActiveAt")
         val days = daysInactive(lastActive?.toDate()?.time)
         if (days < ADMIN_INACTIVE_DAYS) {
-            throw Exception(
-                "Todavía no se puede: el administrador debe pasar $ADMIN_INACTIVE_DAYS días " +
-                        "sin abrir la app y lleva $days"
-            )
+            throw Exception(str(R.string.repo_claim_too_soon, ADMIN_INACTIVE_DAYS, days))
         }
         groupsCollection.document(group.groupId).update("adminId", userId).await()
         Result.success(Unit)
@@ -622,9 +627,9 @@ class AngelitoRepository @Inject constructor(
 
     private fun getGroupAsAdmin(transaction: Transaction, groupId: String, adminId: String): AngelitoGroup {
         val group = transaction.get(groupsCollection.document(groupId)).toObject<AngelitoGroup>()
-            ?: throw Exception("Grupo no encontrado")
+            ?: throw Exception(str(R.string.repo_group_not_found))
         if (group.adminId != adminId) {
-            throw Exception("Ya no eres el administrador de este grupo")
+            throw Exception(str(R.string.repo_not_admin_anymore))
         }
         return group
     }
@@ -658,10 +663,10 @@ class AngelitoRepository @Inject constructor(
 
             val newLockedState = firestore.runTransaction { transaction ->
                 val group = transaction.get(groupRef).toObject<AngelitoGroup>()
-                    ?: throw Exception("Grupo no encontrado")
+                    ?: throw Exception(str(R.string.repo_group_not_found))
 
                 if (group.adminId != adminId) {
-                    throw Exception("Solo el administrador puede bloquear/desbloquear el grupo")
+                    throw Exception(str(R.string.repo_only_admin_lock))
                 }
 
                 val locked = !group.isLocked
@@ -703,20 +708,20 @@ class AngelitoRepository @Inject constructor(
 
             firestore.runTransaction { transaction ->
                 val group = transaction.get(groupRef).toObject<AngelitoGroup>()
-                    ?: throw Exception("Grupo no encontrado")
+                    ?: throw Exception(str(R.string.repo_group_not_found))
 
                 if (group.status != GroupStatus.READY) {
-                    throw Exception("El grupo no está listo para el sorteo")
+                    throw Exception(str(R.string.repo_not_ready))
                 }
 
                 if (group.members.size < 3) {
-                    throw Exception("Se necesitan al menos 3 miembros")
+                    throw Exception(str(R.string.repo_min_members))
                 }
 
                 // Generar asignaciones (todos dan y reciben, nadie se toca a sí mismo)
                 val assignments = AngelitoAssigner.assignAngelitos(group.members)
                 if (!AngelitoAssigner.validateAssignments(assignments)) {
-                    throw Exception("No se pudo generar un sorteo válido. Inténtalo de nuevo")
+                    throw Exception(str(R.string.repo_draw_failed))
                 }
 
                 assignments.forEach { (giverId, receiverId) ->
@@ -763,16 +768,16 @@ class AngelitoRepository @Inject constructor(
             // El grupo que ya está escuchando la pantalla: sin volver a leerlo [P-02]
             val group = knownGroup?.takeIf { it.groupId == groupId }
                 ?: groupsCollection.document(groupId).get().await().toObject<AngelitoGroup>()
-                ?: return Result.failure(Exception("Grupo no encontrado"))
+                ?: return Result.failure(Exception(str(R.string.repo_group_not_found)))
 
             if (group.status != GroupStatus.ASSIGNED && group.status != GroupStatus.REVEALED) {
-                return Result.failure(Exception("Aún no se han asignado los angelitos"))
+                return Result.failure(Exception(str(R.string.repo_not_assigned)))
             }
 
             val assignmentRef = assignmentsCollection(groupId).document(userId)
             val assignment = assignmentRef.get().await()
             val receiverId = assignment.getString("receiverId")
-                ?: return Result.failure(Exception("No tienes asignación en este grupo"))
+                ?: return Result.failure(Exception(str(R.string.repo_no_assignment)))
 
             // La primera vez que lo abre: viewedAt en su asignación [A-05] y su uid en el grupo,
             // para que el admin sepa cuántos lo vieron [S-07]. No se espera la respuesta: si
@@ -838,7 +843,7 @@ class AngelitoRepository @Inject constructor(
         if (group != null) {
             Result.success(group.copy(groupId = doc.id))
         } else {
-            Result.failure(Exception("Grupo no encontrado"))
+            Result.failure(Exception(str(R.string.repo_group_not_found)))
         }
     } catch (e: Exception) {
         Result.failure(e)
@@ -894,19 +899,19 @@ class AngelitoRepository @Inject constructor(
         return try {
             val groupRef = groupsCollection.document(groupId)
             val group = groupRef.get().await().toObject<AngelitoGroup>() ?: return Result.failure(
-                Exception("Grupo no encontrado")
+                Exception(str(R.string.repo_group_not_found))
             )
 
             if (group.adminId != adminId) {
-                return Result.failure(Exception("Solo el administrador puede disolver el sorteo"))
+                return Result.failure(Exception(str(R.string.repo_only_admin_dissolve)))
             }
 
             if (group.status != GroupStatus.ASSIGNED && group.status != GroupStatus.REVEALED) {
-                return Result.failure(Exception("No hay sorteo para disolver"))
+                return Result.failure(Exception(str(R.string.repo_no_draw)))
             }
 
             if (hasEventPassed(group.eventDate)) {
-                return Result.failure(Exception("No se puede disolver después de la fecha del evento")) // [S-08]
+                return Result.failure(Exception(str(R.string.repo_dissolve_after_event))) // [S-08]
             }
 
             // S-12: quitar a los anonimizados (nunca al admin)
@@ -968,14 +973,14 @@ class AngelitoRepository @Inject constructor(
         return try {
             val groupRef = groupsCollection.document(groupId)
             val group = groupRef.get().await().toObject<AngelitoGroup>() ?: return Result.failure(
-                Exception("Grupo no encontrado")
+                Exception(str(R.string.repo_group_not_found))
             )
 
             if (group.adminId != adminId) {
-                return Result.failure(Exception("Solo el administrador puede editar el grupo"))
+                return Result.failure(Exception(str(R.string.repo_only_admin_edit)))
             }
             groupDetailsError(groupName, budget, eventDate, previous = group)?.let {
-                return Result.failure(Exception(it)) // [G-03]
+                return Result.failure(Exception(str(it, MAX_GROUP_NAME))) // [G-03]
             }
 
             val updates = mutableMapOf<String, Any?>(
@@ -1009,7 +1014,7 @@ class AngelitoRepository @Inject constructor(
         if (user != null) {
             Result.success(user)
         } else {
-            Result.failure(Exception("Usuario no encontrado"))
+            Result.failure(Exception(str(R.string.repo_user_not_found)))
         }
     } catch (e: Exception) {
         Result.failure(e)
