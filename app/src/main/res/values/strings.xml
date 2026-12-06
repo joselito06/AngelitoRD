@@ -517,4 +517,64 @@
     <string name="delete_account_data_error">No se pudieron borrar tus datos. Tu cuenta no fue eliminada; vuelve a intentarlo</string>
     <string name="delete_account_relogin">Por seguridad, cierra sesión, vuelve a entrar e inténtalo de nuevo</string>
     <string name="delete_account_error">No se pudo eliminar la cuenta. Vuelve a intentarlo</string>
+
+    <!-- Acerca de [UI-07] -->
+    <string name="about_title">Acerca de</string>
+    <string name="about_tagline">🎁 La mejor app para tu Angelito</string>
+    <string name="about_description">Angelito RD es la aplicación perfecta para organizar tu intercambio de regalos navideños con amigos, familia y compañeros de trabajo. Crea grupos, invita participantes y realiza sorteos de forma fácil y divertida.</string>
+    <string name="about_features">Características</string>
+    <string name="about_feature_groups">Crea grupos</string>
+    <string name="about_feature_groups_body">Organiza intercambios con tu familia, amigos o compañeros</string>
+    <string name="about_feature_draw">Sorteos automáticos</string>
+    <string name="about_feature_draw_body">Asignación aleatoria y justa para todos los participantes</string>
+    <string name="about_feature_notifications">Notificaciones</string>
+    <string name="about_feature_notifications_body">Mantente al día con actualizaciones de tus grupos</string>
+    <string name="about_feature_secure">Privado y seguro</string>
+    <string name="about_feature_secure_body">Tus datos están protegidos con Firebase</string>
+    <string name="about_made_in">Desarrollado con ❤️ en República Dominicana</string>
+    <string name="about_copyright">© 2024 Angelito RD</string>
+    <string name="about_follow">Síguenos</string>
+    <string name="about_email">Email</string>
+    <string name="about_web">Web</string>
+    <string name="about_share">Compartir</string>
+    <string name="about_licenses">Licencias de código abierto</string>
+
+    <!-- Ayuda y soporte [UI-07] -->
+    <string name="help_title">Ayuda y soporte</string>
+    <string name="help_need_help">¿Necesitas ayuda?</string>
+    <string name="help_intro">Estamos aquí para ayudarte. Contáctanos por cualquiera de estos medios.</string>
+    <string name="help_contact">Contáctanos</string>
+    <string name="help_email">Email</string>
+    <string name="help_email_response">Respuesta en 24–48 horas</string>
+    <string name="help_email_subject">Soporte Angelito RD</string>
+    <string name="help_whatsapp">WhatsApp</string>
+    <string name="help_phone">Teléfono</string>
+    <string name="help_no_contact">Sin contacto</string>
+    <string name="help_hours">Lun-Vie: 9AM - 6PM</string>
+    <string name="help_faq">Preguntas frecuentes</string>
+    <string name="help_faq_expanded">Abierta</string>
+    <string name="help_faq_collapsed">Cerrada</string>
+    <string name="help_q_create">¿Cómo creo un grupo?</string>
+    <string name="help_a_create">Ve a la pantalla principal y toca el botón “+”. Ingresa el nombre del grupo, presupuesto (opcional), y fecha del evento. Luego invita a los participantes.</string>
+    <string name="help_q_draw">¿Cómo realizo un sorteo?</string>
+    <string name="help_a_draw">Como administrador del grupo, ve a los detalles del grupo y toca “Realizar sorteo”. El sistema asignará aleatoriamente a cada participante su angelito.</string>
+    <string name="help_q_who_gives">¿Puedo ver a quién le toca darme regalo?</string>
+    <string name="help_a_who_gives">No, esto arruinaría la sorpresa. Solo puedes ver a quién debes darle regalo tú. La magia del Angelito es la sorpresa.</string>
+    <string name="help_q_redraw">¿Puedo hacer otro sorteo si no me gusta el resultado?</string>
+    <string name="help_a_redraw">Una vez realizado el sorteo, no se puede rehacer automáticamente. Esto mantiene la integridad del juego. Si hay un problema real, contacta a soporte.</string>
+    <string name="help_q_invite">¿Cómo invito personas a mi grupo?</string>
+    <string name="help_a_invite">Puedes compartir el código del grupo o enviar invitaciones directamente desde la aplicación. Los invitados recibirán una notificación.</string>
+    <string name="help_q_edit">¿Puedo editar un grupo después de crearlo?</string>
+    <string name="help_a_edit">Sí, como administrador puedes editar el nombre, presupuesto, fecha y descripción. También puedes agregar o remover participantes antes del sorteo.</string>
+    <string name="help_q_many">¿Puedo estar en varios grupos?</string>
+    <string name="help_a_many">¡Sí! Puedes participar en tantos grupos como quieras. La app te mantiene organizado mostrándote todos tus grupos activos.</string>
+    <string name="help_q_free">¿La aplicación es gratis?</string>
+    <string name="help_a_free">Sí, Angelito RD es completamente gratuita. Podrás crear grupos ilimitados y usar todas las funciones sin costo alguno.</string>
+    <string name="help_q_secure">¿Mis datos están seguros?</string>
+    <string name="help_a_secure">Sí, todos tus datos están protegidos con Firebase y encriptación SSL. Lee nuestra Política de Privacidad para más detalles.</string>
+    <string name="help_q_delete">¿Cómo elimino mi cuenta?</string>
+    <string name="help_a_delete">Ve a Configuración &gt; Zona peligrosa &gt; Eliminar cuenta. Esta acción es irreversible y eliminará todos tus datos permanentemente.</string>
+    <string name="help_videos">Video tutoriales</string>
+    <string name="help_videos_body">Aprende a usar la app paso a paso</string>
+    <string name="help_videos_button">Ver tutoriales</string>
 </resources>

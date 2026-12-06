@@ -13,6 +13,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -32,7 +35,7 @@ fun AboutScreen(
     Scaffold(
         topBar = {
             AppTopBar(
-                title = "Acerca de",
+                title = stringResource(R.string.about_title),
                 onNavigationClick = onNavigateBack
             )
         }
@@ -50,7 +53,7 @@ fun AboutScreen(
             // Logo de la app
             Image(
                 painter = painterResource(id = R.drawable.ic_launcher_foreground),
-                contentDescription = "Logo de Angelito RD",
+                contentDescription = stringResource(R.string.common_logo_description),
                 modifier = Modifier.size(120.dp)
             )
 
@@ -58,7 +61,7 @@ fun AboutScreen(
 
             // Nombre de la app
             Text(
-                text = "Angelito RD",
+                text = stringResource(R.string.common_app_title),
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
@@ -68,7 +71,7 @@ fun AboutScreen(
 
             // Versión
             Text(
-                text = "Versión ${stringResource(R.string.app_version_name)}",
+                text = stringResource(R.string.settings_version, stringResource(R.string.app_version_name)),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -86,16 +89,14 @@ fun AboutScreen(
                     modifier = Modifier.padding(20.dp)
                 ) {
                     Text(
-                        text = "🎁 La mejor app para tu Angelito",
+                        text = stringResource(R.string.about_tagline),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSecondaryContainer
                     )
                     Spacer(modifier = Modifier.height(12.dp))
                     Text(
-                        text = "Angelito RD es la aplicación perfecta para organizar tu intercambio " +
-                                "de regalos navideños con amigos, familia y compañeros de trabajo. " +
-                                "Crea grupos, invita participantes y realiza sorteos de forma fácil y divertida.",
+                        text = stringResource(R.string.about_description),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSecondaryContainer,
                         textAlign = TextAlign.Justify
@@ -107,36 +108,38 @@ fun AboutScreen(
 
             // Características
             Text(
-                text = "Características",
+                text = stringResource(R.string.about_features),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics { heading() }
             )
 
             Spacer(modifier = Modifier.height(16.dp))
 
             FeatureItem(
                 icon = Icons.Default.Group,
-                title = "Crea Grupos",
-                description = "Organiza intercambios con tu familia, amigos o compañeros"
+                title = stringResource(R.string.about_feature_groups),
+                description = stringResource(R.string.about_feature_groups_body)
             )
 
             FeatureItem(
                 icon = Icons.Default.Shuffle,
-                title = "Sorteos Automáticos",
-                description = "Asignación aleatoria y justa para todos los participantes"
+                title = stringResource(R.string.about_feature_draw),
+                description = stringResource(R.string.about_feature_draw_body)
             )
 
             FeatureItem(
                 icon = Icons.Default.Notifications,
-                title = "Notificaciones",
-                description = "Mantente al día con actualizaciones de tus grupos"
+                title = stringResource(R.string.about_feature_notifications),
+                description = stringResource(R.string.about_feature_notifications_body)
             )
 
             FeatureItem(
                 icon = Icons.Default.Security,
-                title = "Privado y Seguro",
-                description = "Tus datos están protegidos con Firebase"
+                title = stringResource(R.string.about_feature_secure),
+                description = stringResource(R.string.about_feature_secure_body)
             )
 
             Spacer(modifier = Modifier.height(32.dp))
@@ -159,12 +162,12 @@ fun AboutScreen(
                         Spacer(modifier = Modifier.width(12.dp))
                         Column {
                             Text(
-                                text = "Desarrollado con ❤️ en República Dominicana",
+                                text = stringResource(R.string.about_made_in),
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = FontWeight.Medium
                             )
                             Text(
-                                text = "© 2024 Angelito RD",
+                                text = stringResource(R.string.about_copyright),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -177,10 +180,12 @@ fun AboutScreen(
 
             // Contacto y redes sociales
             Text(
-                text = "Síguenos",
+                text = stringResource(R.string.about_follow),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.fillMaxWidth()
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics { heading() }
             )
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -191,19 +196,19 @@ fun AboutScreen(
             ) {
                 SocialButton(
                     icon = Icons.Default.Email,
-                    label = "Email",
+                    label = stringResource(R.string.about_email),
                     onClick = { ShareHelper.openSupportEmail(context) }
                 )
 
                 SocialButton(
                     icon = Icons.Default.Web,
-                    label = "Web",
+                    label = stringResource(R.string.about_web),
                     onClick = { /*ShareHelper.openWebsite(context)*/ }
                 )
 
                 SocialButton(
                     icon = Icons.Default.Share,
-                    label = "Compartir",
+                    label = stringResource(R.string.about_share),
                     onClick = { ShareHelper.shareApp(context) }
                 )
             }
@@ -214,7 +219,7 @@ fun AboutScreen(
             TextButton(
                 onClick = { /* TODO: Mostrar licencias */ }
             ) {
-                Text("Licencias de código abierto")
+                Text(stringResource(R.string.about_licenses))
             }
 
             Spacer(modifier = Modifier.height(16.dp))
@@ -265,6 +270,8 @@ fun SocialButton(
     Column(
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
+        // El botón lleva la descripción; el texto de abajo se oculta a TalkBack para no
+        // leer lo mismo dos veces [UI-08]
         IconButton(
             onClick = onClick,
             modifier = Modifier.size(48.dp)
@@ -279,7 +286,8 @@ fun SocialButton(
         Text(
             text = label,
             style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.clearAndSetSemantics {}
         )
     }
 }

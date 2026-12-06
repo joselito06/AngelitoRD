@@ -12,8 +12,13 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.jbncode.angelitord.R
 import com.jbncode.angelitord.ui.components.AppTopBar
 import com.jbncode.angelitord.ui.components.WhatsApp
 
@@ -28,7 +33,7 @@ fun HelpAndSupportScreen(
     Scaffold(
         topBar = {
             AppTopBar(
-                title = "Ayuda y Soporte",
+                title = stringResource(R.string.help_title),
                 onNavigationClick = onNavigateBack
             )
         }
@@ -51,14 +56,14 @@ fun HelpAndSupportScreen(
                     modifier = Modifier.padding(20.dp)
                 ) {
                     Text(
-                        text = "¿Necesitas ayuda?",
+                        text = stringResource(R.string.help_need_help),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Estamos aquí para ayudarte. Contáctanos por cualquiera de estos medios.",
+                        text = stringResource(R.string.help_intro),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
@@ -69,22 +74,23 @@ fun HelpAndSupportScreen(
 
             // Métodos de contacto
             Text(
-                text = "Contáctanos",
+                text = stringResource(R.string.help_contact),
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.semantics { heading() }
             )
 
             Spacer(modifier = Modifier.height(12.dp))
 
             ContactMethodCard(
                 icon = Icons.Default.Email,
-                title = "Email",
+                title = stringResource(R.string.help_email),
                 subtitle = "soporte.angelitord@gmail.com",
-                description = "Respuesta en 24-48 horas",
+                description = stringResource(R.string.help_email_response),
                 onClick = {
                     val intent = Intent(Intent.ACTION_SENDTO).apply {
                         data = Uri.parse("mailto:soporte.angelitord@gmail.com")
-                        putExtra(Intent.EXTRA_SUBJECT, "Soporte Angelito RD")
+                        putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.help_email_subject))
                     }
                     context.startActivity(intent)
                 }
@@ -92,10 +98,10 @@ fun HelpAndSupportScreen(
 
             ContactMethodCard(
                 icon = Icons.WhatsApp,
-                title = "WhatsApp",
+                title = stringResource(R.string.help_whatsapp),
                 //subtitle = "+1 (809) 555-0123",
-                subtitle = "Sin contacto",
-                description = "Lun-Vie: 9AM - 6PM",
+                subtitle = stringResource(R.string.help_no_contact),
+                description = stringResource(R.string.help_hours),
                 onClick = {
                     /*val intent = Intent(Intent.ACTION_VIEW).apply {
                         data = Uri.parse("https://wa.me/18095550123")
@@ -106,10 +112,10 @@ fun HelpAndSupportScreen(
 
             ContactMethodCard(
                 icon = Icons.Default.Phone,
-                title = "Teléfono",
+                title = stringResource(R.string.help_phone),
                 //subtitle = "+1 (809) 555-0123",
-                subtitle = "Sin contacto",
-                description = "Lun-Vie: 9AM - 6PM",
+                subtitle = stringResource(R.string.help_no_contact),
+                description = stringResource(R.string.help_hours),
                 onClick = {
                     /*val intent = Intent(Intent.ACTION_DIAL).apply {
                         data = Uri.parse("tel:+18095550123")
@@ -122,72 +128,28 @@ fun HelpAndSupportScreen(
 
             // FAQs
             Text(
-                text = "Preguntas Frecuentes",
+                text = stringResource(R.string.help_faq),
                 style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.semantics { heading() }
             )
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            FAQItem(
-                question = "¿Cómo creo un grupo?",
-                answer = "Ve a la pantalla principal y toca el botón '+'. Ingresa el nombre del grupo, " +
-                        "presupuesto (opcional), y fecha del evento. Luego invita a los participantes."
-            )
-
-            FAQItem(
-                question = "¿Cómo realizo un sorteo?",
-                answer = "Como administrador del grupo, ve a los detalles del grupo y toca 'Realizar Sorteo'. " +
-                        "El sistema asignará aleatoriamente a cada participante su angelito."
-            )
-
-            FAQItem(
-                question = "¿Puedo ver a quién le toca darme regalo?",
-                answer = "No, esto arruinaría la sorpresa. Solo puedes ver a quién debes darle regalo tú. " +
-                        "La magia del Angelito es la sorpresa."
-            )
-
-            FAQItem(
-                question = "¿Puedo hacer otro sorteo si no me gusta el resultado?",
-                answer = "Una vez realizado el sorteo, no se puede rehacer automáticamente. Esto mantiene " +
-                        "la integridad del juego. Si hay un problema real, contacta a soporte."
-            )
-
-            FAQItem(
-                question = "¿Cómo invito personas a mi grupo?",
-                answer = "Puedes compartir el código del grupo o enviar invitaciones directamente desde " +
-                        "la aplicación. Los invitados recibirán una notificación."
-            )
-
-            FAQItem(
-                question = "¿Puedo editar un grupo después de crearlo?",
-                answer = "Sí, como administrador puedes editar el nombre, presupuesto, fecha y descripción. " +
-                        "También puedes agregar o remover participantes antes del sorteo."
-            )
-
-            FAQItem(
-                question = "¿Puedo estar en varios grupos?",
-                answer = "¡Sí! Puedes participar en tantos grupos como quieras. La app te mantiene " +
-                        "organizado mostrándote todos tus grupos activos."
-            )
-
-            FAQItem(
-                question = "¿La aplicación es gratis?",
-                answer = "Sí, Angelito RD es completamente gratuita. Podrás crear grupos ilimitados " +
-                        "y usar todas las funciones sin costo alguno."
-            )
-
-            FAQItem(
-                question = "¿Mis datos están seguros?",
-                answer = "Sí, todos tus datos están protegidos con Firebase y encriptación SSL. " +
-                        "Lee nuestra Política de Privacidad para más detalles."
-            )
-
-            FAQItem(
-                question = "¿Cómo elimino mi cuenta?",
-                answer = "Ve a Configuración > Zona Peligrosa > Eliminar Cuenta. Esta acción es " +
-                        "irreversible y eliminará todos tus datos permanentemente."
-            )
+            listOf(
+                R.string.help_q_create to R.string.help_a_create,
+                R.string.help_q_draw to R.string.help_a_draw,
+                R.string.help_q_who_gives to R.string.help_a_who_gives,
+                R.string.help_q_redraw to R.string.help_a_redraw,
+                R.string.help_q_invite to R.string.help_a_invite,
+                R.string.help_q_edit to R.string.help_a_edit,
+                R.string.help_q_many to R.string.help_a_many,
+                R.string.help_q_free to R.string.help_a_free,
+                R.string.help_q_secure to R.string.help_a_secure,
+                R.string.help_q_delete to R.string.help_a_delete
+            ).forEach { (question, answer) ->
+                FAQItem(question = stringResource(question), answer = stringResource(answer))
+            }
 
             Spacer(modifier = Modifier.height(32.dp))
 
@@ -210,12 +172,12 @@ fun HelpAndSupportScreen(
                         Spacer(modifier = Modifier.width(16.dp))
                         Column {
                             Text(
-                                text = "Video Tutoriales",
+                                text = stringResource(R.string.help_videos),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "Aprende a usar la app paso a paso",
+                                text = stringResource(R.string.help_videos_body),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -233,7 +195,7 @@ fun HelpAndSupportScreen(
                     ) {
                         Icon(Icons.Default.VideoLibrary, contentDescription = null)
                         Spacer(modifier = Modifier.width(8.dp))
-                        Text("Ver Tutoriales")
+                        Text(stringResource(R.string.help_videos_button))
                     }
                 }
             }
@@ -313,11 +275,14 @@ fun FAQItem(
     answer: String
 ) {
     var expanded by remember { mutableStateOf(false) }
+    // TalkBack dice si la respuesta está abierta o cerrada [UI-08]
+    val state = stringResource(if (expanded) R.string.help_faq_expanded else R.string.help_faq_collapsed)
 
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp),
+            .padding(vertical = 4.dp)
+            .semantics { stateDescription = state },
         onClick = { expanded = !expanded }
     ) {
         Column(
