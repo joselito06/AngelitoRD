@@ -178,15 +178,15 @@ Al terminar un requisito, cambia su Estado aquí y en la hoja.
 
 | ID | Requisito | Tipo | Estado | Prioridad | Fase | Rol | Notas técnicas |
 |---|---|---|---|---|---|---|---|
-| UI-01 | Paleta de marca navideña (rojo, verde, dorado) y dynamicColor = false | Sugerido | No existe | Alta | 3 | Usuario | Hoy en Android 12+ la app toma los colores del fondo de pantalla; la paleta propia es el morado de plantilla |
-| UI-02 | Barra de estado compatible con Android 15 (pantalla borde a borde) | Corrección | Con error | Baja | 3 | Usuario | window.statusBarColor ya no tiene efecto |
+| UI-01 | Paleta de marca navideña (rojo, verde, dorado) y dynamicColor = false | Sugerido | Funciona | Alta | 3 | Usuario | Hecho: ui/theme/Color.kt y Theme.kt, claro y oscuro, sin color dinámico. Primario #A8102A, secundario #1B6B3A, terciario #7A5900 (oscuro: #FFB3B6, #8AD79A, #F0C048). Todo texto ≥ 4.5:1 |
+| UI-02 | Barra de estado compatible con Android 15 (pantalla borde a borde) | Corrección | Funciona | Baja | 3 | Usuario | Hecho: sin window.statusBarColor; enableEdgeToEdge con íconos según el tema de la app; cada pantalla usa el padding de su Scaffold y los formularios imePadding |
 | UI-03 | Indicador de pasos en el detalle del grupo: Crear → Invitar → Sortear → Intercambio | Sugerido | No existe | Alta | 3 | Usuario | También funciona como tutorial (T-03) |
 | UI-04 | Avatares con iniciales de colores en la lista de miembros | Sugerido | No existe | Media | 3 | Usuario | Ver C-13 |
 | UI-05 | Tarjetas de la pantalla principal con miembros que faltan, días para el evento y presupuesto | Sugerido | Parcial | Media | 3 | Usuario | |
 | UI-06 | Pantalla sin grupos con ilustración y botones "Crear grupo" y "Unirme" | Sugerido | Parcial | Media | 3 | Usuario | Reemplaza el diálogo del botón + |
 | UI-07 | Mover todos los textos a strings.xml | Sugerido | No existe | Media | 3 | Sistema | Hoy están escritos en el código |
 | UI-08 | Accesibilidad: descripciones de íconos, tamaño de toque y contraste | Sugerido | Parcial | Media | 3 | Usuario | Muchos íconos tienen contentDescription = null |
-| UI-09 | Pantalla de inicio (splash) con el logo | Sugerido | No existe | Baja | 3 | Usuario | API de Splash Screen de Android 12 |
+| UI-09 | Pantalla de inicio (splash) con el logo | Sugerido | Funciona | Baja | 3 | Usuario | Hecho: core-splashscreen, tema Theme.AngelitoRD.Starting, logo ic_splash_logo sobre rojo de marca (#1A1111 en oscuro) |
 
 ## Tutoriales y ayuda
 

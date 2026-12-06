@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tema oscuro del sistema [UI-01, UI-09] -->
+    <color name="splash_background">#FF1A1111</color>
+    <color name="window_background">#FF1A1111</color>
+</resources>

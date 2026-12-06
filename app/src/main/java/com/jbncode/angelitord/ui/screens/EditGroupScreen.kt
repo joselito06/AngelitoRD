@@ -94,6 +94,9 @@ fun EditGroupScreen(
             modifier = modifier
                 .fillMaxSize()
                 .padding(padding)
+                // El teclado no tapa los campos [UI-02]
+                .consumeWindowInsets(padding)
+                .imePadding()
                 .padding(16.dp)
                 .verticalScroll(scrollState),
             horizontalAlignment = Alignment.CenterHorizontally

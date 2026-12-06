@@ -130,6 +130,9 @@ fun JoinGroupScreen(
             modifier = modifier
                 .fillMaxSize()
                 .padding(padding)
+                // El teclado no tapa el campo del código [UI-02]
+                .consumeWindowInsets(padding)
+                .imePadding()
                 .verticalScroll(rememberScrollState())
                 .padding(24.dp),
             horizontalAlignment = Alignment.CenterHorizontally

@@ -1,5 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <style name="Theme.AngelitoRD" parent="android:Theme.Material.Light.NoActionBar" />
+    <style name="Theme.AngelitoRD" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window_background</item>
+    </style>
+
+    <!-- Pantalla de inicio con el logo (core-splashscreen) [UI-09].
+         MainActivity llama a installSplashScreen() y después pasa a Theme.AngelitoRD. -->
+    <style name="Theme.AngelitoRD.Starting" parent="Theme.SplashScreen">
+        <item name="windowSplashScreenBackground">@color/splash_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_logo</item>
+        <item name="postSplashScreenTheme">@style/Theme.AngelitoRD</item>
+    </style>
 </resources>

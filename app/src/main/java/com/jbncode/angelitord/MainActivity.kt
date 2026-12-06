@@ -2,9 +2,11 @@ package com.jbncode.angelitord
 
 import android.content.Context
 import android.content.Intent
+import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
@@ -27,6 +29,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.DialogProperties
+import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.compose.NavHost
@@ -112,6 +115,10 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
+        // Pantalla de inicio con el logo [UI-09]: antes de super.onCreate.
+        // La sesión y la versión mínima se leen al instante (Firebase Auth y Remote Config
+        // ya cargados en JetPackApp), así que no hace falta retenerla más.
+        installSplashScreen()
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) handleIntent(intent)
 
@@ -124,35 +131,55 @@ class MainActivity : ComponentActivity() {
             osmdroidBasePath = cacheDir
             osmdroidTileCache = cacheDir.resolve("osm_tiles")
         }
+        // Borde a borde [UI-02]: barras del sistema transparentes; cada pantalla aplica
+        // los insets con el padding de su Scaffold.
         enableEdgeToEdge()
         setContent {
             val context = LocalContext.current
             val showUpdate by settingsViewModel.showForceUpdate.collectAsState()
 
             val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
+            val darkTheme = settings.darkThemeEnabled
 
-            if (showUpdate) {
-                // Bloqueamos la app mostrando SOLO el diálogo
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    ForceUpdateDialog(context)
-                }
-            } else {
-                // Si la versión es correcta, cargamos la navegación normal de la App
-                AngelitoRDTheme(
-                    darkTheme = settings.darkThemeEnabled
+            // Íconos de las barras claros u oscuros según el tema de la app,
+            // que puede ser distinto al del sistema
+            DisposableEffect(darkTheme) {
+                enableEdgeToEdge(
+                    statusBarStyle = SystemBarStyle.auto(
+                        Color.TRANSPARENT,
+                        Color.TRANSPARENT
+                    ) { darkTheme },
+                    navigationBarStyle = SystemBarStyle.auto(
+                        LightNavigationScrim,
+                        DarkNavigationScrim
+                    ) { darkTheme }
+                )
+                onDispose {}
+            }
+
+            AngelitoRDTheme(darkTheme = darkTheme) {
+                Surface(
+                    modifier = Modifier.fillMaxSize(),
+                    color = MaterialTheme.colorScheme.background
                 ) {
-                    Surface(
-                        modifier = Modifier.fillMaxSize(),
-                        color = MaterialTheme.colorScheme.background
-                    ) {
+                    if (showUpdate) {
+                        // Bloqueamos la app mostrando SOLO el diálogo
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            ForceUpdateDialog(context)
+                        }
+                    } else {
+                        // Si la versión es correcta, cargamos la navegación normal de la App
                         AngelitoApp()
                     }
                 }
             }
-
         }
     }
 }
+
+/** Velo de la barra de navegación de 3 botones (la de gestos queda transparente). */
+private val LightNavigationScrim = Color.argb(0xE6, 0xFF, 0xFF, 0xFF)
+private val DarkNavigationScrim = Color.argb(0x80, 0x1B, 0x1B, 0x1B)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
