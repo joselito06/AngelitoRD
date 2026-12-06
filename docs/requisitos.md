@@ -184,8 +184,8 @@ Al terminar un requisito, cambia su Estado aquí y en la hoja.
 | UI-04 | Avatares con iniciales de colores en la lista de miembros | Sugerido | No existe | Media | 3 | Usuario | Ver C-13 |
 | UI-05 | Tarjetas de la pantalla principal con miembros que faltan, días para el evento y presupuesto | Sugerido | Parcial | Media | 3 | Usuario | |
 | UI-06 | Pantalla sin grupos con ilustración y botones "Crear grupo" y "Unirme" | Sugerido | Parcial | Media | 3 | Usuario | Reemplaza el diálogo del botón + |
-| UI-07 | Mover todos los textos a strings.xml | Sugerido | No existe | Media | 3 | Sistema | Hoy están escritos en el código |
-| UI-08 | Accesibilidad: descripciones de íconos, tamaño de toque y contraste | Sugerido | Parcial | Media | 3 | Usuario | Muchos íconos tienen contentDescription = null |
+| UI-07 | Mover todos los textos a strings.xml | Sugerido | Funciona | Media | 3 | Sistema | Hecho: pantallas, diálogos, notificaciones y errores (ViewModels y repositorio con @ApplicationContext; groupDetailsError devuelve @StringRes). Plurales para miembros y días |
+| UI-08 | Accesibilidad: descripciones de íconos, tamaño de toque y contraste | Sugerido | Funciona | Media | 3 | Usuario | Hecho: descripción en los íconos con acción (null solo en decorativos), filas de casilla e interruptor como un solo control de 48 dp, alturas mínimas en vez de fijas para letra grande, headings, estado de preguntas y requisitos, borrar grupo desde las acciones de TalkBack. Contraste en UI-01 |
 | UI-09 | Pantalla de inicio (splash) con el logo | Sugerido | Funciona | Baja | 3 | Usuario | Hecho: core-splashscreen, tema Theme.AngelitoRD.Starting, logo ic_splash_logo sobre rojo de marca (#1A1111 en oscuro) |
 
 ## Tutoriales y ayuda

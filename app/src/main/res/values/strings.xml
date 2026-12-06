@@ -298,7 +298,6 @@
     <string name="group_form_budget_placeholder">Ej: 1000</string>
     <string name="group_form_currency_prefix">"RD$ "</string>
     <string name="group_form_pick_date">Seleccionar fecha del evento</string>
-    <string name="group_form_date_description">Fecha del evento: %1$s. Toca para cambiarla</string>
     <string name="group_form_description">Descripción (opcional)</string>
     <string name="group_form_description_placeholder">Ej: Intercambio de regalos navideños</string>
     <string name="group_form_description_placeholder_edit">Detalles adicionales del evento</string>
@@ -623,7 +622,8 @@
     <string name="privacy_3_title">3. Compartir Información</string>
     <string name="privacy_3_body">3.1. No vendemos tu información personal a terceros.\n\n3.2. Compartimos información limitada con:\n\n• Firebase/Google Cloud: Para almacenamiento y autenticación\n• Servicios de análisis: Datos anónimos para mejorar la app\n\n3.3. Podemos compartir información si:\n• Lo requiere la ley\n• Es necesario proteger nuestros derechos\n• Tienes tu consentimiento explícito\n\n3.4. Dentro de grupos:\n• Tu nombre y foto son visibles para otros miembros\n• Los administradores pueden ver tu email</string>
     <string name="privacy_4_title">4. Seguridad de los Datos</string>
-    <string name="privacy_4_body">4.1. Medidas de seguridad:\n• Cifrado SSL/TLS en todas las comunicaciones\n• Almacenamiento seguro en Firebase\n• Autenticación protegida\n• Acceso restringido a datos\n\n4.2. Tu responsabilidad:\n• Mantener tu contraseña segura\n• No compartir tu cuenta\n• Cerrar sesión en dispositivos compartidos\n\n4.3. Ningún sistema es 100% seguro. Te notificaremos si hay una brecha de seguridad que afecte tus datos.</string>
+    <!-- formatted="false": el "100%" no es un formato -->
+    <string name="privacy_4_body" formatted="false">4.1. Medidas de seguridad:\n• Cifrado SSL/TLS en todas las comunicaciones\n• Almacenamiento seguro en Firebase\n• Autenticación protegida\n• Acceso restringido a datos\n\n4.2. Tu responsabilidad:\n• Mantener tu contraseña segura\n• No compartir tu cuenta\n• Cerrar sesión en dispositivos compartidos\n\n4.3. Ningún sistema es 100% seguro. Te notificaremos si hay una brecha de seguridad que afecte tus datos.</string>
     <string name="privacy_5_title">5. Tus Derechos</string>
     <string name="privacy_5_body">Tienes derecho a:\n\n5.1. Acceder a tus datos:\n• Ver qué información tenemos sobre ti\n• Solicitar una copia de tus datos\n\n5.2. Corregir tus datos:\n• Actualizar información incorrecta\n• Modificar tu perfil\n\n5.3. Eliminar tus datos:\n• Borrar tu cuenta desde Configuración\n• Solicitar eliminación completa\n\n5.4. Controlar el uso:\n• Desactivar notificaciones\n• Limitar recopilación de datos\n• Exportar tus datos\n\n5.5. Para ejercer estos derechos, contacta con soporte@angelitord.com</string>
     <string name="privacy_6_title">6. Retención de Datos</string>
