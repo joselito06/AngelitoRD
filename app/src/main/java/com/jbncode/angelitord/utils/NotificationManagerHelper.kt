@@ -30,8 +30,6 @@ class NotificationManagerHelper @Inject constructor(
 
     companion object {
         const val CHANNEL_ID = "angelito_channel"
-        const val CHANNEL_NAME = "Notificaciones de Angelito"
-        const val CHANNEL_DESCRIPTION = "Notificaciones sobre sorteos y actualizaciones de grupos"
     }
 
     // Uno distinto por aviso: con la hora sola, dos avisos seguidos se pisaban
@@ -46,8 +44,13 @@ class NotificationManagerHelper @Inject constructor(
      */
     private fun createNotificationChannel() {
         val importance = NotificationManager.IMPORTANCE_HIGH
-        val channel = NotificationChannel(CHANNEL_ID, CHANNEL_NAME, importance).apply {
-            description = CHANNEL_DESCRIPTION
+        // Nombre y descripción en strings.xml: se ven en los ajustes de Android [UI-07]
+        val channel = NotificationChannel(
+            CHANNEL_ID,
+            context.getString(R.string.notification_channel_name),
+            importance
+        ).apply {
+            description = context.getString(R.string.notification_channel_description)
 
             // Aplicar configuraciones según preferencias
             enableVibration(preferencesManager.vibrationEnabled)
@@ -179,11 +182,11 @@ class NotificationManagerHelper @Inject constructor(
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_notification)
-            .setContentTitle("🎉 Notificación de Prueba")
-            .setContentText("Las notificaciones están funcionando correctamente")
+            .setContentTitle(context.getString(R.string.notification_test_title))
+            .setContentText(context.getString(R.string.notification_test_text))
             .setStyle(
                 NotificationCompat.BigTextStyle()
-                    .bigText("¡Excelente! Tu configuración de notificaciones está funcionando perfectamente. Recibirás notificaciones sobre sorteos, actualizaciones de grupos y más.")
+                    .bigText(context.getString(R.string.notification_test_big_text))
             )
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setAutoCancel(true)
