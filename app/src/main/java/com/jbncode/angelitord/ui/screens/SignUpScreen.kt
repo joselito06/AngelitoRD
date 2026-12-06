@@ -1,8 +1,8 @@
 package com.jbncode.angelitord.ui.screens
 
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -17,6 +17,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -24,7 +28,6 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jbncode.angelitord.R
@@ -72,10 +75,10 @@ fun SignUpScreen(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text("Crear Cuenta") },
+                title = { Text(stringResource(R.string.login_create_account)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateToLogin) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
                     }
                 }
             )
@@ -96,7 +99,7 @@ fun SignUpScreen(
             // Icono
             Icon(
                 painter = painterResource(id = R.drawable.ic_gift),
-                contentDescription = "Logo Angelito RD",
+                contentDescription = stringResource(R.string.common_logo_description),
                 modifier = Modifier.size(80.dp),
                 tint = MaterialTheme.colorScheme.primary
             )
@@ -104,14 +107,14 @@ fun SignUpScreen(
             Spacer(modifier = Modifier.height(16.dp))
 
             Text(
-                text = "¡Únete a Angelito RD!",
+                text = stringResource(R.string.signup_title),
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary
             )
 
             Text(
-                text = "Crea tu cuenta para organizar intercambios de regalos",
+                text = stringResource(R.string.signup_subtitle),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -122,8 +125,8 @@ fun SignUpScreen(
             OutlinedTextField(
                 value = name,
                 onValueChange = { name = it },
-                label = { Text("Nombre completo") },
-                placeholder = { Text("Juan Pérez") },
+                label = { Text(stringResource(R.string.signup_name)) },
+                placeholder = { Text(stringResource(R.string.signup_name_placeholder)) },
                 leadingIcon = {
                     Icon(Icons.Default.Person, contentDescription = null)
                 },
@@ -144,8 +147,8 @@ fun SignUpScreen(
             OutlinedTextField(
                 value = email,
                 onValueChange = { email = it.trim() },
-                label = { Text("Email") },
-                placeholder = { Text("ejemplo@email.com") },
+                label = { Text(stringResource(R.string.common_email)) },
+                placeholder = { Text(stringResource(R.string.common_email_placeholder)) },
                 leadingIcon = {
                     Icon(Icons.Default.Email, contentDescription = null)
                 },
@@ -166,8 +169,8 @@ fun SignUpScreen(
             OutlinedTextField(
                 value = password,
                 onValueChange = { password = it },
-                label = { Text("Contraseña") },
-                placeholder = { Text("Mínimo 6 caracteres") },
+                label = { Text(stringResource(R.string.common_password)) },
+                placeholder = { Text(stringResource(R.string.common_password_placeholder)) },
                 leadingIcon = {
                     Icon(Icons.Default.Lock, contentDescription = null)
                 },
@@ -179,9 +182,9 @@ fun SignUpScreen(
                             else
                                 Icons.Default.VisibilityOff,
                             contentDescription = if (passwordVisible)
-                                "Ocultar contraseña"
+                                stringResource(R.string.common_password_hide)
                             else
-                                "Mostrar contraseña"
+                                stringResource(R.string.common_password_show)
                         )
                     }
                 },
@@ -206,8 +209,8 @@ fun SignUpScreen(
             OutlinedTextField(
                 value = confirmPassword,
                 onValueChange = { confirmPassword = it },
-                label = { Text("Confirmar contraseña") },
-                placeholder = { Text("Repite tu contraseña") },
+                label = { Text(stringResource(R.string.signup_confirm_password)) },
+                placeholder = { Text(stringResource(R.string.signup_confirm_password_placeholder)) },
                 leadingIcon = {
                     Icon(Icons.Default.Lock, contentDescription = null)
                 },
@@ -219,9 +222,9 @@ fun SignUpScreen(
                             else
                                 Icons.Default.VisibilityOff,
                             contentDescription = if (confirmPasswordVisible)
-                                "Ocultar contraseña"
+                                stringResource(R.string.common_password_hide)
                             else
-                                "Mostrar contraseña"
+                                stringResource(R.string.common_password_show)
                         )
                     }
                 },
@@ -250,7 +253,7 @@ fun SignUpScreen(
                     if (password.isNotEmpty() && confirmPassword.isNotEmpty() &&
                         password != confirmPassword) {
                         Text(
-                            text = "Las contraseñas no coinciden",
+                            text = stringResource(R.string.auth_passwords_mismatch),
                             color = MaterialTheme.colorScheme.error
                         )
                     }
@@ -270,14 +273,14 @@ fun SignUpScreen(
                     modifier = Modifier.padding(16.dp)
                 ) {
                     Text(
-                        text = "Tu contraseña debe tener:",
+                        text = stringResource(R.string.signup_password_rules),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold
                     )
                     Spacer(modifier = Modifier.height(8.dp))
 
                     PasswordRequirement(
-                        text = "Mínimo 6 caracteres",
+                        text = stringResource(R.string.common_password_placeholder),
                         met = password.length >= 6
                     )
                 }
@@ -297,80 +300,68 @@ fun SignUpScreen(
                     containerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f)
                 )
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { termsAccepted = !termsAccepted }
-                        .padding(12.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Checkbox(
-                        checked = termsAccepted,
-                        onCheckedChange = { termsAccepted = it }
-                    )
-
-                    Spacer(modifier = Modifier.width(8.dp))
-
-                    Column {
-                        Text(
-                            text = buildAnnotatedString {
-                                append("Acepto los ")
-                                withStyle(
-                                    style = SpanStyle(
-                                        color = MaterialTheme.colorScheme.primary,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                ) {
-                                    append("Términos y Condiciones")
-                                }
-                                append(" y la ")
-                                withStyle(
-                                    style = SpanStyle(
-                                        color = MaterialTheme.colorScheme.primary,
-                                        fontWeight = FontWeight.Bold
-                                    )
-                                ) {
-                                    append("Política de Privacidad")
-                                }
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            modifier = Modifier.clickable {
-                                // Permitir hacer click en el texto también
-                                termsAccepted = !termsAccepted
-                            }
+                Column(modifier = Modifier.padding(12.dp)) {
+                    // Toda la fila es una sola casilla para TalkBack y para el dedo [UI-08]
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .toggleable(
+                                value = termsAccepted,
+                                role = Role.Checkbox,
+                                onValueChange = { termsAccepted = it }
+                            ),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Checkbox(
+                            checked = termsAccepted,
+                            onCheckedChange = null
                         )
 
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            modifier = Modifier.padding(top = 4.dp)
-                        ) {
-                            TextButton(
-                                onClick = onNavigateToTerms,
-                                contentPadding = PaddingValues(0.dp)
-                            ) {
-                                Text(
-                                    text = "Leer términos",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            }
+                        Spacer(modifier = Modifier.width(8.dp))
 
+                        val terms = stringResource(R.string.signup_terms)
+                        val privacy = stringResource(R.string.signup_privacy)
+                        val accept = stringResource(R.string.signup_accept, terms, privacy)
+                        Text(
+                            text = buildAnnotatedString {
+                                append(accept)
+                                val linkStyle = SpanStyle(
+                                    color = MaterialTheme.colorScheme.primary,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                listOf(terms, privacy).forEach { part ->
+                                    val start = accept.indexOf(part)
+                                    if (start >= 0) addStyle(linkStyle, start, start + part.length)
+                                }
+                            },
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(start = 40.dp)
+                    ) {
+                        TextButton(onClick = onNavigateToTerms) {
                             Text(
-                                text = "•",
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                text = stringResource(R.string.signup_read_terms),
+                                style = MaterialTheme.typography.labelMedium
                             )
+                        }
 
-                            TextButton(
-                                onClick = onNavigateToPrivacy,
-                                contentPadding = PaddingValues(0.dp)
-                            ) {
-                                Text(
-                                    text = "Leer política",
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            }
+                        Text(
+                            text = "•",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+
+                        TextButton(onClick = onNavigateToPrivacy) {
+                            Text(
+                                text = stringResource(R.string.signup_read_privacy),
+                                style = MaterialTheme.typography.labelMedium
+                            )
                         }
                     }
                 }
@@ -399,7 +390,7 @@ fun SignUpScreen(
                 },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(50.dp),
+                    .heightIn(min = 50.dp), // crece con letra grande [UI-08]
                 enabled = name.isNotBlank() &&
                         email.isNotBlank() &&
                         password.isNotBlank() &&
@@ -408,7 +399,7 @@ fun SignUpScreen(
                         termsAccepted  // ✅ Validar que aceptó términos
             ) {
                 Text(
-                    text = "Registrarse",
+                    text = stringResource(R.string.signup_button),
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold
                 )
@@ -451,11 +442,11 @@ fun SignUpScreen(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "¿Ya tienes cuenta?",
+                    text = stringResource(R.string.signup_have_account),
                     style = MaterialTheme.typography.bodyMedium
                 )
                 TextButton(onClick = onNavigateToLogin) {
-                    Text("Iniciar Sesión")
+                    Text(stringResource(R.string.login_button))
                 }
             }
 
@@ -526,9 +517,13 @@ private fun PasswordRequirement(
     text: String,
     met: Boolean
 ) {
+    // El color no basta: TalkBack dice si ya se cumple [UI-08]
+    val state = stringResource(if (met) R.string.signup_rule_met else R.string.signup_rule_pending)
     Row(
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.padding(vertical = 2.dp)
+        modifier = Modifier
+            .padding(vertical = 2.dp)
+            .semantics(mergeDescendants = true) { stateDescription = state }
     ) {
         Icon(
             imageVector = if (met) Icons.Default.CheckCircle else Icons.Default.Circle,

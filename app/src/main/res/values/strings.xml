@@ -178,6 +178,7 @@
     <string name="common_fill_all_fields">Por favor completa todos los campos</string>
     <string name="common_network_error">Error de conexión. Verifica tu internet</string>
     <string name="common_error_detail">Error: %1$s</string>
+    <string name="common_back">Volver</string>
 
     <!-- Iniciar sesión [UI-07] -->
     <string name="login_tagline">Intercambio de regalos fácil y divertido</string>
@@ -212,4 +213,23 @@
     <string name="auth_reset_no_account">No existe una cuenta con este correo electrónico</string>
     <string name="auth_reset_invalid_email">El correo electrónico no es válido</string>
     <string name="auth_reset_error">Error al enviar correo: %1$s</string>
+
+    <!-- Crear cuenta [UI-07] -->
+    <string name="signup_title">¡Únete a Angelito RD!</string>
+    <string name="signup_subtitle">Crea tu cuenta para organizar intercambios de regalos</string>
+    <string name="signup_name">Nombre completo</string>
+    <string name="signup_name_placeholder">Juan Pérez</string>
+    <string name="signup_confirm_password">Confirmar contraseña</string>
+    <string name="signup_confirm_password_placeholder">Repite tu contraseña</string>
+    <string name="signup_password_rules">Tu contraseña debe tener:</string>
+    <string name="signup_rule_met">Cumplido</string>
+    <string name="signup_rule_pending">Pendiente</string>
+    <!-- %1$s = signup_terms, %2$s = signup_privacy (se resaltan en la pantalla) -->
+    <string name="signup_accept">Acepto los %1$s y la %2$s</string>
+    <string name="signup_terms">Términos y Condiciones</string>
+    <string name="signup_privacy">Política de Privacidad</string>
+    <string name="signup_read_terms">Leer términos</string>
+    <string name="signup_read_privacy">Leer política</string>
+    <string name="signup_button">Registrarse</string>
+    <string name="signup_have_account">¿Ya tienes cuenta?</string>
 </resources>
