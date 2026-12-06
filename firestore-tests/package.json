@@ -1,0 +1,16 @@
+{
+  "name": "angelitord-firestore-tests",
+  "private": true,
+  "description": "Pruebas de firestore.rules en el emulador local (no toca dev ni prod). Repiten las escrituras de AngelitoRepository.",
+  "type": "module",
+  "scripts": {
+    "test": "firebase emulators:exec --only firestore --project demo-angelitord --config ../firebase.json \"node --test --test-concurrency=1 --test-reporter=spec\"",
+    "test:scripts": "firebase emulators:exec --only firestore --project demo-angelitord --config ../firebase.json \"node --test --test-concurrency=1 --test-reporter=spec scripts.test.js\""
+  },
+  "devDependencies": {
+    "@firebase/rules-unit-testing": "^6.0.0",
+    "firebase": "^13.4.0",
+    "firebase-admin": "^13.10.0",
+    "firebase-tools": "^15.38.1"
+  }
+}

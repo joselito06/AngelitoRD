@@ -1,0 +1,956 @@
+// Pruebas de firestore.rules en el emulador. Ejecutar: npm test (en esta carpeta).
+// Cada prueba empieza con la base vacía. ✅ = la app debe poder; ❌ = las reglas deben rechazarlo.
+
+import { after, before, beforeEach, describe, test } from "node:test";
+import assert from "node:assert/strict";
+import { assertFails, assertSucceeds } from "@firebase/rules-unit-testing";
+import {
+  arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, getDocs, query, runTransaction, setDoc,
+  Timestamp, updateDoc, where, writeBatch,
+} from "firebase/firestore";
+import {
+  app, count, createEnv, cycle, DAY, drawnGroupData, eventDateInDays, groupData, nameOf, read,
+  seed, seedGroup,
+} from "./helpers.js";
+
+const A = "ana", B = "beto", C = "carla", D = "dario", X = "xavi";
+const G = "grupo1";
+const CODE = "K7PQX4", CODE2 = "M3RT9Z";
+
+let env;
+const as = (uid) => env.authenticatedContext(uid, { email: `${uid}@prueba.com` }).firestore();
+const anon = () => env.unauthenticatedContext().firestore();
+const gdoc = (fs, id = G) => doc(fs, "angelito_groups", id);
+
+before(async () => { env = await createEnv(); });
+after(async () => { await env?.cleanup(); });
+beforeEach(async () => { await env.clearFirestore(); });
+
+/** Grupo abierto de 3 (A admin) con código. */
+async function openGroup(members = [A, B, C], extra = {}) {
+  const data = groupData({ adminId: A, members, inviteCode: CODE, ...extra });
+  await seedGroup(env, G, data, { inviteCode: CODE });
+  return data;
+}
+
+/** Grupo sorteado de 3 (A admin), ciclo A→B→C→A. */
+async function drawnGroup(members = [A, B, C], extra = {}) {
+  const data = drawnGroupData({ adminId: A, members, inviteCode: CODE, ...extra });
+  await seedGroup(env, G, data, { assignments: cycle(members), inviteCode: CODE });
+  return data;
+}
+
+// =====================================================================================
+describe("Cuenta y datos privados [SD-05, C-09, C-10]", () => {
+  test("✅ registro: perfil, última actividad, token y correo en private/data", async () => {
+    const fs = as(A);
+    await assertSucceeds(app.register(fs, A, "Ana"));
+    await assertSucceeds(app.saveLastActive(fs, A));
+    await assertSucceeds(app.saveFcmToken(fs, A, "token-123", `${A}@prueba.com`));
+    await assertSucceeds(app.saveSettings(fs, A));
+    const user = await read(env, `users/${A}`);
+    assert.equal(user.email, undefined);
+    assert.equal(user.fcmToken, undefined);
+    assert.ok(user.lastActiveAt);
+    assert.equal((await read(env, `users/${A}/private/data`)).email, `${A}@prueba.com`);
+  });
+
+  test("✅ primera vez con Google: ensureUserDocument crea el perfil", async () => {
+    await assertSucceeds(app.ensureUserDocument(as(A), A, "Ana G"));
+    assert.equal((await read(env, `users/${A}`)).name, "Ana G");
+  });
+
+  test("❌ el perfil público no acepta correo ni token", async () => {
+    await assertFails(setDoc(doc(as(A), "users", A), { userId: A, name: "Ana", email: "a@x.com" }));
+  });
+
+  test("❌ lastActiveAt con la hora del teléfono (falsa)", async () => {
+    await app.register(as(A), A, "Ana");
+    await assertFails(setDoc(doc(as(A), "users", A),
+      { lastActiveAt: Timestamp.fromMillis(Date.now() - 40 * DAY) }, { merge: true }));
+  });
+
+  test("❌ nombre de más de 50 caracteres", async () => {
+    await assertFails(app.register(as(A), A, "x".repeat(51)));
+  });
+
+  test("❌ escribir el perfil de otra persona", async () => {
+    await app.register(as(A), A, "Ana");
+    await assertFails(updateDoc(doc(as(B), "users", A), { name: "Hackeado" }));
+  });
+
+  test("❌ leer o escribir private/data ajeno; sin sesión no se lee nada", async () => {
+    await app.register(as(A), A, "Ana");
+    await app.saveFcmToken(as(A), A, "t", `${A}@prueba.com`);
+    await assertSucceeds(getDoc(doc(as(A), "users", A, "private", "data")));
+    await assertFails(getDoc(doc(as(B), "users", A, "private", "data")));
+    await assertFails(setDoc(doc(as(B), "users", A, "private", "data"), { fcmToken: "mío" }));
+    await assertFails(getDoc(doc(anon(), "users", A)));
+  });
+
+  test("❌ private/data con un correo que no es el de la sesión", async () => {
+    await assertFails(setDoc(doc(as(A), "users", A, "private", "data"), { email: "otro@x.com" }));
+  });
+
+  test("❌ user_settings de otra persona", async () => {
+    await app.saveSettings(as(A), A);
+    await assertFails(getDoc(doc(as(B), "user_settings", A)));
+  });
+
+  test("✅ cerrar sesión quita el token", async () => {
+    await app.saveFcmToken(as(A), A, "t", null, false);
+    await assertSucceeds(app.clearFcmToken(as(A), A));
+  });
+
+  test("✅ ocultar y volver a mostrar un grupo [M-13]", async () => {
+    await app.register(as(A), A, "Ana");
+    await assertSucceeds(app.setGroupHidden(as(A), A, G, true));
+    await assertSucceeds(app.setGroupHidden(as(A), A, G, false));
+  });
+
+  test("✅ cambiar mi nombre también en memberNames de mis grupos [P-01]", async () => {
+    await app.register(as(B), B, "Beto");
+    await openGroup();
+    await seedGroup(env, "grupo2", drawnGroupData({ adminId: C, members: [C, B, A] }));
+    await assertSucceeds(app.updateUserInfo(as(B), B, "Roberto"));
+    assert.equal((await read(env, `angelito_groups/${G}`)).memberNames[B], "Roberto");
+    assert.equal((await read(env, "angelito_groups/grupo2")).memberNames[B], "Roberto");
+  });
+
+  test("❌ cambiar el nombre de otro miembro en memberNames", async () => {
+    await openGroup();
+    await assertFails(updateDoc(gdoc(as(B)), `memberNames.${C}`, "Otra"));
+  });
+});
+
+// =====================================================================================
+describe("Crear grupo y validaciones [G-03]", () => {
+  test("✅ crear grupo y verlo en mi lista (consulta array-contains)", async () => {
+    const id = await assertSucceeds(app.createGroup(as(A), A, { budget: 1500, eventDate: eventDateInDays(10) }));
+    assert.deepEqual(await app.observeUserGroups(as(A), A), [id]);
+  });
+
+  test("✅ fecha del evento = hoy (medianoche UTC)", async () => {
+    await assertSucceeds(app.createGroup(as(A), A, { eventDate: eventDateInDays(0) }));
+  });
+
+  for (const [caso, opts] of [
+    ["nombre vacío", { groupName: "   " }],
+    ["nombre de 51 caracteres", { groupName: "x".repeat(51) }],
+    ["presupuesto 0", { budget: 0 }],
+    ["presupuesto negativo", { budget: -5 }],
+    ["fecha de hace 2 días", { eventDate: eventDateInDays(-2) }],
+  ]) {
+    test(`❌ ${caso}`, async () => {
+      await assertFails(app.createGroup(as(A), A, opts));
+    });
+  }
+
+  test("❌ crear un grupo con otros miembros, ya READY, con código o con nombres ajenos", async () => {
+    const col = collection(as(A), "angelito_groups");
+    await assertFails(setDoc(doc(col), groupData({ adminId: A, members: [A, B], status: "PENDING" })));
+    await assertFails(setDoc(doc(col), groupData({ adminId: A, members: [A], status: "READY" })));
+    await assertFails(setDoc(doc(col), groupData({ adminId: A, members: [A], inviteCode: CODE })));
+    await assertFails(setDoc(doc(col), { ...groupData({ adminId: A, members: [A] }), memberNames: { [A]: "Ana", [B]: "B" } }));
+    await assertFails(setDoc(doc(col), groupData({ adminId: B, members: [B] })));
+  });
+
+  test("✅ editar el grupo; ❌ cambiar la fecha a una pasada; ❌ que lo edite un miembro", async () => {
+    await openGroup();
+    await assertSucceeds(app.updateGroup(as(A), G, A, { groupName: "Nuevo nombre", eventDate: eventDateInDays(5) }));
+    await assertFails(app.updateGroup(as(A), G, A, { groupName: "Nuevo nombre", eventDate: eventDateInDays(-3) }));
+    await assertFails(updateDoc(gdoc(as(B)), { groupName: "Mío" }));
+  });
+
+  test("✅ cambiar la fecha después del sorteo [S-07 aviso]", async () => {
+    await drawnGroup();
+    await assertSucceeds(app.updateGroup(as(A), G, A, { groupName: "Angelito de prueba", eventDate: eventDateInDays(3) }));
+  });
+});
+
+// =====================================================================================
+describe("Quién lee qué [E-02, S-03]", () => {
+  test("✅ un miembro lee el grupo; ❌ alguien de fuera y sin sesión no", async () => {
+    await openGroup();
+    await assertSucceeds(getDoc(gdoc(as(B))));
+    await assertFails(getDoc(gdoc(as(X))));
+    await assertFails(getDoc(gdoc(anon())));
+  });
+
+  test("✅ saber si un grupo ya no existe (G-07)", async () => {
+    const snap = await assertSucceeds(getDoc(gdoc(as(X), "no-existe")));
+    assert.equal(snap.exists(), false);
+  });
+
+  test("❌ listar todos los grupos o buscarlos por otro miembro", async () => {
+    await openGroup();
+    await assertFails(getDocs(collection(as(X), "angelito_groups")));
+    await assertFails(getDocs(query(collection(as(X), "angelito_groups"), where("members", "array-contains", A))));
+  });
+
+  test("❌ leer la lista de solicitudes siendo miembro pero no admin", async () => {
+    await openGroup();
+    await assertFails(app.observeJoinRequests(as(B), G));
+  });
+});
+
+// =====================================================================================
+describe("Código de invitación y vista previa [E-02, E-06, E-14]", () => {
+  test("✅ el admin crea el código; cualquiera con sesión ve la vista previa", async () => {
+    await seedGroup(env, G, groupData({ adminId: A, members: [A, B, C] }));
+    await assertSucceeds(app.createOrRotateInviteCode(as(A), G, A, false, CODE));
+    const p = await assertSucceeds(app.getInvitePreview(as(X), CODE));
+    assert.equal(p.groupId, G);
+    assert.equal(p.memberCount, 3);
+    assert.equal(p.adminName, "Ana");
+    await assertFails(app.getInvitePreview(anon(), CODE));
+  });
+
+  test("✅ generar código nuevo borra el anterior", async () => {
+    await openGroup();
+    await assertSucceeds(app.createOrRotateInviteCode(as(A), G, A, true, CODE2));
+    assert.equal(await read(env, `invite_codes/${CODE}`), undefined);
+    assert.equal((await read(env, `angelito_groups/${G}`)).inviteCode, CODE2);
+  });
+
+  test("❌ un miembro que no es admin crea o cambia el código", async () => {
+    await seedGroup(env, G, groupData({ adminId: A, members: [A, B, C] }));
+    const fs = as(B);
+    await assertFails(runTransaction(fs, async (tx) => {
+      tx.set(doc(fs, "invite_codes", CODE), { groupId: G, groupName: "x", adminName: "x", memberCount: 3, eventDate: null, acceptingMembers: true });
+      tx.update(gdoc(fs), "inviteCode", CODE);
+    }));
+  });
+
+  test("❌ recorrer los códigos, formato inválido, o apuntar un código a otro grupo", async () => {
+    await openGroup();
+    await assertFails(getDocs(collection(as(X), "invite_codes")));
+    await seedGroup(env, "otro", groupData({ adminId: A, members: [A] }));
+    // Formato con letras prohibidas (O, I)
+    const fs = as(A);
+    await assertFails(runTransaction(fs, async (tx) => {
+      tx.set(doc(fs, "invite_codes", "OOIIOO"), { groupId: "otro", groupName: "x", adminName: "x", memberCount: 1, eventDate: null, acceptingMembers: true });
+      tx.update(gdoc(fs, "otro"), "inviteCode", "OOIIOO");
+    }));
+    // Mover el código existente a otro grupo
+    await assertFails(setDoc(doc(as(A), "invite_codes", CODE), { groupId: "otro", groupName: "x", adminName: "x", memberCount: 1, eventDate: null, acceptingMembers: true }));
+  });
+
+  test("✅ el admin actualiza la vista previa; ❌ un miembro no", async () => {
+    const g = await openGroup();
+    const p = { groupId: G, groupName: g.groupName, adminName: "Ana", memberCount: 3, eventDate: null, acceptingMembers: false };
+    await assertSucceeds(app.updateInvitePreview(as(A), CODE, p));
+    await assertFails(app.updateInvitePreview(as(B), CODE, p));
+  });
+});
+
+// =====================================================================================
+describe("Solicitudes de entrada [E-07 a E-12]", () => {
+  test("✅ solicitar con el código: queda pendiente y el admin la ve", async () => {
+    await openGroup();
+    await assertSucceeds(app.requestToJoin(as(X), CODE, G, X));
+    assert.deepEqual((await read(env, `angelito_groups/${G}`)).pendingRequests, [X]);
+    assert.equal((await app.getMyJoinRequest(as(X), G, X)).status, "PENDING");
+    assert.deepEqual(await assertSucceeds(app.observeJoinRequests(as(A), G)), [X]);
+    // Quien solicita todavía no puede leer el grupo
+    await assertFails(getDoc(gdoc(as(X))));
+  });
+
+  test("✅ cancelar y volver a solicitar", async () => {
+    await openGroup();
+    await app.requestToJoin(as(X), CODE, G, X);
+    await assertSucceeds(app.cancelJoinRequest(as(X), G, X));
+    assert.deepEqual((await read(env, `angelito_groups/${G}`)).pendingRequests, []);
+    assert.equal(await read(env, `angelito_groups/${G}/join_requests/${X}`), undefined);
+    await assertSucceeds(app.requestToJoin(as(X), CODE, G, X));
+  });
+
+  test("✅ aceptar: entra con su nombre y el estado se recalcula", async () => {
+    await openGroup([A, B]);
+    await app.requestToJoin(as(X), CODE, G, X);
+    await assertSucceeds(app.acceptJoinRequest(as(A), G, X, A));
+    const g = await read(env, `angelito_groups/${G}`);
+    assert.deepEqual(g.members, [A, B, X]);
+    assert.equal(g.status, "READY");
+    assert.equal(g.memberNames[X], nameOf(X));
+    assert.deepEqual(g.pendingRequests, []);
+    assert.equal(await read(env, `angelito_groups/${G}/join_requests/${X}`), undefined);
+    await assertSucceeds(getDoc(gdoc(as(X))));
+  });
+
+  test("✅ aceptar todas (una tras otra)", async () => {
+    await openGroup([A]);
+    await app.requestToJoin(as(B), CODE, G, B);
+    await app.requestToJoin(as(C), CODE, G, C);
+    await app.requestToJoin(as(D), CODE, G, D);
+    for (const uid of [B, C, D]) await assertSucceeds(app.acceptJoinRequest(as(A), G, uid, A));
+    assert.deepEqual((await read(env, `angelito_groups/${G}`)).members, [A, B, C, D]);
+  });
+
+  test("✅ rechazar: ve el rechazo y puede volver a solicitar", async () => {
+    await openGroup();
+    await app.requestToJoin(as(X), CODE, G, X);
+    await assertSucceeds(app.rejectJoinRequest(as(A), G, X, nameOf(X), false));
+    assert.equal((await app.getMyJoinRequest(as(X), G, X)).status, "REJECTED");
+    await assertSucceeds(app.requestToJoin(as(X), CODE, G, X));
+  });
+
+  test("✅ quitar una solicitud rechazada (cancelJoinRequest cae al plan B)", async () => {
+    await openGroup();
+    await app.requestToJoin(as(X), CODE, G, X);
+    await app.rejectJoinRequest(as(A), G, X, nameOf(X), false);
+    await assertSucceeds(app.cancelJoinRequest(as(X), G, X));
+    assert.equal(await read(env, `angelito_groups/${G}/join_requests/${X}`), undefined);
+  });
+
+  test("❌ rechazar y bloquear: ya no puede solicitar; ✅ tras desbloquear sí", async () => {
+    await openGroup();
+    await app.requestToJoin(as(X), CODE, G, X);
+    await assertSucceeds(app.rejectJoinRequest(as(A), G, X, nameOf(X), true));
+    await assertFails(app.requestToJoin(as(X), CODE, G, X));
+    await assertSucceeds(app.unblockUser(as(A), G, X));
+    await assertSucceeds(app.requestToJoin(as(X), CODE, G, X));
+  });
+
+  test("❌ expulsado: no puede volver a solicitar", async () => {
+    await openGroup([A, B, C, D]);
+    await assertSucceeds(app.removeMemberFromGroup(as(A), G, D, A));
+    const g = await read(env, `angelito_groups/${G}`);
+    assert.equal(g.blocked[D], nameOf(D));
+    assert.equal(g.memberNames[D], undefined);
+    await assertFails(app.requestToJoin(as(D), CODE, G, D));
+  });
+
+  test("✅ bloquear el grupo cancela las solicitudes; ❌ y ya no se puede solicitar", async () => {
+    await openGroup();
+    await app.requestToJoin(as(X), CODE, G, X);
+    await assertSucceeds(app.toggleGroupLock(as(A), G, A));
+    const g = await read(env, `angelito_groups/${G}`);
+    assert.equal(g.isLocked, true);
+    assert.deepEqual(g.pendingRequests, []);
+    assert.equal(await count(env, `angelito_groups/${G}/join_requests`), 0);
+    await assertFails(app.requestToJoin(as(D), CODE, G, D));
+    await assertSucceeds(app.toggleGroupLock(as(A), G, A)); // desbloquear
+  });
+
+  test("❌ solicitar a un grupo sorteado o con un código viejo", async () => {
+    await drawnGroup();
+    await assertFails(app.requestToJoin(as(X), CODE, G, X));
+    await env.clearFirestore();
+    await openGroup();
+    await app.createOrRotateInviteCode(as(A), G, A, true, CODE2);
+    await assertFails(app.requestToJoin(as(X), CODE, G, X));
+    await assertSucceeds(app.requestToJoin(as(X), CODE2, G, X));
+  });
+
+  test("❌ solicitar a un grupo con 50 miembros [G-10]", async () => {
+    const members = [A, ...Array.from({ length: 49 }, (_, i) => `m${i}`)];
+    await openGroup(members);
+    await assertFails(app.requestToJoin(as(X), CODE, G, X));
+  });
+
+  test("❌ meterse directo en members, o en pendingRequests sin solicitud", async () => {
+    await openGroup();
+    await assertFails(updateDoc(gdoc(as(X)), { members: arrayUnion(X) }));
+    await assertFails(updateDoc(gdoc(as(X)), { pendingRequests: arrayUnion(X) }));
+  });
+
+  test("❌ el admin agrega a alguien que no solicitó, o inventa solicitudes", async () => {
+    await openGroup();
+    await assertFails(updateDoc(gdoc(as(A)), { members: [A, B, C, X], [`memberNames.${X}`]: "X" }));
+    await assertFails(updateDoc(gdoc(as(A)), { pendingRequests: [X] }));
+  });
+
+  test("❌ leer la solicitud de otra persona", async () => {
+    await openGroup();
+    await app.requestToJoin(as(X), CODE, G, X);
+    await assertFails(getDoc(doc(as(D), "angelito_groups", G, "join_requests", X)));
+  });
+});
+
+// =====================================================================================
+describe("Sorteo [S-03, S-04, A-01, A-05]", () => {
+  test("✅ sortear con 3: cada uno ve SOLO su angelito", async () => {
+    await openGroup();
+    await app.requestToJoin(as(X), CODE, G, X); // se cancela con el sorteo
+    await assertSucceeds(app.performDraw(as(A), G));
+    const g = await read(env, `angelito_groups/${G}`);
+    assert.equal(g.status, "ASSIGNED");
+    assert.equal(g.isLocked, true);
+    assert.deepEqual(g.pendingRequests, []);
+    assert.equal(await read(env, `angelito_groups/${G}/join_requests/${X}`), undefined);
+
+    const receivers = [];
+    for (const uid of [A, B, C]) {
+      const r = await assertSucceeds(app.getMyAssignment(as(uid), G, uid));
+      assert.notEqual(r, uid);
+      receivers.push(r);
+    }
+    assert.equal(new Set(receivers).size, 3);
+    assert.deepEqual((await read(env, `angelito_groups/${G}`)).viewedBy.sort(), [A, B, C].sort());
+  });
+
+  test("❌ leer la asignación de otro, listarlas o leerlas sin sesión", async () => {
+    await drawnGroup();
+    await assertFails(getDoc(doc(as(B), "angelito_groups", G, "assignments", A)));
+    await assertFails(getDoc(doc(as(A), "angelito_groups", G, "assignments", B))); // ni el admin
+    await assertFails(getDocs(collection(as(A), "angelito_groups", G, "assignments")));
+    await assertFails(getDoc(doc(anon(), "angelito_groups", G, "assignments", A)));
+    await assertFails(getDoc(doc(as(X), "angelito_groups", G, "assignments", A)));
+  });
+
+  test("✅ REVEALED: los miembros ven todas; ❌ alguien de fuera no", async () => {
+    await drawnGroup([A, B, C], { status: "REVEALED" });
+    await assertSucceeds(getDocs(collection(as(B), "angelito_groups", G, "assignments")));
+    await assertFails(getDocs(collection(as(X), "angelito_groups", G, "assignments")));
+  });
+
+  test("❌ un miembro que no es admin hace el sorteo", async () => {
+    await openGroup();
+    await assertFails(app.performDraw(as(B), G));
+  });
+
+  test("❌ sortear con 2 miembros saltándose la app", async () => {
+    await openGroup([A, B]);
+    const fs = as(A);
+    await assertFails(runTransaction(fs, async (tx) => {
+      tx.set(doc(fs, "angelito_groups", G, "assignments", A), { receiverId: B });
+      tx.set(doc(fs, "angelito_groups", G, "assignments", B), { receiverId: A });
+      tx.update(gdoc(fs), { status: "ASSIGNED", isLocked: true });
+    }));
+  });
+
+  test("❌ crear una asignación fuera de un sorteo, o regalarse a sí mismo", async () => {
+    await drawnGroup();
+    await assertFails(setDoc(doc(as(A), "angelito_groups", G, "assignments", A), { receiverId: B }));
+    await env.clearFirestore();
+    await openGroup();
+    const fs = as(A);
+    await assertFails(runTransaction(fs, async (tx) => {
+      for (const m of [A, B, C]) tx.set(doc(fs, "angelito_groups", G, "assignments", m), { receiverId: m });
+      tx.update(gdoc(fs), { status: "ASSIGNED", isLocked: true, pendingRequests: [], viewedBy: [] });
+    }));
+  });
+
+  test("❌ cambiar a quién le regalo, o marcar viewedAt dos veces", async () => {
+    await drawnGroup();
+    await assertFails(updateDoc(doc(as(A), "angelito_groups", G, "assignments", A), { receiverId: C }));
+    await app.getMyAssignment(as(A), G, A);
+    await assertFails(updateDoc(doc(as(A), "angelito_groups", G, "assignments", A), { viewedAt: Timestamp.now() }));
+  });
+
+  test("❌ volver a escribir el mapa assignments en el grupo", async () => {
+    await drawnGroup();
+    await assertFails(updateDoc(gdoc(as(A)), { assignments: { [A]: B } }));
+  });
+
+  test("❌ con sorteo: el admin agrega o expulsa; un miembro cambia el estado", async () => {
+    await drawnGroup();
+    await assertFails(updateDoc(gdoc(as(A)), { members: [A, B, C, X] }));
+    await assertFails(updateDoc(gdoc(as(A)), { members: [A, B], [`memberNames.${C}`]: deleteField() }));
+    await assertFails(updateDoc(gdoc(as(B)), { status: "READY" }));
+  });
+
+  test("❌ marcarme como 'ya vi' sin haber abierto mi asignación", async () => {
+    await drawnGroup();
+    await assertFails(updateDoc(gdoc(as(B)), { viewedBy: arrayUnion(B) }));
+  });
+
+  // Sonda: el emulador NO aplica el límite de 20 get() por lote (comprobado: este lote con 20
+  // grupos distintos pasa). Por eso las pruebas de 20-50 miembros de abajo solo prueban la lógica,
+  // no el límite. El límite real se prueba en dev con dev-probe.cjs. Si esta prueba empieza a
+  // fallar, el emulador ya aplica el límite y las de 50 miembros sí sirven.
+  test("ℹ️ sonda: el emulador NO aplica el límite de 20 get() (probar en dev)", async () => {
+    const ids = Array.from({ length: 25 }, (_, i) => `g${i}`);
+    for (const id of ids) {
+      await seedGroup(env, id, groupData({ adminId: A, members: [A], pendingRequests: [X] }),
+        { requests: { [X]: { name: "X", code: CODE, status: "PENDING", requestedAt: Timestamp.now() } } });
+    }
+    const fs = as(A);
+    const small = writeBatch(fs);
+    for (const id of ids.slice(0, 5)) small.update(doc(fs, "angelito_groups", id, "join_requests", X), "status", "REJECTED");
+    for (const id of ids.slice(0, 5)) small.update(doc(fs, "angelito_groups", id), { pendingRequests: [] });
+    await assertSucceeds(small.commit());
+    const big = writeBatch(fs);
+    for (const id of ids.slice(5)) big.update(doc(fs, "angelito_groups", id, "join_requests", X), "status", "REJECTED");
+    for (const id of ids.slice(5)) big.update(doc(fs, "angelito_groups", id), { pendingRequests: [] });
+    await assertSucceeds(big.commit()); // en producción esto debería fallar: 20 grupos distintos
+  });
+
+  // Límite de get()/getAfter() por transacción (20). Cada asignación revisa el grupo.
+  for (const size of [3, 10, 19, 20, 21, 30, 50]) {
+    test(`✅ sortear con ${size} miembros`, async () => {
+      const members = [A, ...Array.from({ length: size - 1 }, (_, i) => `m${i}`)];
+      await openGroup(members);
+      await assertSucceeds(app.performDraw(as(A), G));
+      assert.equal(await count(env, `angelito_groups/${G}/assignments`), size);
+    });
+  }
+});
+
+// =====================================================================================
+describe("Disolver y eliminar [S-08, S-12, S-13]", () => {
+  test("✅ disolver: borra las asignaciones, vuelve a READY y sigue bloqueado", async () => {
+    await drawnGroup();
+    const r = await assertSucceeds(app.dissolveDraw(as(A), G, A));
+    assert.equal(r.stillLocked, true);
+    const g = await read(env, `angelito_groups/${G}`);
+    assert.equal(g.status, "READY");
+    assert.equal(g.isLocked, true);
+    assert.equal(g.drawnAt, null);
+    assert.equal(await count(env, `angelito_groups/${G}/assignments`), 0);
+  });
+
+  test("✅ disolver quita al 'Usuario eliminado'", async () => {
+    const data = drawnGroupData({ adminId: A, members: [A, B, C, D] });
+    data.memberNames[D] = "";
+    await seedGroup(env, G, data, { assignments: cycle([A, B, C, D]) });
+    await assertSucceeds(app.dissolveDraw(as(A), G, A, [D]));
+    const g = await read(env, `angelito_groups/${G}`);
+    assert.deepEqual(g.members, [A, B, C]);
+    assert.equal(D in g.memberNames, false);
+  });
+
+  test("✅ el admin ve cuántos lo vieron y aun así disuelve", async () => {
+    await drawnGroup();
+    await app.getMyAssignment(as(B), G, B);
+    assert.deepEqual((await read(env, `angelito_groups/${G}`)).viewedBy, [B]);
+    await assertSucceeds(app.dissolveDraw(as(A), G, A));
+  });
+
+  test("❌ disolver después de la fecha del evento (hace 2 días)", async () => {
+    await drawnGroup([A, B, C], { eventDate: eventDateInDays(-2) });
+    await assertFails(app.dissolveDraw(as(A), G, A).catch(() => {
+      // La app lo frena; probamos la escritura directa
+      const fs = as(A);
+      const batch = writeBatch(fs);
+      for (const m of [A, B, C]) batch.delete(doc(fs, "angelito_groups", G, "assignments", m));
+      batch.update(gdoc(fs), { status: "READY", drawnAt: null, viewedBy: [] });
+      return batch.commit();
+    }));
+  });
+
+  test("❌ un miembro disuelve", async () => {
+    await drawnGroup();
+    const fs = as(B);
+    const batch = writeBatch(fs);
+    for (const m of [A, B, C]) batch.delete(doc(fs, "angelito_groups", G, "assignments", m));
+    batch.update(gdoc(fs), { status: "READY" });
+    await assertFails(batch.commit());
+  });
+
+  test("✅ eliminar un grupo sorteado (con código y asignaciones)", async () => {
+    await drawnGroup();
+    await assertSucceeds(app.deleteGroup(as(A), G, A));
+    assert.equal(await read(env, `angelito_groups/${G}`), undefined);
+    assert.equal(await read(env, `invite_codes/${CODE}`), undefined);
+    assert.equal(await count(env, `angelito_groups/${G}/assignments`), 0);
+  });
+
+  test("✅ eliminar un grupo abierto con solicitudes pendientes", async () => {
+    await openGroup();
+    await app.requestToJoin(as(X), CODE, G, X);
+    await assertSucceeds(app.deleteGroup(as(A), G, A));
+    assert.equal(await count(env, `angelito_groups/${G}/join_requests`), 0);
+  });
+
+  test("❌ un miembro elimina el grupo", async () => {
+    await openGroup();
+    await assertFails(deleteDoc(gdoc(as(B))));
+  });
+
+  for (const size of [20, 21, 50]) {
+    test(`✅ disolver y eliminar con ${size} miembros`, async () => {
+      const members = [A, ...Array.from({ length: size - 1 }, (_, i) => `m${i}`)];
+      await drawnGroup(members);
+      await assertSucceeds(app.dissolveDraw(as(A), G, A));
+      await env.clearFirestore();
+      await drawnGroup(members);
+      await assertSucceeds(app.deleteGroup(as(A), G, A));
+    });
+  }
+});
+
+// =====================================================================================
+describe("Salir, pasar y reclamar la administración [M-04 a M-12]", () => {
+  test("✅ salir antes del sorteo (4→3 sigue READY, 3→2 vuelve a PENDING)", async () => {
+    await openGroup([A, B, C, D]);
+    await assertSucceeds(app.removeMemberFromGroup(as(D), G, D, D));
+    assert.equal((await read(env, `angelito_groups/${G}`)).status, "READY");
+    await assertSucceeds(app.removeMemberFromGroup(as(C), G, C, C));
+    const g = await read(env, `angelito_groups/${G}`);
+    assert.equal(g.status, "PENDING");
+    assert.equal(C in (g.blocked ?? {}), false); // salir por su cuenta no bloquea
+  });
+
+  test("❌ salir después del sorteo (grupo no completado)", async () => {
+    await drawnGroup([A, B, C], { eventDate: eventDateInDays(-1) });
+    const fs = as(B);
+    await assertFails(runTransaction(fs, async (tx) => {
+      tx.delete(doc(fs, "angelito_groups", G, "assignments", B));
+      tx.update(gdoc(fs), { members: [A, C], status: "ASSIGNED" });
+    }));
+  });
+
+  test("✅ salir de un grupo completado (evento hace 8 días) y ocultarlo", async () => {
+    await drawnGroup([A, B, C], { eventDate: eventDateInDays(-8) });
+    await app.register(as(B), B, "Beto");
+    await assertSucceeds(app.removeMemberFromGroup(as(B), G, B, B));
+    assert.equal(await read(env, `angelito_groups/${G}/assignments/${B}`), undefined);
+    await app.register(as(C), C, "Carla");
+    await assertSucceeds(app.setGroupHidden(as(C), C, G, true));
+  });
+
+  test("✅ grupo sin fecha, sorteado hace 61 días: completado", async () => {
+    await drawnGroup([A, B, C], { drawnAt: Timestamp.fromMillis(Date.now() - 61 * DAY) });
+    await assertSucceeds(app.removeMemberFromGroup(as(B), G, B, B));
+  });
+
+  test("✅ pasar la administración; ❌ a alguien de fuera o a un 'Usuario eliminado'", async () => {
+    const data = groupData({ adminId: A, members: [A, B, C, D] });
+    data.memberNames[D] = "";
+    await seedGroup(env, G, data);
+    await assertFails(updateDoc(gdoc(as(A)), { adminId: X }));
+    await assertFails(updateDoc(gdoc(as(A)), { adminId: D }));
+    await assertSucceeds(app.transferAdmin(as(A), G, A, B));
+    await assertFails(updateDoc(gdoc(as(A)), { adminId: A })); // ya no es admin
+  });
+
+  test("✅ salir siendo admin antes del sorteo", async () => {
+    await openGroup();
+    assert.equal(await assertSucceeds(app.leaveAsAdmin(as(A), G, A, C)), "LEFT");
+    const g = await read(env, `angelito_groups/${G}`);
+    assert.equal(g.adminId, C);
+    assert.deepEqual(g.members, [B, C]);
+    assert.equal(g.status, "PENDING");
+  });
+
+  test("✅ salir siendo admin después del sorteo: pasa la administración y se queda", async () => {
+    await drawnGroup();
+    assert.equal(await assertSucceeds(app.leaveAsAdmin(as(A), G, A)), "STAYED_IN_DRAW");
+    const g = await read(env, `angelito_groups/${G}`);
+    assert.equal(g.adminId, B);
+    assert.deepEqual(g.members, [A, B, C]);
+  });
+
+  test("✅ salir siendo admin de un grupo completado", async () => {
+    await drawnGroup([A, B, C], { eventDate: eventDateInDays(-8) });
+    assert.equal(await assertSucceeds(app.leaveAsAdmin(as(A), G, A)), "LEFT");
+    assert.equal(await read(env, `angelito_groups/${G}/assignments/${A}`), undefined);
+  });
+
+  test("✅ salir siendo admin y único miembro: se elimina el grupo", async () => {
+    await openGroup([A]);
+    assert.equal(await assertSucceeds(app.leaveAsAdmin(as(A), G, A)), "GROUP_DELETED");
+    assert.equal(await read(env, `angelito_groups/${G}`), undefined);
+  });
+
+  test("❌ reclamar con el admin activo; ✅ con 31 días sin abrir la app", async () => {
+    await openGroup();
+    await seed(env, (fs) => setDoc(doc(fs, "users", A), { userId: A, name: "Ana", lastActiveAt: Timestamp.now() }));
+    await assertFails(updateDoc(gdoc(as(B)), { adminId: B }));
+    await seed(env, (fs) => setDoc(doc(fs, "users", A),
+      { userId: A, name: "Ana", lastActiveAt: Timestamp.fromMillis(Date.now() - 31 * DAY) }));
+    await assertSucceeds(app.claimAdmin(as(B), G, B));
+    assert.equal((await read(env, `angelito_groups/${G}`)).adminId, B);
+  });
+
+  test("❌ reclamar cuando el evento ya pasó", async () => {
+    await drawnGroup([A, B, C], { eventDate: eventDateInDays(-2) });
+    await seed(env, (fs) => setDoc(doc(fs, "users", A),
+      { userId: A, name: "Ana", lastActiveAt: Timestamp.fromMillis(Date.now() - 31 * DAY) }));
+    await assertFails(updateDoc(gdoc(as(B)), { adminId: B }));
+  });
+
+  test("❌ reclamar a un admin sin lastActiveAt antes de la fecha base (1/1/2027)", async () => {
+    await openGroup();
+    await seed(env, (fs) => setDoc(doc(fs, "users", A), { userId: A, name: "Ana" }));
+    await assertFails(updateDoc(gdoc(as(B)), { adminId: B }));
+  });
+});
+
+// =====================================================================================
+// Grupo lleno: 50 miembros, todos con nombre largo y lista de deseos de 500 caracteres.
+// Busca el límite de 1000 expresiones por petición (también existe en producción).
+describe("Grupo lleno (50 miembros, límites de las reglas) [G-10]", () => {
+  const others = Array.from({ length: 48 }, (_, i) => `m${i}`);
+  const full = [A, B, ...others]; // 50
+  const fullData = (members, extra = {}) => {
+    const data = groupData({ adminId: A, members, inviteCode: CODE, ...extra });
+    data.memberNames = Object.fromEntries(members.map((m) => [m, "N".repeat(50)]));
+    data.wishlists = Object.fromEntries(members.map((m) => [m, "w".repeat(500)]));
+    data.blocked = Object.fromEntries(Array.from({ length: 30 }, (_, i) => [`bloq${i}`, "B"]));
+    return data;
+  };
+  const seedFull = async (members = full, extra = {}, opts = {}) =>
+    seedGroup(env, G, fullData(members, extra), { inviteCode: CODE, ...opts });
+
+  test("✅ miembro: guardar su lista (última regla de la cadena)", async () => {
+    await seedFull();
+    await assertSucceeds(app.saveWishlist(as(B), G, B, "Algo nuevo"));
+  });
+
+  test("✅ miembro: cambiar su nombre", async () => {
+    await seedFull();
+    await assertSucceeds(app.fillMemberNames(as(B), G, { [B]: "Roberto" }));
+  });
+
+  test("✅ miembro: salir (antes del sorteo)", async () => {
+    await seedFull();
+    await assertSucceeds(app.removeMemberFromGroup(as(B), G, B, B));
+  });
+
+  test("✅ miembro: marcar que vio su angelito", async () => {
+    await seedFull(full, { status: "ASSIGNED", isLocked: true, drawnAt: Timestamp.now() }, { assignments: cycle(full) });
+    assert.ok(await assertSucceeds(app.getMyAssignment(as(B), G, B)));
+  });
+
+  test("✅ miembro: salir de un grupo completado", async () => {
+    await seedFull(full, { status: "ASSIGNED", isLocked: true, eventDate: eventDateInDays(-8) }, { assignments: cycle(full) });
+    await assertSucceeds(app.removeMemberFromGroup(as(B), G, B, B));
+  });
+
+  test("✅ miembro: reclamar la administración", async () => {
+    await seedFull();
+    await seed(env, (fs) => setDoc(doc(fs, "users", A),
+      { userId: A, name: "Ana", lastActiveAt: Timestamp.fromMillis(Date.now() - 31 * DAY) }));
+    await assertSucceeds(app.claimAdmin(as(B), G, B));
+  });
+
+  test("✅ eliminar cuenta: miembro de un grupo sorteado lleno", async () => {
+    await app.register(as(B), B, "Beto");
+    await seedFull(full, { status: "ASSIGNED", isLocked: true, drawnAt: Timestamp.now() }, { assignments: cycle(full) });
+    await assertSucceeds(app.deleteAccountData(as(B), B));
+  });
+
+  test("✅ de fuera: solicitar y cancelar con 49 miembros", async () => {
+    await seedFull(full.slice(0, 49));
+    await assertSucceeds(app.requestToJoin(as(X), CODE, G, X));
+    await assertSucceeds(app.cancelJoinRequest(as(X), G, X));
+  });
+
+  test("✅ admin: aceptar al número 50; ❌ aceptar al 51", async () => {
+    await seedFull(full.slice(0, 49));
+    await app.requestToJoin(as(X), CODE, G, X);
+    await assertSucceeds(app.acceptJoinRequest(as(A), G, X, A));
+    // Con 50 ya no se puede ni solicitar; forzamos la solicitud para probar la regla de aceptar
+    await seed(env, async (fs) => {
+      await setDoc(doc(fs, "angelito_groups", G, "join_requests", D), { name: "D", code: CODE, status: "PENDING", requestedAt: Timestamp.now() });
+      await updateDoc(doc(fs, "angelito_groups", G), { pendingRequests: [D] });
+    });
+    const fs = as(A);
+    await assertFails(runTransaction(fs, async (tx) => {
+      const g = (await tx.get(gdoc(fs))).data();
+      tx.update(gdoc(fs), { members: [...g.members, D], status: "READY", pendingRequests: [], [`memberNames.${D}`]: "D" });
+      tx.delete(doc(fs, "angelito_groups", G, "join_requests", D));
+    }));
+  });
+
+  test("✅ admin: editar, expulsar, rechazar y bloquear, pasar la administración", async () => {
+    await seedFull(full.slice(0, 49));
+    await app.requestToJoin(as(X), CODE, G, X);
+    await assertSucceeds(app.updateGroup(as(A), G, A, { groupName: "Otro", budget: 2000, eventDate: eventDateInDays(20) }));
+    await assertSucceeds(app.saveWishlist(as(A), G, A, "Mi lista"));
+    await assertSucceeds(app.rejectJoinRequest(as(A), G, X, "Xavi", true));
+    await assertSucceeds(app.removeMemberFromGroup(as(A), G, "m0", A));
+    await assertSucceeds(app.transferAdmin(as(A), G, A, B));
+  });
+
+  test("✅ admin: sortear, disolver (quitando 5 'Usuario eliminado') y eliminar", async () => {
+    await seedFull();
+    await assertSucceeds(app.performDraw(as(A), G));
+    await seed(env, (fs) => updateDoc(doc(fs, "angelito_groups", G),
+      Object.fromEntries(others.slice(0, 5).flatMap((m) => [[`memberNames.${m}`, ""]]))));
+    await assertSucceeds(app.dissolveDraw(as(A), G, A, others.slice(0, 5)));
+    assert.equal((await read(env, `angelito_groups/${G}`)).members.length, 45);
+    await assertSucceeds(app.deleteGroup(as(A), G, A));
+  });
+
+  test("✅ admin: salir de un grupo completado lleno", async () => {
+    await seedFull(full, { status: "ASSIGNED", isLocked: true, eventDate: eventDateInDays(-8) }, { assignments: cycle(full) });
+    assert.equal(await assertSucceeds(app.leaveAsAdmin(as(A), G, A)), "LEFT");
+  });
+
+  test("❌ miembro: escribir la lista de otro (rechazo correcto, no por límite)", async () => {
+    await seedFull();
+    await assertFails(updateDoc(gdoc(as(B)), `wishlists.m1`, "x"));
+  });
+});
+
+// =====================================================================================
+describe("Lista de deseos [A-02]", () => {
+  test("✅ cada uno escribe y borra la suya (admin y miembro)", async () => {
+    await openGroup();
+    await assertSucceeds(app.saveWishlist(as(B), G, B, "Un libro"));
+    await assertSucceeds(app.saveWishlist(as(A), G, A, "Chocolate"));
+    await assertSucceeds(app.saveWishlist(as(B), G, B, ""));
+    const g = await read(env, `angelito_groups/${G}`);
+    assert.deepEqual(g.wishlists, { [A]: "Chocolate" });
+  });
+
+  test("✅ también con el sorteo hecho", async () => {
+    await drawnGroup();
+    await assertSucceeds(app.saveWishlist(as(C), G, C, "Perfume"));
+  });
+
+  test("❌ escribir la de otro, más de 500 caracteres, o sin ser miembro", async () => {
+    await openGroup();
+    await assertFails(updateDoc(gdoc(as(B)), `wishlists.${C}`, "Nada"));
+    await assertFails(updateDoc(gdoc(as(A)), `wishlists.${C}`, "Nada"));
+    await assertFails(app.saveWishlist(as(B), G, B, "x".repeat(501)));
+    await assertFails(app.saveWishlist(as(X), G, X, "Hola"));
+  });
+
+  test("✅ al salir o ser expulsado se borra su lista", async () => {
+    await openGroup([A, B, C, D]);
+    await app.saveWishlist(as(B), G, B, "Libro");
+    await app.saveWishlist(as(D), G, D, "Taza");
+    await assertSucceeds(app.removeMemberFromGroup(as(B), G, B, B));
+    await assertSucceeds(app.removeMemberFromGroup(as(A), G, D, A));
+    assert.deepEqual((await read(env, `angelito_groups/${G}`)).wishlists, {});
+  });
+});
+
+// =====================================================================================
+describe("Eliminar cuenta [C-06, C-07, C-08]", () => {
+  test("✅ admin solo: se elimina su grupo y el perfil", async () => {
+    await app.register(as(A), A, "Ana");
+    await app.saveFcmToken(as(A), A, "t", `${A}@prueba.com`);
+    await openGroup([A]);
+    await assertSucceeds(app.deleteAccountData(as(A), A));
+    assert.equal(await read(env, `angelito_groups/${G}`), undefined);
+    assert.equal(await read(env, `users/${A}`), undefined);
+    assert.equal(await read(env, `users/${A}/private/data`), undefined);
+  });
+
+  test("✅ admin con miembros, sin sorteo: sale y la administración pasa", async () => {
+    await app.register(as(A), A, "Ana");
+    await openGroup([A, B, C, D]);
+    await assertSucceeds(app.deleteAccountData(as(A), A));
+    const g = await read(env, `angelito_groups/${G}`);
+    assert.equal(g.adminId, B);
+    assert.deepEqual(g.members, [B, C, D]);
+  });
+
+  test("✅ admin de un grupo sorteado: se queda como 'Usuario eliminado' y pasa la administración", async () => {
+    await app.register(as(A), A, "Ana");
+    await drawnGroup();
+    await app.saveWishlist(as(A), G, A, "Algo");
+    await assertSucceeds(app.deleteAccountData(as(A), A));
+    const g = await read(env, `angelito_groups/${G}`);
+    assert.equal(g.adminId, B);
+    assert.equal(g.memberNames[A], "");
+    assert.equal(A in g.wishlists, false);
+    const u = await read(env, `users/${A}`);
+    assert.equal(u.isAnonymized, true);
+    assert.equal(u.name, "Usuario eliminado");
+  });
+
+  test("✅ con una solicitud pendiente: se cancela", async () => {
+    await app.register(as(X), X, "Xavi");
+    await openGroup();
+    await app.requestToJoin(as(X), CODE, G, X);
+    await assertSucceeds(app.deleteAccountData(as(X), X, [G]));
+    assert.deepEqual((await read(env, `angelito_groups/${G}`)).pendingRequests, []);
+  });
+
+  test("✅ miembro de varios grupos (abierto y sorteado)", async () => {
+    await app.register(as(B), B, "Beto");
+    await openGroup([A, B, C, D]);
+    await seedGroup(env, "g2", drawnGroupData({ adminId: C, members: [C, B, D] }), { assignments: cycle([C, B, D]) });
+    await assertSucceeds(app.deleteAccountData(as(B), B));
+    assert.deepEqual((await read(env, `angelito_groups/${G}`)).members, [A, C, D]);
+    assert.equal((await read(env, "angelito_groups/g2")).memberNames[B], "");
+  });
+});
+
+// =====================================================================================
+describe("Datos viejos (creados con la versión anterior) [P-01, S-03, SD-05]", () => {
+  // Así guardaba la versión anterior: sin memberNames, código, solicitudes, listas ni viewedBy,
+  // y con el mapa de asignaciones en el grupo.
+  const legacyGroup = (extra = {}) => ({
+    groupName: "Angelito viejo",
+    adminId: A,
+    members: [A, B, C],
+    status: "READY",
+    budget: 1000,
+    eventDate: eventDateInDays(-30), // ya pasó: no debe trabar otros cambios
+    description: "",
+    createdAt: Date.now() - 60 * DAY,
+    isLocked: false,
+    ...extra,
+  });
+
+  test("✅ los miembros lo leen y aparece en su lista", async () => {
+    await seedGroup(env, G, legacyGroup());
+    await assertSucceeds(getDoc(gdoc(as(B))));
+    assert.deepEqual(await app.observeUserGroups(as(B), B), [G]);
+  });
+
+  test("✅ el admin lo abre: completa memberNames y crea el código", async () => {
+    await seedGroup(env, G, legacyGroup());
+    await assertSucceeds(app.fillMemberNames(as(A), G, { [A]: "Ana", [B]: "Beto", [C]: "Carla" }));
+    await assertSucceeds(app.createOrRotateInviteCode(as(A), G, A, false, CODE));
+    await assertSucceeds(app.requestToJoin(as(X), CODE, G, X));
+  });
+
+  test("✅ un miembro completa su nombre; ❌ no el de otro", async () => {
+    await seedGroup(env, G, legacyGroup());
+    await assertSucceeds(app.fillMemberNames(as(B), G, { [B]: "Beto" }));
+    await assertFails(app.fillMemberNames(as(B), G, { [C]: "Carla" }));
+  });
+
+  test("✅ editar un grupo viejo con fecha pasada sin cambiar la fecha", async () => {
+    await seedGroup(env, G, legacyGroup());
+    await assertSucceeds(updateDoc(gdoc(as(A)), { groupName: "Otro nombre", description: "x" }));
+  });
+
+  test("✅ salir de un grupo viejo sin memberNames", async () => {
+    await seedGroup(env, G, legacyGroup({ members: [A, B, C, D] }));
+    await assertSucceeds(app.removeMemberFromGroup(as(D), G, D, D));
+  });
+
+  test("✅ sortear un grupo viejo (borra el mapa vacío)", async () => {
+    await seedGroup(env, G, legacyGroup({ assignments: {}, eventDate: null }));
+    await assertSucceeds(app.performDraw(as(A), G));
+    assert.equal("assignments" in (await read(env, `angelito_groups/${G}`)), false);
+  });
+
+  test("ℹ️ sorteado sin migrar: no hay asignación (hasta correr migrate.js)", async () => {
+    await seedGroup(env, G, legacyGroup({ status: "ASSIGNED", isLocked: true, eventDate: null, assignments: cycle([A, B, C]) }));
+    assert.equal(await app.getMyAssignment(as(B), G, B), null);
+  });
+
+  test("✅ disolver un grupo viejo sorteado (quita el mapa)", async () => {
+    await seedGroup(env, G, legacyGroup({ status: "ASSIGNED", isLocked: true, eventDate: eventDateInDays(10), assignments: cycle([A, B, C]) }));
+    await assertSucceeds(app.dissolveDraw(as(A), G, A));
+    assert.equal("assignments" in (await read(env, `angelito_groups/${G}`)), false);
+  });
+
+  test("❌ salir de un grupo viejo sorteado sin drawnAt ni fecha (no está completado)", async () => {
+    await seedGroup(env, G, legacyGroup({ status: "ASSIGNED", isLocked: true, eventDate: null, assignments: cycle([A, B, C]) }));
+    await assertFails(updateDoc(gdoc(as(B)), { members: [A, C] }));
+  });
+
+  test("✅ perfil viejo con correo y token: se limpian y se puede cambiar el nombre", async () => {
+    await seed(env, (fs) => setDoc(doc(fs, "users", A), {
+      userId: A, name: "Ana", email: `${A}@prueba.com`, fcmToken: "viejo", phoneNumber: "", createdAt: 1,
+    }));
+    await assertSucceeds(updateDoc(doc(as(A), "users", A), { name: "Ana María" }));
+    await assertSucceeds(app.saveFcmToken(as(A), A, "nuevo", `${A}@prueba.com`, true));
+    const u = await read(env, `users/${A}`);
+    assert.equal("email" in u, false);
+    assert.equal("fcmToken" in u, false);
+  });
+
+  test("❌ perfil viejo: no se puede volver a escribir el correo", async () => {
+    await seed(env, (fs) => setDoc(doc(fs, "users", A), { userId: A, name: "Ana", email: "a@x.com" }));
+    await assertFails(updateDoc(doc(as(A), "users", A), { email: "otro@x.com" }));
+  });
+
+  test("✅ grupo viejo con el campo 'locked' (sin 'is'): se puede bloquear", async () => {
+    const { isLocked, ...old } = legacyGroup();
+    await seedGroup(env, G, { ...old, locked: false });
+    await assertSucceeds(app.toggleGroupLock(as(A), G, A));
+  });
+});
