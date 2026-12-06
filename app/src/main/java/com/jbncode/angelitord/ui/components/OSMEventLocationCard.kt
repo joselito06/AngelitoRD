@@ -11,6 +11,11 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -59,7 +64,7 @@ fun OSMEventLocationCard(
                     Spacer(modifier = Modifier.width(12.dp))
                     Column {
                         Text(
-                            text = location.placeName.ifBlank { "Ubicación del Evento" },
+                            text = location.placeName.ifBlank { stringResource(R.string.event_map_title) },
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
@@ -71,8 +76,11 @@ fun OSMEventLocationCard(
                             )
                         }
                         Text(
-                            text = "${String.format("%.6f", location.latitude)}, " +
-                                    "${String.format("%.6f", location.longitude)}",
+                            text = stringResource(
+                                R.string.location_coordinates,
+                                location.latitude,
+                                location.longitude
+                            ),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -87,7 +95,7 @@ fun OSMEventLocationCard(
                 ) {
                     Icon(
                         Icons.Default.Directions,
-                        contentDescription = "Abrir en Maps",
+                        contentDescription = stringResource(R.string.event_map_open),
                         tint = MaterialTheme.colorScheme.primary
                     )
                 }
@@ -132,9 +140,15 @@ fun OSMEventLocationCard(
                     modifier = Modifier.fillMaxSize()
                 )
 
-                // Overlay para hacer el mapa clickeable
+                // Overlay para hacer el mapa clickeable. TalkBack lo anuncia como botón [UI-08]
+                val openMapDescription = stringResource(R.string.event_map_open)
                 Surface(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .semantics {
+                            contentDescription = openMapDescription
+                            role = Role.Button
+                        },
                     color = MaterialTheme.colorScheme.surface.copy(alpha = 0.01f),
                     onClick = {
                         openInMapsApp(context, location)
@@ -162,7 +176,7 @@ fun OSMEventLocationCard(
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Copiar")
+                    Text(stringResource(R.string.event_map_copy))
                 }
 
                 // Compartir ubicación
@@ -178,7 +192,7 @@ fun OSMEventLocationCard(
                         modifier = Modifier.size(18.dp)
                     )
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Compartir")
+                    Text(stringResource(R.string.event_map_share))
                 }
             }
 
@@ -191,7 +205,7 @@ fun OSMEventLocationCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = "🌍 Mapa de OpenStreetMap",
+                    text = stringResource(R.string.event_map_osm_note),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -208,7 +222,7 @@ private fun openInMapsApp(context: Context, location: EventLocation) {
     val gmmIntentUri = Uri.parse(
         "geo:${location.latitude},${location.longitude}" +
                 "?q=${location.latitude},${location.longitude}" +
-                "(${location.placeName.ifBlank { "Evento" }})"
+                "(${location.placeName.ifBlank { context.getString(R.string.event_map_marker) }})"
     )
     val mapIntent = Intent(Intent.ACTION_VIEW, gmmIntentUri)
     mapIntent.setPackage("com.google.android.apps.maps")
@@ -238,12 +252,12 @@ private fun copyToClipboard(context: Context, location: EventLocation) {
         "${location.latitude}, ${location.longitude}"
     }
 
-    val clip = android.content.ClipData.newPlainText("Dirección", text)
+    val clip = android.content.ClipData.newPlainText(context.getString(R.string.event_map_clip_label), text)
     clipboard.setPrimaryClip(clip)
 
     android.widget.Toast.makeText(
         context,
-        "Dirección copiada",
+        context.getString(R.string.event_map_copied),
         android.widget.Toast.LENGTH_SHORT
     ).show()
 }
@@ -252,19 +266,17 @@ private fun copyToClipboard(context: Context, location: EventLocation) {
  * Compartir ubicación
  */
 private fun shareLocation(context: Context, location: EventLocation) {
-    val shareText = buildString {
-        append("📍 ${location.placeName.ifBlank { "Ubicación del evento" }}\n")
-        if (location.address.isNotBlank()) {
-            append("${location.address}\n")
-        }
-        append("\nVer en mapa:\n")
-        append("https://www.openstreetmap.org/?mlat=${location.latitude}&mlon=${location.longitude}#map=15/${location.latitude}/${location.longitude}")
-    }
+    val shareText = context.getString(
+        R.string.event_map_share_text,
+        location.placeName.ifBlank { context.getString(R.string.event_map_title) },
+        location.address,
+        "https://www.openstreetmap.org/?mlat=${location.latitude}&mlon=${location.longitude}#map=15/${location.latitude}/${location.longitude}"
+    )
 
     val intent = Intent(Intent.ACTION_SEND).apply {
         type = "text/plain"
         putExtra(Intent.EXTRA_TEXT, shareText)
-        putExtra(Intent.EXTRA_SUBJECT, "Ubicación: ${location.placeName}")
+        putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.event_map_share_subject, location.placeName))
     }
-    context.startActivity(Intent.createChooser(intent, "Compartir ubicación"))
+    context.startActivity(Intent.createChooser(intent, context.getString(R.string.event_map_share_chooser)))
 }

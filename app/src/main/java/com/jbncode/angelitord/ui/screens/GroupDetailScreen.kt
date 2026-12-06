@@ -18,6 +18,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -129,12 +131,12 @@ fun GroupDetailScreen(
     LaunchedEffect(uiState) {
         when (uiState) {
             is GroupUiState.GroupDeleted -> {
-                snackbarHostState.showSnackbar("Grupo eliminado exitosamente")
+                snackbarHostState.showSnackbar(context.getString(R.string.detail_deleted_ok))
                 viewModel.resetState()
                 navigateBackOnce()
             }
             is GroupUiState.MemberRemoved -> {
-                snackbarHostState.showSnackbar("Miembro removido exitosamente")
+                snackbarHostState.showSnackbar(context.getString(R.string.detail_member_removed_ok))
                 viewModel.resetState()
                 if (showLeaveDialog) {
                     navigateBackOnce()
@@ -151,12 +153,12 @@ fun GroupDetailScreen(
             is GroupUiState.GroupLockToggled -> {
                 val isLocked = (uiState as GroupUiState.GroupLockToggled).isLocked
                 snackbarHostState.showSnackbar(
-                    if (isLocked) "Grupo bloqueado" else "Grupo desbloqueado"
+                    context.getString(if (isLocked) R.string.detail_locked_ok else R.string.detail_unlocked_ok)
                 )
                 viewModel.resetState()
             }
             is GroupUiState.DrawCompleted -> {
-                snackbarHostState.showSnackbar("¡Sorteo realizado exitosamente!")
+                snackbarHostState.showSnackbar(context.getString(R.string.detail_draw_ok))
                 viewModel.resetState()
             }
             is GroupUiState.DrawDissolved -> {
@@ -193,7 +195,7 @@ fun GroupDetailScreen(
                 viewModel.resetState()
             }
             is GroupUiState.GroupUpdated -> {
-                snackbarHostState.showSnackbar("Grupo actualizado exitosamente")
+                snackbarHostState.showSnackbar(context.getString(R.string.detail_updated_ok))
                 viewModel.resetState()
             }
             is GroupUiState.AssignmentRetrieved -> {
@@ -217,11 +219,11 @@ fun GroupDetailScreen(
     Scaffold(
         topBar = {
             AppTopBar(
-                title = currentGroup?.groupName ?: "Cargando...",
+                title = currentGroup?.groupName ?: stringResource(R.string.detail_loading),
                 onNavigationClick = onNavigateBack,
                 actions = {
                     IconButton(onClick = { showMenu = true }) {
-                        Icon(Icons.Default.MoreVert, contentDescription = "Menú")
+                        Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.detail_menu))
                     }
 
                     DropdownMenu(
@@ -248,7 +250,7 @@ fun GroupDetailScreen(
                         }
                         if (currentGroup?.adminId == currentUserId) {
                             DropdownMenuItem(
-                                text = { Text("Editar Grupo") },
+                                text = { Text(stringResource(R.string.detail_edit)) },
                                 onClick = {
                                     onNavigateToEdit()
                                     showMenu = false
@@ -266,7 +268,7 @@ fun GroupDetailScreen(
                                 !hasEventPassed(currentGroup.eventDate)
                             ) {
                                 DropdownMenuItem(
-                                    text = { Text("Disolver Sorteo") },
+                                    text = { Text(stringResource(R.string.detail_dissolve)) },
                                     onClick = {
                                         showDissolveDrawDialog = true
                                         showMenu = false
@@ -282,7 +284,12 @@ fun GroupDetailScreen(
                             }
                             DropdownMenuItem(
                                 text = {
-                                    Text(if (currentGroup?.isLocked == true) "Desbloquear Grupo" else "Bloquear Grupo")
+                                    Text(
+                                        stringResource(
+                                            if (currentGroup?.isLocked == true) R.string.detail_unlock
+                                            else R.string.detail_lock
+                                        )
+                                    )
                                 },
                                 onClick = {
                                     currentUserId?.let { viewModel.toggleGroupLock(groupId, it) }
@@ -319,7 +326,7 @@ fun GroupDetailScreen(
                                 }
                             )
                             DropdownMenuItem(
-                                text = { Text("Eliminar Grupo") },
+                                text = { Text(stringResource(R.string.detail_delete)) },
                                 onClick = {
                                     showDeleteDialog = true
                                     showMenu = false
@@ -350,7 +357,7 @@ fun GroupDetailScreen(
                                 )
                             }
                             DropdownMenuItem(
-                                text = { Text("Salir del Grupo") },
+                                text = { Text(stringResource(R.string.detail_leave)) },
                                 onClick = {
                                     showLeaveDialog = true
                                     showMenu = false
@@ -386,7 +393,7 @@ fun GroupDetailScreen(
                         }
                     }
                 ) {
-                    Icon(Icons.Default.Shuffle, contentDescription = "Realizar Sorteo")
+                    Icon(Icons.Default.Shuffle, contentDescription = stringResource(R.string.detail_draw))
                 }
             }
         },
@@ -522,9 +529,12 @@ fun GroupDetailScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "Miembros (${members.size})",
+                                    text = stringResource(R.string.detail_members_title, members.size),
                                     style = MaterialTheme.typography.titleLarge,
-                                    fontWeight = FontWeight.Bold
+                                    fontWeight = FontWeight.Bold,
+                                    modifier = Modifier
+                                        .weight(1f, fill = false)
+                                        .semantics { heading() }
                                 )
                                 if (groupData.isLocked) {
                                     Surface(
@@ -543,7 +553,7 @@ fun GroupDetailScreen(
                                             )
                                             Spacer(modifier = Modifier.width(4.dp))
                                             Text(
-                                                text = "Bloqueado",
+                                                text = stringResource(R.string.detail_locked_badge),
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = MaterialTheme.colorScheme.onErrorContainer
                                             )
@@ -594,7 +604,8 @@ fun GroupDetailScreen(
             group = currentGroup,
             onDismiss = { showShareDialog = false },
             onShareOption = { option ->
-                val adminName = members.find { it.userId == currentGroup.adminId }?.name ?: "Admin"
+                val adminName = members.find { it.userId == currentGroup.adminId }?.name
+                    ?: context.getString(R.string.detail_admin_fallback)
                 when (option) {
                     ShareOption.WHATSAPP -> ShareHelper.shareViaWhatsApp(
                         context, null, currentGroup.groupName, adminName, code
@@ -772,7 +783,8 @@ fun GroupInfoCard(group: AngelitoGroup) {
             Text(
                 text = group.groupName,
                 style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.semantics { heading() }
             )
 
             if (group.description.isNotBlank()) {
@@ -793,7 +805,7 @@ fun GroupInfoCard(group: AngelitoGroup) {
                     )
                     Spacer(modifier = Modifier.width(4.dp))
                     Text(
-                        text = "Presupuesto: RD$ ${budget.toInt()}",
+                        text = stringResource(R.string.detail_budget_value, budget.toInt()),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -822,16 +834,16 @@ fun GroupInfoCard(group: AngelitoGroup) {
 @Composable
 fun GroupStatusCard(group: AngelitoGroup, memberCount: Int) {
     val statusInfo = when (group.status) {
-        GroupStatus.PENDING -> "⏳ Esperando más miembros" to
-                "Se necesitan al menos 3 personas. Actualmente: $memberCount"
-        GroupStatus.READY -> "✅ Listo para sortear" to
-                "Ya hay suficientes personas. El administrador puede realizar el sorteo."
-        GroupStatus.ASSIGNED -> "🎁 Angelitos asignados" to
-                "El sorteo ya se realizó. ¡Revisa tu angelito!"
-        GroupStatus.REVEALED -> "👀 Angelitos revelados" to
-                "Los angelitos se han revelado."
-        GroupStatus.COMPLETED -> "✨ Evento completado" to
-                "El intercambio ha finalizado."
+        GroupStatus.PENDING -> stringResource(R.string.detail_status_pending) to
+                stringResource(R.string.detail_status_pending_body, memberCount)
+        GroupStatus.READY -> stringResource(R.string.detail_status_ready) to
+                stringResource(R.string.detail_status_ready_body)
+        GroupStatus.ASSIGNED -> stringResource(R.string.detail_status_assigned) to
+                stringResource(R.string.detail_status_assigned_body)
+        GroupStatus.REVEALED -> stringResource(R.string.detail_status_revealed) to
+                stringResource(R.string.detail_status_revealed_body)
+        GroupStatus.COMPLETED -> stringResource(R.string.detail_status_completed) to
+                stringResource(R.string.detail_status_completed_body)
     }
 
     Card(
@@ -876,10 +888,12 @@ fun AdminActionsCard(
             modifier = Modifier.padding(16.dp)
         ) {
             Text(
-                text = "Acciones de Administrador",
+                text = stringResource(R.string.detail_admin_actions),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(bottom = 12.dp)
+                modifier = Modifier
+                    .padding(bottom = 12.dp)
+                    .semantics { heading() }
             )
 
             // Código corto para unirse [E-02]
@@ -904,7 +918,7 @@ fun AdminActionsCard(
                         modifier = Modifier.weight(1f)
                     )
                     IconButton(onClick = onCopyCode) {
-                        Icon(Icons.Default.ContentCopy, contentDescription = "Copiar código")
+                        Icon(Icons.Default.ContentCopy, contentDescription = stringResource(R.string.detail_copy_code))
                     }
                 }
             }
@@ -943,7 +957,7 @@ fun AdminActionsCard(
             ) {
                 Icon(Icons.Default.Share, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Invitar Amigos")
+                Text(stringResource(R.string.detail_invite))
             }
 
             if (isLocked) {
@@ -966,7 +980,7 @@ fun AdminActionsCard(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "El grupo está bloqueado. Nadie más puede unirse.",
+                            text = stringResource(R.string.detail_locked_body),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onErrorContainer
                         )
@@ -990,7 +1004,7 @@ fun MyAssignmentCard(onClick: () -> Unit) {
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = "🎁 Tu Angelito",
+                text = stringResource(R.string.detail_my_angelito),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold
             )
@@ -998,7 +1012,7 @@ fun MyAssignmentCard(onClick: () -> Unit) {
             Button(onClick = onClick) {
                 Icon(Icons.Default.Visibility, contentDescription = null)
                 Spacer(modifier = Modifier.width(8.dp))
-                Text("Ver mi angelito")
+                Text(stringResource(R.string.detail_see_angelito))
             }
         }
     }
@@ -1039,7 +1053,7 @@ fun MemberCard(
                 )
                 if (isAdmin) {
                     Text(
-                        text = "Administrador",
+                        text = stringResource(R.string.detail_member_admin),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -1047,9 +1061,13 @@ fun MemberCard(
             }
             if (currentUserIsAdmin && !isAdmin && canRemove) {
                 IconButton(onClick = onRemove) {
+                    // Con el nombre: TalkBack no dice solo "Expulsar" en cada fila [UI-08]
                     Icon(
                         Icons.Default.RemoveCircle,
-                        contentDescription = "Expulsar",
+                        contentDescription = stringResource(
+                            R.string.detail_remove_member,
+                            if (member.isAnonymized) stringResource(R.string.member_deleted) else member.name
+                        ),
                         tint = MaterialTheme.colorScheme.error
                     )
                 }
@@ -1070,37 +1088,37 @@ fun ShareInvitationDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Compartir Invitación") },
+        title = { Text(stringResource(R.string.detail_share_title)) },
         text = {
             Column {
                 ShareOptionButton(
                     icon = Icons.Default.Chat,
-                    text = "WhatsApp",
+                    text = stringResource(R.string.detail_share_whatsapp),
                     onClick = { onShareOption(ShareOption.WHATSAPP) }
                 )
                 ShareOptionButton(
                     icon = Icons.Default.Email,
-                    text = "Correo Electrónico",
+                    text = stringResource(R.string.detail_share_email),
                     onClick = { onShareOption(ShareOption.EMAIL) }
                 )
                 ShareOptionButton(
                     icon = Icons.AutoMirrored.Filled.Message,
-                    text = "SMS",
+                    text = stringResource(R.string.detail_share_sms),
                     onClick = { onShareOption(ShareOption.SMS) }
                 )
                 ShareOptionButton(
                     icon = Icons.Default.Send,
-                    text = "Telegram",
+                    text = stringResource(R.string.detail_share_telegram),
                     onClick = { onShareOption(ShareOption.TELEGRAM) }
                 )
                 ShareOptionButton(
                     icon = Icons.Default.ContentCopy,
-                    text = "Copiar Código",
+                    text = stringResource(R.string.detail_share_copy),
                     onClick = { onShareOption(ShareOption.COPY) }
                 )
                 ShareOptionButton(
                     icon = Icons.Default.Share,
-                    text = "Otras Apps",
+                    text = stringResource(R.string.detail_share_other),
                     onClick = { onShareOption(ShareOption.OTHER) }
                 )
             }
@@ -1108,7 +1126,7 @@ fun ShareInvitationDialog(
         confirmButton = {},
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancelar")
+                Text(stringResource(R.string.common_cancel))
             }
         }
     )
@@ -1137,13 +1155,13 @@ fun DeleteGroupDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Eliminar Grupo") },
+        title = { Text(stringResource(R.string.detail_delete)) },
         text = {
             Column {
-                Text("¿Estás seguro de que deseas eliminar este grupo?")
+                Text(stringResource(R.string.detail_delete_body))
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "Esta acción no se puede deshacer y se eliminará para todos los miembros.",
+                    text = stringResource(R.string.detail_delete_warning),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error
                 )
@@ -1156,12 +1174,12 @@ fun DeleteGroupDialog(
                     containerColor = MaterialTheme.colorScheme.error
                 )
             ) {
-                Text("Eliminar")
+                Text(stringResource(R.string.common_delete))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancelar")
+                Text(stringResource(R.string.common_cancel))
             }
         }
     )
@@ -1174,13 +1192,13 @@ fun LeaveGroupDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Salir del Grupo") },
+        title = { Text(stringResource(R.string.detail_leave)) },
         text = {
             Column {
-                Text("¿Estás seguro de que deseas salir de este grupo?")
+                Text(stringResource(R.string.detail_leave_body))
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "No podrás volver a unirte a menos que el administrador te invite de nuevo.",
+                    text = stringResource(R.string.detail_leave_warning),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -1193,12 +1211,12 @@ fun LeaveGroupDialog(
                     containerColor = MaterialTheme.colorScheme.error
                 )
             ) {
-                Text("Salir")
+                Text(stringResource(R.string.detail_leave_confirm))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancelar")
+                Text(stringResource(R.string.common_cancel))
             }
         }
     )
@@ -1212,7 +1230,7 @@ fun RemoveMemberDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Expulsar Miembro") },
+        title = { Text(stringResource(R.string.detail_remove_title)) },
         text = {
             Text(stringResource(R.string.remove_member_body, memberName))
         },
@@ -1223,12 +1241,12 @@ fun RemoveMemberDialog(
                     containerColor = MaterialTheme.colorScheme.error
                 )
             ) {
-                Text("Expulsar")
+                Text(stringResource(R.string.detail_remove_confirm))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancelar")
+                Text(stringResource(R.string.common_cancel))
             }
         }
     )
@@ -1252,7 +1270,7 @@ fun AssignmentDialog(
         },
         title = {
             Text(
-                "Tu Angelito",
+                stringResource(R.string.detail_assignment_title),
                 style = MaterialTheme.typography.headlineSmall,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
             )
@@ -1300,7 +1318,7 @@ fun AssignmentDialog(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 Text(
-                    text = "¡Prepara un regalo especial para esta persona! 🎁",
+                    text = stringResource(R.string.detail_assignment_prepare),
                     style = MaterialTheme.typography.bodyMedium,
                     textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -1326,7 +1344,7 @@ fun AssignmentDialog(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Recuerda: Es un secreto, ¡no se lo digas a nadie!",
+                            text = stringResource(R.string.detail_assignment_secret),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSecondaryContainer
                         )
@@ -1339,7 +1357,7 @@ fun AssignmentDialog(
                 onClick = onDismiss,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text("Entendido")
+                Text(stringResource(R.string.common_understood))
             }
         }
     )
@@ -1362,10 +1380,10 @@ fun DissolveDrawDialog(
                 tint = MaterialTheme.colorScheme.tertiary
             )
         },
-        title = { Text("Disolver Sorteo") },
+        title = { Text(stringResource(R.string.detail_dissolve)) },
         text = {
             Column {
-                Text("¿Estás seguro de que deseas disolver el sorteo actual?")
+                Text(stringResource(R.string.detail_dissolve_body))
                 Spacer(modifier = Modifier.height(8.dp))
                 // Cuántos ya vieron su angelito [S-07]
                 Text(
@@ -1375,9 +1393,7 @@ fun DissolveDrawDialog(
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 Text(
-                    text = "• Se eliminarán todas las asignaciones actuales\n" +
-                            "• El grupo volverá al estado 'Listo para sortear'\n" +
-                            "• Podrás realizar un nuevo sorteo después",
+                    text = stringResource(R.string.detail_dissolve_effects),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -1399,7 +1415,7 @@ fun DissolveDrawDialog(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Los miembros perderán sus asignaciones actuales",
+                            text = stringResource(R.string.detail_dissolve_warning),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onTertiaryContainer
                         )
@@ -1414,12 +1430,12 @@ fun DissolveDrawDialog(
                     containerColor = MaterialTheme.colorScheme.tertiary
                 )
             ) {
-                Text("Disolver Sorteo")
+                Text(stringResource(R.string.detail_dissolve))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancelar")
+                Text(stringResource(R.string.common_cancel))
             }
         }
     )
@@ -1453,7 +1469,7 @@ fun LocationCard(
                 Spacer(modifier = Modifier.width(8.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Lugar del Evento",
+                        text = stringResource(R.string.detail_place_title),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onTertiaryContainer
                     )
@@ -1477,7 +1493,7 @@ fun LocationCard(
                 ) {
                     Icon(Icons.Default.Map, contentDescription = null)
                     Spacer(modifier = Modifier.width(8.dp))
-                    Text("Ver en el Mapa")
+                    Text(stringResource(R.string.detail_see_map))
                 }
             }
         }

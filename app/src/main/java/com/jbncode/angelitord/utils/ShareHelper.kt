@@ -175,7 +175,10 @@ object ShareHelper {
      */
     fun copyToClipboard(context: Context, code: String) {
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-        val clip = android.content.ClipData.newPlainText("Código de Angelito", InviteCodes.format(code))
+        val clip = android.content.ClipData.newPlainText(
+            context.getString(R.string.share_code_clip_label),
+            InviteCodes.format(code)
+        )
         clipboard.setPrimaryClip(clip)
     }
 
@@ -184,30 +187,16 @@ object ShareHelper {
      * Compartir la aplicación Angelito RD
      */
     fun shareApp(context: Context) {
-        val message = """
-            🎁 ¡Descubre Angelito RD! 🎁
-            
-            Organiza intercambios de regalos (Secret Santa) de forma fácil y divertida.
-            
-            ✨ Crea grupos
-            🎲 Realiza sorteos automáticos
-            🎯 Gestiona presupuestos
-            📍 Coordina ubicaciones
-            
-            ¡Descárgala ahora!
-            $PLAY_STORE_URL
-            
-            🎄 ¡Organiza tu Angelito de manera perfecta! 🎄
-        """.trimIndent()
+        val message = context.getString(R.string.share_app_message, PLAY_STORE_URL)
 
         val intent = Intent(Intent.ACTION_SEND).apply {
             type = "text/plain"
             putExtra(Intent.EXTRA_TEXT, message)
-            putExtra(Intent.EXTRA_SUBJECT, "¡Prueba Angelito RD!")
+            putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.share_app_subject))
         }
 
         context.startActivity(
-            Intent.createChooser(intent, "Compartir Angelito RD por...")
+            Intent.createChooser(intent, context.getString(R.string.share_app_chooser))
         )
     }
 
@@ -217,7 +206,7 @@ object ShareHelper {
     fun openSupportEmail(context: Context) {
         val intent = Intent(Intent.ACTION_SENDTO).apply {
             data = Uri.parse("mailto:soporte.angelitord@gmail.com")
-            putExtra(Intent.EXTRA_SUBJECT, "Consulta sobre Angelito RD")
+            putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.support_email_subject))
         }
 
         try {
@@ -226,7 +215,7 @@ object ShareHelper {
             // Si no hay app de email, mostrar un mensaje
             android.widget.Toast.makeText(
                 context,
-                "No hay aplicación de email disponible",
+                context.getString(R.string.common_no_email_app),
                 android.widget.Toast.LENGTH_SHORT
             ).show()
         }
@@ -245,7 +234,7 @@ object ShareHelper {
         } catch (e: Exception) {
             android.widget.Toast.makeText(
                 context,
-                "No se pudo abrir el navegador",
+                context.getString(R.string.common_no_browser),
                 android.widget.Toast.LENGTH_SHORT
             ).show()
         }

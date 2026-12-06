@@ -1,8 +1,11 @@
 package com.jbncode.angelitord.viewmodel
 
+import android.content.Context
 import android.util.Log
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.jbncode.angelitord.R
 import com.jbncode.angelitord.models.AngelitoGroup
 import com.jbncode.angelitord.models.EventLocation
 import com.jbncode.angelitord.models.InvitePreview
@@ -24,6 +27,7 @@ import com.jbncode.angelitord.utils.toDrawState
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FirebaseFirestoreException
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -48,8 +52,12 @@ class GroupViewModel @Inject constructor(
     private val notificationManager: NotificationManagerHelper,
     private val preferencesManager: PreferencesManager,
     private val noticeTracker: GroupNoticeTracker,
-    private val firebaseAuth: FirebaseAuth
+    private val firebaseAuth: FirebaseAuth,
+    @param:ApplicationContext private val context: Context
 ) : ViewModel() {
+    /** Textos en strings.xml [UI-07] */
+    private fun str(@StringRes id: Int): String = context.getString(id)
+
     private val _uiState = MutableStateFlow<GroupUiState>(GroupUiState.Initial)
     val uiState: StateFlow<GroupUiState> = _uiState.asStateFlow()
 
@@ -88,7 +96,7 @@ class GroupViewModel @Inject constructor(
                     }
                     .catch { error ->
                         _isRefreshingGroups.value = false
-                        _uiState.value = GroupUiState.Error(error.message ?: "Error al cargar grupos")
+                        _uiState.value = GroupUiState.Error(error.message ?: str(R.string.error_load_groups))
                         emit(lastGroups)
                     }
             }
@@ -135,7 +143,7 @@ class GroupViewModel @Inject constructor(
                         _unavailableGroupId.value = groupId
                         emit(null)
                     } else {
-                        _uiState.value = GroupUiState.Error(error.message ?: "Error al cargar grupo")
+                        _uiState.value = GroupUiState.Error(error.message ?: str(R.string.error_load_group))
                     }
                 }
         }
@@ -228,7 +236,7 @@ class GroupViewModel @Inject constructor(
             repository.angelitoRepository.createOrRotateInviteCode(groupId, adminId, rotate = true)
                 .onSuccess { code -> _uiState.value = GroupUiState.InviteCodeRegenerated(code) }
                 .onFailure { error ->
-                    _uiState.value = GroupUiState.Error(error.message ?: "No se pudo generar el código")
+                    _uiState.value = GroupUiState.Error(error.message ?: str(R.string.error_generate_code))
                 }
         }
     }
@@ -263,7 +271,7 @@ class GroupViewModel @Inject constructor(
                 }
                 .onFailure { error ->
                     _joinPreview.value = JoinPreviewState.Failed(
-                        code, error.message ?: "No se pudo buscar el código"
+                        code, error.message ?: str(R.string.error_find_code)
                     )
                 }
         }
@@ -293,7 +301,7 @@ class GroupViewModel @Inject constructor(
                     _uiState.value = GroupUiState.JoinRequestSent
                 }
                 .onFailure { error ->
-                    _uiState.value = GroupUiState.Error(error.message ?: "No se pudo enviar la solicitud")
+                    _uiState.value = GroupUiState.Error(error.message ?: str(R.string.error_send_request))
                 }
         }
     }
@@ -390,7 +398,7 @@ class GroupViewModel @Inject constructor(
                 repository.angelitoRepository.acceptJoinRequest(groupId, request.userId, adminId)
                     .onFailure { error ->
                         _uiState.value = GroupUiState.Error(
-                            error.message ?: "No se pudo aceptar la solicitud"
+                            error.message ?: str(R.string.error_accept_request)
                         )
                         return@launch
                     }
@@ -406,7 +414,7 @@ class GroupViewModel @Inject constructor(
             repository.angelitoRepository.rejectJoinRequest(groupId, request, block)
                 .onSuccess { _uiState.value = GroupUiState.Initial }
                 .onFailure { error ->
-                    _uiState.value = GroupUiState.Error(error.message ?: "No se pudo rechazar la solicitud")
+                    _uiState.value = GroupUiState.Error(error.message ?: str(R.string.error_reject_request))
                 }
         }
     }
@@ -416,7 +424,7 @@ class GroupViewModel @Inject constructor(
         viewModelScope.launch {
             repository.angelitoRepository.unblockUser(groupId, userId)
                 .onFailure { error ->
-                    _uiState.value = GroupUiState.Error(error.message ?: "No se pudo desbloquear")
+                    _uiState.value = GroupUiState.Error(error.message ?: str(R.string.error_unblock))
                 }
         }
     }
@@ -498,7 +506,7 @@ class GroupViewModel @Inject constructor(
                     loadUserGroups(adminId)
                 }
                 .onFailure { error ->
-                    _uiState.value = GroupUiState.Error(error.message ?: "Error desconocido")
+                    _uiState.value = GroupUiState.Error(error.message ?: str(R.string.error_unknown))
                 }
         }
     }
@@ -524,7 +532,7 @@ class GroupViewModel @Inject constructor(
                 }
                 .onFailure { error ->
                     leavingGroups -= groupId
-                    _uiState.value = GroupUiState.Error(error.message ?: "Error al remover miembro")
+                    _uiState.value = GroupUiState.Error(error.message ?: str(R.string.error_remove_member))
                 }
         }
     }
@@ -548,7 +556,7 @@ class GroupViewModel @Inject constructor(
         viewModelScope.launch {
             repository.angelitoRepository.saveWishlist(groupId, userId, text)
                 .onFailure { error ->
-                    _uiState.value = GroupUiState.Error(error.message ?: "No se pudo guardar tu lista")
+                    _uiState.value = GroupUiState.Error(error.message ?: str(R.string.error_save_wishlist))
                 }
         }
     }
@@ -561,7 +569,7 @@ class GroupViewModel @Inject constructor(
             repository.angelitoRepository.transferAdmin(groupId, adminId, newAdminId)
                 .onSuccess { _uiState.value = GroupUiState.AdminTransferred }
                 .onFailure { error ->
-                    _uiState.value = GroupUiState.Error(error.message ?: "No se pudo pasar la administración")
+                    _uiState.value = GroupUiState.Error(error.message ?: str(R.string.error_transfer_admin))
                 }
         }
     }
@@ -577,7 +585,7 @@ class GroupViewModel @Inject constructor(
             repository.angelitoRepository.claimAdmin(group, userId)
                 .onSuccess { _uiState.value = GroupUiState.Initial }
                 .onFailure { error ->
-                    _uiState.value = GroupUiState.Error(error.message ?: "No se pudo reclamar la administración")
+                    _uiState.value = GroupUiState.Error(error.message ?: str(R.string.error_claim_admin))
                 }
         }
     }
@@ -603,7 +611,7 @@ class GroupViewModel @Inject constructor(
                 }
                 .onFailure { error ->
                     leavingGroups -= groupId
-                    _uiState.value = GroupUiState.Error(error.message ?: "No se pudo salir del grupo")
+                    _uiState.value = GroupUiState.Error(error.message ?: str(R.string.error_leave_group))
                 }
         }
     }
@@ -621,7 +629,7 @@ class GroupViewModel @Inject constructor(
                     loadGroupDetails(groupId)
                 }
                 .onFailure { error ->
-                    _uiState.value = GroupUiState.Error(error.message ?: "Error al cambiar estado del grupo")
+                    _uiState.value = GroupUiState.Error(error.message ?: str(R.string.error_toggle_lock))
                 }
         }
     }
@@ -640,7 +648,7 @@ class GroupViewModel @Inject constructor(
                     loadGroupDetails(groupId)
                 }
                 .onFailure { error ->
-                    _uiState.value = GroupUiState.Error(error.message ?: "Error al realizar sorteo")
+                    _uiState.value = GroupUiState.Error(error.message ?: str(R.string.error_draw))
                 }
         }
     }
@@ -658,7 +666,7 @@ class GroupViewModel @Inject constructor(
                     _uiState.value = GroupUiState.AssignmentRetrieved(receiver)
                 }
                 .onFailure { error ->
-                    _uiState.value = GroupUiState.Error(error.message ?: "Error al obtener asignación")
+                    _uiState.value = GroupUiState.Error(error.message ?: str(R.string.error_get_assignment))
                 }
         }
     }
@@ -707,7 +715,7 @@ class GroupViewModel @Inject constructor(
                 }
                 .onFailure { error ->
                     leavingGroups -= groupId
-                    _uiState.value = GroupUiState.Error(error.message ?: "Error al eliminar grupo")
+                    _uiState.value = GroupUiState.Error(error.message ?: str(R.string.error_delete_group))
                 }
         }
     }
@@ -731,7 +739,7 @@ class GroupViewModel @Inject constructor(
                     loadGroupDetails(groupId)
                 }
                 .onFailure { error ->
-                    _uiState.value = GroupUiState.Error(error.message ?: "Error al disolver sorteo")
+                    _uiState.value = GroupUiState.Error(error.message ?: str(R.string.error_dissolve))
                 }
         }
     }

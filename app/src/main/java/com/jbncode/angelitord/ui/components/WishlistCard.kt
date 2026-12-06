@@ -57,7 +57,9 @@ fun MyWishlistCard(wishlist: String, onSave: (String) -> Unit) {
                     value = text,
                     onValueChange = { text = it.take(MAX_WISHLIST) },
                     minLines = 4,
-                    supportingText = { Text("${text.length}/$MAX_WISHLIST") },
+                    supportingText = {
+                        Text(stringResource(R.string.wishlist_counter, text.length, MAX_WISHLIST))
+                    },
                     modifier = Modifier.fillMaxWidth()
                 )
             },

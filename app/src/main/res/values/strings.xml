@@ -104,6 +104,7 @@
     <string name="wishlist_write">Escribir</string>
     <string name="wishlist_save">Guardar</string>
     <string name="wishlist_receiver">Su lista de deseos</string>
+    <string name="wishlist_counter">%1$d/%2$d</string>
     <string name="wishlist_receiver_empty">Todavía no ha escrito su lista. Vuelve a mirar más adelante.</string>
 
     <!-- Cuántos vieron su angelito, al disolver [S-07] -->
@@ -325,4 +326,108 @@
     <string name="location_center">Centrar</string>
     <string name="location_osm_note">🌍 Usando OpenStreetMap - Datos abiertos y gratuitos</string>
     <string name="location_map_description">Mapa. Mantén presionado para elegir el lugar, o usa Mi ubicación</string>
+
+    <!-- Detalle del grupo [UI-07] -->
+    <string name="detail_loading">Cargando…</string>
+    <string name="detail_menu">Más opciones</string>
+    <string name="detail_edit">Editar grupo</string>
+    <string name="detail_dissolve">Disolver sorteo</string>
+    <string name="detail_lock">Bloquear grupo</string>
+    <string name="detail_unlock">Desbloquear grupo</string>
+    <string name="detail_delete">Eliminar grupo</string>
+    <string name="detail_leave">Salir del grupo</string>
+    <string name="detail_draw">Realizar sorteo</string>
+    <string name="detail_deleted_ok">Grupo eliminado exitosamente</string>
+    <string name="detail_member_removed_ok">Miembro removido exitosamente</string>
+    <string name="detail_locked_ok">Grupo bloqueado</string>
+    <string name="detail_unlocked_ok">Grupo desbloqueado</string>
+    <string name="detail_draw_ok">¡Sorteo realizado exitosamente!</string>
+    <string name="detail_updated_ok">Grupo actualizado exitosamente</string>
+    <string name="detail_members_title">Miembros (%1$d)</string>
+    <string name="detail_locked_badge">Bloqueado</string>
+    <string name="detail_admin_fallback">Admin</string>
+    <string name="detail_budget_value">Presupuesto: RD$ %1$d</string>
+    <string name="detail_status_pending">⏳ Esperando más miembros</string>
+    <string name="detail_status_pending_body">Se necesitan al menos 3 personas. Actualmente: %1$d</string>
+    <string name="detail_status_ready">✅ Listo para sortear</string>
+    <string name="detail_status_ready_body">Ya hay suficientes personas. El administrador puede realizar el sorteo.</string>
+    <string name="detail_status_assigned">🎁 Angelitos asignados</string>
+    <string name="detail_status_assigned_body">El sorteo ya se realizó. ¡Revisa tu angelito!</string>
+    <string name="detail_status_revealed">👀 Angelitos revelados</string>
+    <string name="detail_status_revealed_body">Los angelitos se han revelado.</string>
+    <string name="detail_status_completed">✨ Evento completado</string>
+    <string name="detail_status_completed_body">El intercambio ha finalizado.</string>
+    <string name="detail_admin_actions">Acciones de administrador</string>
+    <string name="detail_copy_code">Copiar código</string>
+    <string name="detail_invite">Invitar amigos</string>
+    <string name="detail_locked_body">El grupo está bloqueado. Nadie más puede unirse.</string>
+    <string name="detail_my_angelito">🎁 Tu angelito</string>
+    <string name="detail_see_angelito">Ver mi angelito</string>
+    <string name="detail_member_admin">Administrador</string>
+    <string name="detail_remove_member">Expulsar a %1$s</string>
+    <string name="detail_share_title">Compartir invitación</string>
+    <string name="detail_share_whatsapp">WhatsApp</string>
+    <string name="detail_share_email">Correo electrónico</string>
+    <string name="detail_share_sms">SMS</string>
+    <string name="detail_share_telegram">Telegram</string>
+    <string name="detail_share_copy">Copiar código</string>
+    <string name="detail_share_other">Otras apps</string>
+    <string name="detail_delete_body">¿Estás seguro de que deseas eliminar este grupo?</string>
+    <string name="detail_delete_warning">Esta acción no se puede deshacer y se eliminará para todos los miembros.</string>
+    <string name="detail_leave_body">¿Estás seguro de que deseas salir de este grupo?</string>
+    <string name="detail_leave_warning">No podrás volver a unirte a menos que el administrador te invite de nuevo.</string>
+    <string name="detail_leave_confirm">Salir</string>
+    <string name="detail_remove_title">Expulsar miembro</string>
+    <string name="detail_remove_confirm">Expulsar</string>
+    <string name="detail_assignment_title">Tu angelito</string>
+    <string name="detail_assignment_prepare">¡Prepara un regalo especial para esta persona! 🎁</string>
+    <string name="detail_assignment_secret">Recuerda: es un secreto, ¡no se lo digas a nadie!</string>
+    <string name="common_understood">Entendido</string>
+    <string name="detail_dissolve_body">¿Estás seguro de que deseas disolver el sorteo actual?</string>
+    <string name="detail_dissolve_effects">• Se eliminarán todas las asignaciones actuales\n• El grupo volverá al estado “Listo para sortear”\n• Podrás realizar un nuevo sorteo después</string>
+    <string name="detail_dissolve_warning">Los miembros perderán sus asignaciones actuales</string>
+    <string name="detail_place_title">Lugar del evento</string>
+    <string name="detail_see_map">Ver en el mapa</string>
+
+    <!-- Mapa del evento en el detalle [UI-07] -->
+    <string name="event_map_title">Ubicación del evento</string>
+    <string name="event_map_open">Abrir en una app de mapas</string>
+    <string name="event_map_copy">Copiar</string>
+    <string name="event_map_share">Compartir</string>
+    <string name="event_map_osm_note">🌍 Mapa de OpenStreetMap</string>
+    <string name="event_map_marker">Evento</string>
+    <string name="event_map_clip_label">Dirección</string>
+    <string name="event_map_copied">Dirección copiada</string>
+    <string name="event_map_share_text">📍 %1$s\n%2$s\nVer en mapa:\n%3$s</string>
+    <string name="event_map_share_subject">Ubicación: %1$s</string>
+    <string name="event_map_share_chooser">Compartir ubicación</string>
+
+    <!-- Compartir la app y soporte (ShareHelper) [UI-07] -->
+    <string name="share_code_clip_label">Código de Angelito</string>
+    <string name="share_app_message">🎁 ¡Descubre Angelito RD! 🎁\n\nOrganiza intercambios de regalos (Secret Santa) de forma fácil y divertida.\n\n✨ Crea grupos\n🎲 Realiza sorteos automáticos\n🎯 Gestiona presupuestos\n📍 Coordina ubicaciones\n\n¡Descárgala ahora!\n%1$s\n\n🎄 ¡Organiza tu Angelito de manera perfecta! 🎄</string>
+    <string name="share_app_subject">¡Prueba Angelito RD!</string>
+    <string name="share_app_chooser">Compartir Angelito RD por…</string>
+    <string name="support_email_subject">Consulta sobre Angelito RD</string>
+    <string name="common_no_browser">No se pudo abrir el navegador</string>
+
+    <!-- Mensajes de GroupViewModel cuando el error no trae texto [UI-07] -->
+    <string name="error_load_groups">Error al cargar grupos</string>
+    <string name="error_load_group">Error al cargar grupo</string>
+    <string name="error_generate_code">No se pudo generar el código</string>
+    <string name="error_find_code">No se pudo buscar el código</string>
+    <string name="error_send_request">No se pudo enviar la solicitud</string>
+    <string name="error_accept_request">No se pudo aceptar la solicitud</string>
+    <string name="error_reject_request">No se pudo rechazar la solicitud</string>
+    <string name="error_unblock">No se pudo desbloquear</string>
+    <string name="error_unknown">Error desconocido</string>
+    <string name="error_remove_member">Error al remover miembro</string>
+    <string name="error_save_wishlist">No se pudo guardar tu lista</string>
+    <string name="error_transfer_admin">No se pudo pasar la administración</string>
+    <string name="error_claim_admin">No se pudo reclamar la administración</string>
+    <string name="error_leave_group">No se pudo salir del grupo</string>
+    <string name="error_toggle_lock">Error al cambiar estado del grupo</string>
+    <string name="error_draw">Error al realizar sorteo</string>
+    <string name="error_get_assignment">Error al obtener asignación</string>
+    <string name="error_delete_group">Error al eliminar grupo</string>
+    <string name="error_dissolve">Error al disolver sorteo</string>
 </resources>
