@@ -6,11 +6,29 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.jbncode.angelitord.R
 import com.jbncode.angelitord.ui.components.AppTopBar
 import java.text.SimpleDateFormat
 import java.util.*
+
+/** Secciones en orden: título y texto, en strings.xml [UI-07] */
+private val privacySections = listOf(
+    R.string.privacy_1_title to R.string.privacy_1_body,
+    R.string.privacy_2_title to R.string.privacy_2_body,
+    R.string.privacy_3_title to R.string.privacy_3_body,
+    R.string.privacy_4_title to R.string.privacy_4_body,
+    R.string.privacy_5_title to R.string.privacy_5_body,
+    R.string.privacy_6_title to R.string.privacy_6_body,
+    R.string.privacy_7_title to R.string.privacy_7_body,
+    R.string.privacy_8_title to R.string.privacy_8_body,
+    R.string.privacy_9_title to R.string.privacy_9_body,
+    R.string.privacy_10_title to R.string.privacy_10_body
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -24,7 +42,7 @@ fun PrivacyPolicyScreen(
     Scaffold(
         topBar = {
             AppTopBar(
-                title = "Política de Privacidad",
+                title = stringResource(R.string.privacy_title),
                 onNavigationClick = onNavigateBack
             )
         }
@@ -37,7 +55,7 @@ fun PrivacyPolicyScreen(
                 .padding(20.dp)
         ) {
             Text(
-                text = "Última actualización: $lastUpdated",
+                text = stringResource(R.string.legal_last_updated, lastUpdated),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -52,14 +70,14 @@ fun PrivacyPolicyScreen(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "🔒 Tu privacidad es importante",
+                        text = stringResource(R.string.privacy_intro_title),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSecondaryContainer
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Esta política describe cómo recopilamos, usamos y protegemos tu información personal.",
+                        text = stringResource(R.string.privacy_intro_body),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSecondaryContainer
                     )
@@ -68,190 +86,12 @@ fun PrivacyPolicyScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            PrivacySection(
-                title = "1. Información que Recopilamos",
-                content = """
-                    1.1. Información de Cuenta:
-                    • Nombre completo
-                    • Dirección de correo electrónico
-                    • Foto de perfil (opcional)
-                    
-                    1.2. Información de Uso:
-                    • Grupos que creas o a los que te unes
-                    • Interacciones dentro de la aplicación
-                    • Fecha y hora de uso
-                    
-                    1.3. Información Técnica:
-                    • Tipo de dispositivo
-                    • Sistema operativo
-                    • Dirección IP
-                    • Identificador del dispositivo
-                    
-                    1.4. No recopilamos:
-                    • Información financiera
-                    • Información sensible personal
-                    • Contactos del dispositivo (sin tu permiso)
-                """.trimIndent()
-            )
-
-            PrivacySection(
-                title = "2. Cómo Usamos tu Información",
-                content = """
-                    Usamos tu información para:
-                    
-                    2.1. Proporcionar el servicio:
-                    • Crear y gestionar tu cuenta
-                    • Facilitar los sorteos de Angelito
-                    • Enviar notificaciones relevantes
-                    
-                    2.2. Mejorar la aplicación:
-                    • Analizar patrones de uso
-                    • Identificar y corregir errores
-                    • Desarrollar nuevas funcionalidades
-                    
-                    2.3. Comunicarnos contigo:
-                    • Responder consultas de soporte
-                    • Enviar actualizaciones importantes
-                    • Solicitar retroalimentación
-                    
-                    2.4. Seguridad:
-                    • Prevenir fraudes
-                    • Proteger contra uso indebido
-                    • Cumplir con requisitos legales
-                """.trimIndent()
-            )
-
-            PrivacySection(
-                title = "3. Compartir Información",
-                content = """
-                    3.1. No vendemos tu información personal a terceros.
-                    
-                    3.2. Compartimos información limitada con:
-                    
-                    • Firebase/Google Cloud: Para almacenamiento y autenticación
-                    • Servicios de análisis: Datos anónimos para mejorar la app
-                    
-                    3.3. Podemos compartir información si:
-                    • Lo requiere la ley
-                    • Es necesario proteger nuestros derechos
-                    • Tienes tu consentimiento explícito
-                    
-                    3.4. Dentro de grupos:
-                    • Tu nombre y foto son visibles para otros miembros
-                    • Los administradores pueden ver tu email
-                """.trimIndent()
-            )
-
-            PrivacySection(
-                title = "4. Seguridad de los Datos",
-                content = """
-                    4.1. Medidas de seguridad:
-                    • Cifrado SSL/TLS en todas las comunicaciones
-                    • Almacenamiento seguro en Firebase
-                    • Autenticación protegida
-                    • Acceso restringido a datos
-                    
-                    4.2. Tu responsabilidad:
-                    • Mantener tu contraseña segura
-                    • No compartir tu cuenta
-                    • Cerrar sesión en dispositivos compartidos
-                    
-                    4.3. Ningún sistema es 100% seguro. Te notificaremos si hay una brecha de seguridad que afecte tus datos.
-                """.trimIndent()
-            )
-
-            PrivacySection(
-                title = "5. Tus Derechos",
-                content = """
-                    Tienes derecho a:
-                    
-                    5.1. Acceder a tus datos:
-                    • Ver qué información tenemos sobre ti
-                    • Solicitar una copia de tus datos
-                    
-                    5.2. Corregir tus datos:
-                    • Actualizar información incorrecta
-                    • Modificar tu perfil
-                    
-                    5.3. Eliminar tus datos:
-                    • Borrar tu cuenta desde Configuración
-                    • Solicitar eliminación completa
-                    
-                    5.4. Controlar el uso:
-                    • Desactivar notificaciones
-                    • Limitar recopilación de datos
-                    • Exportar tus datos
-                    
-                    5.5. Para ejercer estos derechos, contacta con soporte@angelitord.com
-                """.trimIndent()
-            )
-
-            PrivacySection(
-                title = "6. Retención de Datos",
-                content = """
-                    6.1. Mantenemos tus datos mientras tu cuenta esté activa.
-                    
-                    6.2. Después de eliminar tu cuenta:
-                    • Datos personales: Eliminados en 30 días
-                    • Datos anónimos: Pueden retenerse para análisis
-                    • Datos requeridos por ley: Se mantienen según regulaciones
-                    
-                    6.3. Puedes solicitar eliminación inmediata contactándonos.
-                """.trimIndent()
-            )
-
-            PrivacySection(
-                title = "7. Cookies y Tecnologías Similares",
-                content = """
-                    7.1. Usamos tecnologías para:
-                    • Mantener tu sesión activa
-                    • Recordar preferencias
-                    • Analizar uso de la aplicación
-                    
-                    7.2. Puedes gestionar estas preferencias en la configuración de tu dispositivo.
-                """.trimIndent()
-            )
-
-            PrivacySection(
-                title = "8. Privacidad de Menores",
-                content = """
-                    8.1. La aplicación está diseñada para usuarios de 13 años en adelante.
-                    
-                    8.2. No recopilamos intencionalmente información de menores de 13 años.
-                    
-                    8.3. Si descubrimos que un menor de 13 años ha proporcionado información, la eliminaremos inmediatamente.
-                    
-                    8.4. Los padres pueden contactarnos para revisar o eliminar información de sus hijos.
-                """.trimIndent()
-            )
-
-            PrivacySection(
-                title = "9. Cambios a esta Política",
-                content = """
-                    9.1. Podemos actualizar esta política ocasionalmente.
-                    
-                    9.2. Te notificaremos de cambios significativos mediante:
-                    • Notificación en la aplicación
-                    • Correo electrónico
-                    • Mensaje al iniciar sesión
-                    
-                    9.3. La fecha de última actualización aparece al inicio de esta política.
-                """.trimIndent()
-            )
-
-            PrivacySection(
-                title = "10. Contacto",
-                content = """
-                    Para preguntas sobre privacidad:
-                    
-                    Email: privacidad.angelitord@gmail.com
-                    Soporte: soporte.angelitord@gmail.com
-                    
-                    En la app: Configuración > Ayuda y Soporte
-                    
-                    Responderemos dentro de 48 horas hábiles.
-                """.trimIndent()
-            )
+            privacySections.forEach { (title, content) ->
+                PrivacySection(
+                    title = stringResource(title),
+                    content = stringResource(content)
+                )
+            }
 
             Spacer(modifier = Modifier.height(24.dp))
 
@@ -263,15 +103,14 @@ fun PrivacyPolicyScreen(
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
                     Text(
-                        text = "🛡️ Compromiso de Privacidad",
+                        text = stringResource(R.string.privacy_footer_title),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onTertiaryContainer
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "Nos comprometemos a proteger tu privacidad y mantener tus datos seguros. " +
-                                "Nunca venderemos tu información personal a terceros.",
+                        text = stringResource(R.string.privacy_footer_body),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onTertiaryContainer
                     )
@@ -297,7 +136,9 @@ fun PrivacySection(
             text = title,
             style = MaterialTheme.typography.titleMedium,
             fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary
+            color = MaterialTheme.colorScheme.primary,
+            // TalkBack puede saltar de sección en sección [UI-08]
+            modifier = Modifier.semantics { heading() }
         )
         Spacer(modifier = Modifier.height(8.dp))
         Text(

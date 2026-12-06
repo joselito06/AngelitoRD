@@ -577,4 +577,58 @@
     <string name="help_videos">Video tutoriales</string>
     <string name="help_videos_body">Aprende a usar la app paso a paso</string>
     <string name="help_videos_button">Ver tutoriales</string>
+
+    <!-- Textos legales (comunes) [UI-07] -->
+    <string name="legal_last_updated">Última actualización: %1$s</string>
+
+    <!-- Términos y Condiciones [UI-07] -->
+    <string name="terms_title">Términos y Condiciones</string>
+    <string name="terms_1_title">1. Aceptación de los Términos</string>
+    <string name="terms_1_body">Al acceder y utilizar Angelito RD (“la Aplicación”), usted acepta estar sujeto a estos Términos y Condiciones. Si no está de acuerdo con alguna parte de estos términos, no debe utilizar la Aplicación.\n\nLa Aplicación está diseñada para facilitar la organización de intercambios de regalos entre usuarios (“Angelitos”). El uso de esta aplicación es completamente voluntario y gratuito.</string>
+    <string name="terms_2_title">2. Uso de la Aplicación</string>
+    <string name="terms_2_body">2.1. Debe tener al menos 13 años de edad para usar esta Aplicación.\n\n2.2. Es responsable de mantener la confidencialidad de su cuenta y contraseña.\n\n2.3. Se compromete a proporcionar información veraz y actualizada al registrarse.\n\n2.4. No debe usar la Aplicación para actividades ilegales o no autorizadas.\n\n2.5. No debe intentar obtener acceso no autorizado a cualquier parte de la Aplicación.</string>
+    <string name="terms_3_title">3. Grupos y Sorteos</string>
+    <string name="terms_3_body">3.1. Puede crear grupos para organizar intercambios de regalos.\n\n3.2. Como administrador de un grupo, es responsable de la gestión del mismo.\n\n3.3. Los sorteos se realizan de forma aleatoria y automática.\n\n3.4. Una vez realizado un sorteo, no se puede deshacer automáticamente.\n\n3.5. La Aplicación no es responsable de los intercambios físicos de regalos entre usuarios.</string>
+    <string name="terms_4_title">4. Privacidad y Datos</string>
+    <string name="terms_4_body">4.1. Recopilamos y procesamos sus datos según nuestra Política de Privacidad.\n\n4.2. Sus datos se almacenan de forma segura en servidores de Firebase.\n\n4.3. No compartimos sus datos personales con terceros sin su consentimiento.\n\n4.4. Puede solicitar la eliminación de sus datos en cualquier momento.</string>
+    <string name="terms_5_title">5. Contenido del Usuario</string>
+    <string name="terms_5_body">5.1. Usted conserva todos los derechos sobre el contenido que publica.\n\n5.2. Al publicar contenido, nos otorga permiso para almacenarlo y mostrarlo.\n\n5.3. No debe publicar contenido ofensivo, ilegal o que infrinja derechos de terceros.\n\n5.4. Nos reservamos el derecho de eliminar contenido inapropiado.</string>
+    <string name="terms_6_title">6. Limitación de Responsabilidad</string>
+    <string name="terms_6_body">6.1. La Aplicación se proporciona “tal cual” sin garantías de ningún tipo.\n\n6.2. No somos responsables de pérdidas o daños derivados del uso de la Aplicación.\n\n6.3. No garantizamos que la Aplicación esté libre de errores o interrupciones.\n\n6.4. No somos responsables de disputas entre usuarios respecto a los regalos.</string>
+    <string name="terms_7_title">7. Modificaciones</string>
+    <string name="terms_7_body">7.1. Nos reservamos el derecho de modificar estos términos en cualquier momento.\n\n7.2. Las modificaciones entrarán en vigor al ser publicadas en la Aplicación.\n\n7.3. El uso continuado de la Aplicación constituye aceptación de los nuevos términos.</string>
+    <string name="terms_8_title">8. Terminación</string>
+    <string name="terms_8_body">8.1. Puede dejar de usar la Aplicación en cualquier momento.\n\n8.2. Podemos suspender o terminar su acceso si viola estos términos.\n\n8.3. Puede solicitar la eliminación permanente de su cuenta desde la configuración.</string>
+    <string name="terms_9_title">9. Ley Aplicable</string>
+    <string name="terms_9_body">Estos términos se rigen por las leyes de la República Dominicana. Cualquier disputa se resolverá en los tribunales competentes de Santo Domingo.</string>
+    <string name="terms_10_title">10. Contacto</string>
+    <string name="terms_10_body">Si tiene preguntas sobre estos Términos y Condiciones, puede contactarnos a través de:\n\nEmail: soporte.angelito@gmail.com\n\nDentro de la aplicación: Configuración &gt; Ayuda y Soporte</string>
+    <string name="terms_footer">Al usar Angelito RD, usted acepta estos Términos y Condiciones.</string>
+
+    <!-- Política de Privacidad [UI-07] -->
+    <string name="privacy_title">Política de Privacidad</string>
+    <string name="privacy_intro_title">🔒 Tu privacidad es importante</string>
+    <string name="privacy_intro_body">Esta política describe cómo recopilamos, usamos y protegemos tu información personal.</string>
+    <string name="privacy_1_title">1. Información que Recopilamos</string>
+    <string name="privacy_1_body">1.1. Información de Cuenta:\n• Nombre completo\n• Dirección de correo electrónico\n• Foto de perfil (opcional)\n\n1.2. Información de Uso:\n• Grupos que creas o a los que te unes\n• Interacciones dentro de la aplicación\n• Fecha y hora de uso\n\n1.3. Información Técnica:\n• Tipo de dispositivo\n• Sistema operativo\n• Dirección IP\n• Identificador del dispositivo\n\n1.4. No recopilamos:\n• Información financiera\n• Información sensible personal\n• Contactos del dispositivo (sin tu permiso)</string>
+    <string name="privacy_2_title">2. Cómo Usamos tu Información</string>
+    <string name="privacy_2_body">Usamos tu información para:\n\n2.1. Proporcionar el servicio:\n• Crear y gestionar tu cuenta\n• Facilitar los sorteos de Angelito\n• Enviar notificaciones relevantes\n\n2.2. Mejorar la aplicación:\n• Analizar patrones de uso\n• Identificar y corregir errores\n• Desarrollar nuevas funcionalidades\n\n2.3. Comunicarnos contigo:\n• Responder consultas de soporte\n• Enviar actualizaciones importantes\n• Solicitar retroalimentación\n\n2.4. Seguridad:\n• Prevenir fraudes\n• Proteger contra uso indebido\n• Cumplir con requisitos legales</string>
+    <string name="privacy_3_title">3. Compartir Información</string>
+    <string name="privacy_3_body">3.1. No vendemos tu información personal a terceros.\n\n3.2. Compartimos información limitada con:\n\n• Firebase/Google Cloud: Para almacenamiento y autenticación\n• Servicios de análisis: Datos anónimos para mejorar la app\n\n3.3. Podemos compartir información si:\n• Lo requiere la ley\n• Es necesario proteger nuestros derechos\n• Tienes tu consentimiento explícito\n\n3.4. Dentro de grupos:\n• Tu nombre y foto son visibles para otros miembros\n• Los administradores pueden ver tu email</string>
+    <string name="privacy_4_title">4. Seguridad de los Datos</string>
+    <string name="privacy_4_body">4.1. Medidas de seguridad:\n• Cifrado SSL/TLS en todas las comunicaciones\n• Almacenamiento seguro en Firebase\n• Autenticación protegida\n• Acceso restringido a datos\n\n4.2. Tu responsabilidad:\n• Mantener tu contraseña segura\n• No compartir tu cuenta\n• Cerrar sesión en dispositivos compartidos\n\n4.3. Ningún sistema es 100% seguro. Te notificaremos si hay una brecha de seguridad que afecte tus datos.</string>
+    <string name="privacy_5_title">5. Tus Derechos</string>
+    <string name="privacy_5_body">Tienes derecho a:\n\n5.1. Acceder a tus datos:\n• Ver qué información tenemos sobre ti\n• Solicitar una copia de tus datos\n\n5.2. Corregir tus datos:\n• Actualizar información incorrecta\n• Modificar tu perfil\n\n5.3. Eliminar tus datos:\n• Borrar tu cuenta desde Configuración\n• Solicitar eliminación completa\n\n5.4. Controlar el uso:\n• Desactivar notificaciones\n• Limitar recopilación de datos\n• Exportar tus datos\n\n5.5. Para ejercer estos derechos, contacta con soporte@angelitord.com</string>
+    <string name="privacy_6_title">6. Retención de Datos</string>
+    <string name="privacy_6_body">6.1. Mantenemos tus datos mientras tu cuenta esté activa.\n\n6.2. Después de eliminar tu cuenta:\n• Datos personales: Eliminados en 30 días\n• Datos anónimos: Pueden retenerse para análisis\n• Datos requeridos por ley: Se mantienen según regulaciones\n\n6.3. Puedes solicitar eliminación inmediata contactándonos.</string>
+    <string name="privacy_7_title">7. Cookies y Tecnologías Similares</string>
+    <string name="privacy_7_body">7.1. Usamos tecnologías para:\n• Mantener tu sesión activa\n• Recordar preferencias\n• Analizar uso de la aplicación\n\n7.2. Puedes gestionar estas preferencias en la configuración de tu dispositivo.</string>
+    <string name="privacy_8_title">8. Privacidad de Menores</string>
+    <string name="privacy_8_body">8.1. La aplicación está diseñada para usuarios de 13 años en adelante.\n\n8.2. No recopilamos intencionalmente información de menores de 13 años.\n\n8.3. Si descubrimos que un menor de 13 años ha proporcionado información, la eliminaremos inmediatamente.\n\n8.4. Los padres pueden contactarnos para revisar o eliminar información de sus hijos.</string>
+    <string name="privacy_9_title">9. Cambios a esta Política</string>
+    <string name="privacy_9_body">9.1. Podemos actualizar esta política ocasionalmente.\n\n9.2. Te notificaremos de cambios significativos mediante:\n• Notificación en la aplicación\n• Correo electrónico\n• Mensaje al iniciar sesión\n\n9.3. La fecha de última actualización aparece al inicio de esta política.</string>
+    <string name="privacy_10_title">10. Contacto</string>
+    <string name="privacy_10_body">Para preguntas sobre privacidad:\n\nEmail: privacidad.angelitord@gmail.com\nSoporte: soporte.angelitord@gmail.com\n\nEn la app: Configuración &gt; Ayuda y Soporte\n\nResponderemos dentro de 48 horas hábiles.</string>
+    <string name="privacy_footer_title">🛡️ Compromiso de Privacidad</string>
+    <string name="privacy_footer_body">Nos comprometemos a proteger tu privacidad y mantener tus datos seguros. Nunca venderemos tu información personal a terceros.</string>
 </resources>
