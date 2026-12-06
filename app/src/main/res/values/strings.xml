@@ -232,4 +232,51 @@
     <string name="signup_read_privacy">Leer política</string>
     <string name="signup_button">Registrarse</string>
     <string name="signup_have_account">¿Ya tienes cuenta?</string>
+
+    <!-- Pantalla principal [UI-07] -->
+    <string name="home_fab_description">Crear o unirse a un grupo</string>
+    <string name="home_options_title">¿Qué deseas hacer?</string>
+    <string name="home_create_group">Crear grupo</string>
+    <string name="home_create_group_hint">Serás el administrador</string>
+    <string name="home_join_group">Unirse a grupo</string>
+    <string name="home_join_group_hint">Ingresa el código compartido</string>
+    <string name="home_empty_title">No tienes grupos aún</string>
+    <string name="home_empty_body">¡Crea uno usando el botón +!</string>
+    <string name="home_delete_title">Eliminar grupo</string>
+    <string name="home_delete_body">¿Estás seguro de que deseas eliminar este grupo?</string>
+    <string name="home_delete_warning">Esta acción no se puede deshacer.</string>
+    <string name="common_delete">Eliminar</string>
+    <string name="group_card_admin">Admin</string>
+    <string name="group_card_date">📅 %1$s</string>
+    <string name="group_status_pending">⏳ Esperando</string>
+    <string name="group_status_ready">✅ Listo</string>
+    <string name="group_status_assigned">🎁 Sorteado</string>
+    <string name="group_status_revealed">👀 Revelado</string>
+    <string name="group_status_completed">✨ Completado</string>
+
+    <!-- Actualización obligatoria [CF-04, UI-07] -->
+    <string name="update_title">Actualización necesaria</string>
+    <string name="update_body">Para seguir disfrutando de Angelito RD, debes instalar la versión más reciente.</string>
+    <string name="update_required_version">Versión requerida: %1$s</string>
+    <string name="update_help">Si tienes problemas, prueba desinstalar la versión actual e instalar la nueva, o contacta a soporte.</string>
+    <string name="update_button">Actualizar en Google Play</string>
+    <string name="update_contact">Contactar soporte</string>
+    <string name="update_email_subject">Problema con actualización - Angelito RD</string>
+    <string name="update_email_body">Hola, tengo problemas para actualizar a la versión %1$s.\nMi versión actual es: %2$s</string>
+    <string name="common_no_email_app">No se encontró una aplicación de correo</string>
+
+    <!-- Menú de perfil y barra superior [UI-07] -->
+    <string name="menu_profile_description">Menú de tu cuenta</string>
+    <string name="menu_user_fallback">Usuario</string>
+    <string name="menu_profile">Mi perfil</string>
+    <string name="menu_profile_hint">Ver y editar información</string>
+    <string name="menu_settings">Configuración</string>
+    <string name="menu_settings_hint">Preferencias de la app</string>
+    <string name="menu_sign_out">Cerrar sesión</string>
+    <string name="menu_sign_out_hint">Salir de tu cuenta</string>
+    <string name="menu_stat_groups">Grupos</string>
+    <string name="menu_stat_angelito">Angelito</string>
+    <string name="common_menu">Menú</string>
+    <string name="logo_angelito">Angelito</string>
+    <string name="logo_rd">" RD"</string>
 </resources>

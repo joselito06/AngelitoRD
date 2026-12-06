@@ -9,7 +9,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -17,6 +20,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.jbncode.angelitord.R
 
 /**
  * Logo animado de Angelito RD para el TopAppBar
@@ -38,8 +42,15 @@ fun AngelitoLogo(
         label = "rotation"
     )
 
+    // TalkBack lee "Angelito RD" como título, sin el emoji [UI-08]
+    val appTitle = stringResource(R.string.common_app_title)
+    val angelito = stringResource(R.string.logo_angelito)
+    val rd = stringResource(R.string.logo_rd)
     Row(
-        modifier = modifier,
+        modifier = modifier.clearAndSetSemantics {
+            contentDescription = appTitle
+            heading()
+        },
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center
     ) {
@@ -57,18 +68,18 @@ fun AngelitoLogo(
             text = buildAnnotatedString {
                 withStyle(
                     style = SpanStyle(
+                        // Colores de marca: rojo navideño a dorado [UI-01]
                         brush = Brush.horizontalGradient(
                             colors = listOf(
-                                Color(0xFF6750A4), // Morado
-                                Color(0xFFD0BCFF), // Morado claro
-                                Color(0xFF7D5260)  // Rosa
+                                MaterialTheme.colorScheme.primary,
+                                MaterialTheme.colorScheme.tertiary
                             )
                         ),
                         fontWeight = FontWeight.ExtraBold,
                         fontSize = 24.sp
                     )
                 ) {
-                    append("Angelito")
+                    append(angelito)
                 }
                 withStyle(
                     style = SpanStyle(
@@ -77,7 +88,7 @@ fun AngelitoLogo(
                         fontSize = 20.sp
                     )
                 ) {
-                    append(" RD")
+                    append(rd)
                 }
             },
             textAlign = TextAlign.Center
@@ -98,13 +109,14 @@ fun AngelitoLogoSimple(
     ) {
         Text(
             text = "👼",
-            fontSize = 24.sp
+            fontSize = 24.sp,
+            modifier = Modifier.clearAndSetSemantics {} // decorativo [UI-08]
         )
 
         Spacer(modifier = Modifier.width(6.dp))
 
         Text(
-            text = "Angelito RD",
+            text = stringResource(R.string.common_app_title),
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.primary
@@ -123,7 +135,7 @@ fun AngelitoLogoIcon(
     Text(
         text = "👼",
         fontSize = size.sp,
-        modifier = modifier
+        modifier = modifier.clearAndSetSemantics {} // decorativo [UI-08]
     )
 }
 

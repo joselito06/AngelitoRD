@@ -12,9 +12,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.jbncode.angelitord.R
 import com.jbncode.angelitord.models.User
 
 /**
@@ -88,20 +93,23 @@ fun UserProfileMenu(
     var showMenu by remember { mutableStateOf(false) }
 
     Box(modifier = modifier) {
-        // Avatar clickeable
+        // Avatar clickeable. TalkBack dice qué hace, no las iniciales [UI-08]
+        val menuDescription = stringResource(R.string.menu_profile_description)
         IconButton(
-            onClick = { showMenu = true }
+            onClick = { showMenu = true },
+            modifier = Modifier.semantics { contentDescription = menuDescription }
         ) {
             if (user != null) {
                 UserAvatar(
                     name = user.name,
                     size = 36,
-                    fontSize = 14
+                    fontSize = 14,
+                    modifier = Modifier.clearAndSetSemantics {}
                 )
             } else {
                 Icon(
                     Icons.Default.AccountCircle,
-                    contentDescription = "Perfil",
+                    contentDescription = null,
                     modifier = Modifier.size(36.dp)
                 )
             }
@@ -115,7 +123,7 @@ fun UserProfileMenu(
         ) {
             // Header con información del usuario
             UserMenuHeader(
-                name = user?.name ?: "Usuario",
+                name = user?.name ?: stringResource(R.string.menu_user_fallback),
                 email = email,
                 groupCount = groupCount
             )
@@ -127,12 +135,12 @@ fun UserProfileMenu(
                 text = {
                     Column {
                         Text(
-                            "Mi Perfil",
+                            stringResource(R.string.menu_profile),
                             style = MaterialTheme.typography.bodyLarge,
                             fontWeight = FontWeight.Medium
                         )
                         Text(
-                            "Ver y editar información",
+                            stringResource(R.string.menu_profile_hint),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -156,12 +164,12 @@ fun UserProfileMenu(
                 text = {
                     Column {
                         Text(
-                            "Configuración",
+                            stringResource(R.string.menu_settings),
                             style = MaterialTheme.typography.bodyLarge,
                             fontWeight = FontWeight.Medium
                         )
                         Text(
-                            "Preferencias de la app",
+                            stringResource(R.string.menu_settings_hint),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -187,13 +195,13 @@ fun UserProfileMenu(
                 text = {
                     Column {
                         Text(
-                            "Cerrar Sesión",
+                            stringResource(R.string.menu_sign_out),
                             style = MaterialTheme.typography.bodyLarge,
                             fontWeight = FontWeight.Medium,
                             color = MaterialTheme.colorScheme.error
                         )
                         Text(
-                            "Salir de tu cuenta",
+                            stringResource(R.string.menu_sign_out_hint),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -273,12 +281,12 @@ private fun UserMenuHeader(
                 QuickStat(
                     icon = Icons.Default.Group,
                     value = groupCount.toString(),
-                    label = "Grupos"
+                    label = stringResource(R.string.menu_stat_groups)
                 )
                 QuickStat(
                     icon = Icons.Default.CardGiftcard,
                     value = "🎁",
-                    label = "Angelito"
+                    label = stringResource(R.string.menu_stat_angelito)
                 )
             }
         }
@@ -330,20 +338,22 @@ fun UserAvatarButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val menuDescription = stringResource(R.string.menu_profile_description)
     IconButton(
         onClick = onClick,
-        modifier = modifier
+        modifier = modifier.semantics { contentDescription = menuDescription }
     ) {
         if (user != null) {
             UserAvatar(
                 name = user.name,
                 size = 36,
-                fontSize = 14
+                fontSize = 14,
+                modifier = Modifier.clearAndSetSemantics {}
             )
         } else {
             Icon(
                 Icons.Default.AccountCircle,
-                contentDescription = "Perfil",
+                contentDescription = null,
                 modifier = Modifier.size(36.dp)
             )
         }

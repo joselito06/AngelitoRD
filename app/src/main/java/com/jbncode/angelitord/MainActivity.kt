@@ -25,6 +25,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -483,7 +487,7 @@ fun HomeScreenWithScaffold(
             FloatingActionButton(
                 onClick = { showOptionsDialog = true }
             ) {
-                Icon(Icons.Default.Add, contentDescription = "Opciones")
+                Icon(Icons.Default.Add, contentDescription = stringResource(R.string.home_fab_description))
             }
         }
     ) { padding ->
@@ -497,7 +501,7 @@ fun HomeScreenWithScaffold(
         if (showOptionsDialog) {
             AlertDialog(
                 onDismissRequest = { showOptionsDialog = false },
-                title = { Text("¿Qué deseas hacer?") },
+                title = { Text(stringResource(R.string.home_options_title)) },
                 text = {
                     Column {
                         ElevatedCard(
@@ -524,12 +528,12 @@ fun HomeScreenWithScaffold(
                                 Spacer(modifier = Modifier.width(16.dp))
                                 Column {
                                     Text(
-                                        text = "Crear Grupo",
+                                        text = stringResource(R.string.home_create_group),
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
                                     )
                                     Text(
-                                        text = "Serás el administrador",
+                                        text = stringResource(R.string.home_create_group_hint),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -563,12 +567,12 @@ fun HomeScreenWithScaffold(
                                 Spacer(modifier = Modifier.width(16.dp))
                                 Column {
                                     Text(
-                                        text = "Unirse a Grupo",
+                                        text = stringResource(R.string.home_join_group),
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
                                     )
                                     Text(
-                                        text = "Ingresa el código compartido",
+                                        text = stringResource(R.string.home_join_group_hint),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -580,7 +584,7 @@ fun HomeScreenWithScaffold(
                 confirmButton = {},
                 dismissButton = {
                     TextButton(onClick = { showOptionsDialog = false }) {
-                        Text("Cancelar")
+                        Text(stringResource(R.string.common_cancel))
                     }
                 }
             )
@@ -660,13 +664,13 @@ fun HomeScreen(
             groupToDelete?.let { groupId ->
                 AlertDialog(
                     onDismissRequest = { groupToDelete = null },
-                    title = { Text("Eliminar Grupo") },
+                    title = { Text(stringResource(R.string.home_delete_title)) },
                     text = {
                         Column {
-                            Text("¿Estás seguro de que deseas eliminar este grupo?")
+                            Text(stringResource(R.string.home_delete_body))
                             Spacer(modifier = Modifier.height(8.dp))
                             Text(
-                                text = "Esta acción no se puede deshacer.",
+                                text = stringResource(R.string.home_delete_warning),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.error
                             )
@@ -684,12 +688,12 @@ fun HomeScreen(
                                 containerColor = MaterialTheme.colorScheme.error
                             )
                         ) {
-                            Text("Eliminar")
+                            Text(stringResource(R.string.common_delete))
                         }
                     },
                     dismissButton = {
                         TextButton(onClick = { groupToDelete = null }) {
-                            Text("Cancelar")
+                            Text(stringResource(R.string.common_cancel))
                         }
                     }
                 )
@@ -727,15 +731,16 @@ fun EmptyGroupsScreen(modifier: Modifier = Modifier.fillMaxSize()) {
         ) {
             Text(
                 text = "🎁",
-                style = MaterialTheme.typography.displayLarge
+                style = MaterialTheme.typography.displayLarge,
+                modifier = Modifier.clearAndSetSemantics {} // decorativo [UI-08]
             )
             Spacer(modifier = Modifier.padding(16.dp))
             Text(
-                text = "No tienes grupos aún",
+                text = stringResource(R.string.home_empty_title),
                 style = MaterialTheme.typography.titleLarge
             )
             Text(
-                text = "¡Crea uno usando el botón +!",
+                text = stringResource(R.string.home_empty_body),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -850,10 +855,15 @@ fun SwipeToDeleteGroupCard(
         }
     )
 
+    // Deslizar no funciona con TalkBack: la misma acción en el menú de acciones [UI-08]
+    val deleteLabel = stringResource(R.string.home_delete_title)
     SwipeToDismissBox(
         state = dismissState,
         enableDismissFromStartToEnd = false,
         enableDismissFromEndToStart = isAdmin,
+        modifier = if (isAdmin) Modifier.semantics {
+            customActions = listOf(CustomAccessibilityAction(deleteLabel) { onDelete(); true })
+        } else Modifier,
         backgroundContent = {
             Box(
                 modifier = Modifier
@@ -864,7 +874,7 @@ fun SwipeToDeleteGroupCard(
                 if (dismissState.dismissDirection == SwipeToDismissBoxValue.EndToStart) {
                     Icon(
                         imageVector = Icons.Default.Delete,
-                        contentDescription = "Eliminar",
+                        contentDescription = stringResource(R.string.common_delete),
                         tint = MaterialTheme.colorScheme.onErrorContainer,
                         modifier = Modifier.size(32.dp)
                     )
@@ -916,7 +926,7 @@ fun GroupCard(
                         shape = MaterialTheme.shapes.small
                     ) {
                         Text(
-                            text = "Admin",
+                            text = stringResource(R.string.group_card_admin),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -932,24 +942,31 @@ fun GroupCard(
                 horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
                 Text(
-                    text = "${group.members.size} miembros",
+                    text = pluralStringResource(
+                        R.plurals.join_preview_members,
+                        group.members.size,
+                        group.members.size
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
                 Text(
                     text = "•",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.clearAndSetSemantics {}
                 )
 
                 Text(
-                    text = when (group.status) {
-                        GroupStatus.PENDING -> "⏳ Esperando"
-                        GroupStatus.READY -> "✅ Listo"
-                        GroupStatus.ASSIGNED -> "🎁 Sorteado"
-                        GroupStatus.REVEALED -> "👀 Revelado"
-                        GroupStatus.COMPLETED -> "✨ Completado"
-                    },
+                    text = stringResource(
+                        when (group.status) {
+                            GroupStatus.PENDING -> R.string.group_status_pending
+                            GroupStatus.READY -> R.string.group_status_ready
+                            GroupStatus.ASSIGNED -> R.string.group_status_assigned
+                            GroupStatus.REVEALED -> R.string.group_status_revealed
+                            GroupStatus.COMPLETED -> R.string.group_status_completed
+                        }
+                    ),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -958,7 +975,7 @@ fun GroupCard(
             if (group.eventDate != null) {
                 Spacer(modifier = Modifier.padding(4.dp))
                 Text(
-                    text = "📅 ${formatEventDate(group.eventDate)}",
+                    text = stringResource(R.string.group_card_date, formatEventDate(group.eventDate)),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.primary
                 )
@@ -1019,7 +1036,7 @@ fun ForceUpdateDialog(context: Context) {
         },
         title = {
             Text(
-                text = "Actualización Necesaria",
+                text = stringResource(R.string.update_title),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold
             )
@@ -1027,7 +1044,7 @@ fun ForceUpdateDialog(context: Context) {
         text = {
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(
-                    text = "Para seguir disfrutando de Angelito RD, debes instalar la versión más reciente.",
+                    text = stringResource(R.string.update_body),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -1039,7 +1056,7 @@ fun ForceUpdateDialog(context: Context) {
                     shape = MaterialTheme.shapes.medium
                 ) {
                     Text(
-                        text = "Versión requerida: $minVersion",
+                        text = stringResource(R.string.update_required_version, minVersion),
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onPrimaryContainer
@@ -1048,7 +1065,7 @@ fun ForceUpdateDialog(context: Context) {
 
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
-                    text = "Si tienes problemas, prueba desinstalar la versión actual e instalar la nueva, o contacta a soporte.",
+                    text = stringResource(R.string.update_help),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.outline
                 )
@@ -1071,7 +1088,7 @@ fun ForceUpdateDialog(context: Context) {
                     }
                 }
             ) {
-                Text("Actualizar en Google Play")
+                Text(stringResource(R.string.update_button))
             }
         },
         dismissButton = {
@@ -1084,8 +1101,8 @@ fun ForceUpdateDialog(context: Context) {
                         putExtra(Intent.EXTRA_TEXT, "Hola, tengo problemas para actualizar a la versión $minVersion. Mi versión actual es ${R.string.app_version_name}.")
                     }*/
                     // Codificamos el texto para que Gmail lo reconozca correctamente
-                    val subject = Uri.encode("Problema con actualización - Angelito RD")
-                    val body = Uri.encode("Hola, tengo problemas para actualizar a la versión $minVersion.\nMi versión actual es: ${versionIns}")
+                    val subject = Uri.encode(context.getString(R.string.update_email_subject))
+                    val body = Uri.encode(context.getString(R.string.update_email_body, minVersion, versionIns))
 
                     // Construimos la URI completa con el esquema mailto
                     val uriString = "mailto:soporte.angelito@gmail.com?subject=$subject&body=$body"
@@ -1099,13 +1116,13 @@ fun ForceUpdateDialog(context: Context) {
                         // En caso de que no haya ninguna app de correo instalada
                         android.widget.Toast.makeText(
                             context,
-                            "No se encontró una aplicación de correo",
+                            context.getString(R.string.common_no_email_app),
                             android.widget.Toast.LENGTH_SHORT
                         ).show()
                     }
                 }
             ) {
-                Text("Contactar Soporte")
+                Text(stringResource(R.string.update_contact))
             }
         }
     )

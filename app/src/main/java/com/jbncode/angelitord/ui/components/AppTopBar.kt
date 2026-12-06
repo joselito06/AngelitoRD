@@ -5,6 +5,8 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.stringResource
+import com.jbncode.angelitord.R
 import androidx.compose.ui.text.font.FontWeight
 
 /**
@@ -17,7 +19,7 @@ fun AppTopBar(
     title: String,
     onNavigationClick: (() -> Unit)? = null,
     navigationIcon: ImageVector = Icons.AutoMirrored.Filled.ArrowBack,
-    navigationIconDescription: String = "Volver",
+    navigationIconDescription: String = stringResource(R.string.common_back),
     actions: @Composable () -> Unit = {},
     useStyledTitle: Boolean = true
 ) {
@@ -61,7 +63,7 @@ fun AppTopBar(
 fun AppTopBarWithLogo(
     onNavigationClick: (() -> Unit)? = null,
     navigationIcon: ImageVector? = null,
-    navigationIconDescription: String = "Menú",
+    navigationIconDescription: String = stringResource(R.string.common_menu),
     actions: @Composable () -> Unit = {}
 ) {
     TopAppBar(
@@ -98,7 +100,7 @@ fun AppTopBarPrimary(
     showLogo: Boolean = false,
     onNavigationClick: (() -> Unit)? = null,
     navigationIcon: ImageVector = Icons.AutoMirrored.Filled.ArrowBack,
-    navigationIconDescription: String = "Volver",
+    navigationIconDescription: String = stringResource(R.string.common_back),
     actions: @Composable () -> Unit = {}
 ) {
     TopAppBar(
