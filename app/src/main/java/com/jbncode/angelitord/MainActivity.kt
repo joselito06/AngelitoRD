@@ -17,6 +17,7 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AddCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Event
+import androidx.compose.material.icons.filled.GroupAdd
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Group
@@ -62,6 +63,9 @@ import com.jbncode.angelitord.ui.components.NotificationPermissionPrompt
 import com.jbncode.angelitord.ui.components.needsNotificationPermission
 import com.jbncode.angelitord.ui.components.UserProfileMenu
 import com.jbncode.angelitord.ui.components.MemberAvatarStack
+import com.jbncode.angelitord.ui.components.EmptyGroupsIllustration
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.text.style.TextAlign
 import com.jbncode.angelitord.ui.components.eventCountdownText
 import com.jbncode.angelitord.utils.daysUntilEvent
 import com.jbncode.angelitord.utils.missingMembers
@@ -474,6 +478,12 @@ fun HomeScreenWithScaffold(
         currentUser?.uid?.let { profileViewModel.loadUserInfo(it) }
     }
 
+    // Sin grupos, la pantalla ya trae "Crear grupo" y "Unirme": el botón + sobra [UI-06]
+    val groupsState by groupViewModel.userGroupsState.collectAsStateWithLifecycle()
+    val myRequests by groupViewModel.myJoinRequests.collectAsStateWithLifecycle()
+    val notices by groupViewModel.groupNotices.collectAsStateWithLifecycle()
+    val showEmpty = isHomeEmpty(groupsState, myRequests, notices)
+
     Scaffold(
         topBar = {
             AppTopBarWithLogo(
@@ -492,10 +502,12 @@ fun HomeScreenWithScaffold(
             )
         },
         floatingActionButton = {
-            FloatingActionButton(
-                onClick = { showOptionsDialog = true }
-            ) {
-                Icon(Icons.Default.Add, contentDescription = stringResource(R.string.home_fab_description))
+            if (!showEmpty) {
+                FloatingActionButton(
+                    onClick = { showOptionsDialog = true }
+                ) {
+                    Icon(Icons.Default.Add, contentDescription = stringResource(R.string.home_fab_description))
+                }
             }
         }
     ) { padding ->
@@ -503,6 +515,8 @@ fun HomeScreenWithScaffold(
             viewModel = groupViewModel,
             hiddenGroupIds = userInfo?.hiddenGroups.orEmpty(),
             onGroupClick = onGroupClick,
+            onCreateGroupClick = onCreateGroupClick,
+            onJoinGroupClick = onJoinGroupClick,
             modifier = Modifier.padding(padding)
         )
 
@@ -606,6 +620,8 @@ fun HomeScreen(
     viewModel: GroupViewModel,
     hiddenGroupIds: List<String>,
     onGroupClick: (String) -> Unit,
+    onCreateGroupClick: () -> Unit,
+    onJoinGroupClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val currentUser = FirebaseAuth.getInstance().currentUser
@@ -649,9 +665,21 @@ fun HomeScreen(
                     CircularProgressIndicator()
                 }
 
-                // Lista vacía dentro de un LazyColumn para que también se pueda deslizar
-                groups.isEmpty() && myRequests.isEmpty() && notices.deleted.isEmpty() -> LazyColumn(modifier = Modifier.fillMaxSize()) {
-                    item { EmptyGroupsScreen(modifier = Modifier.fillParentMaxSize()) }
+                // Lista vacía dentro de un LazyColumn para que también se pueda deslizar.
+                // Altura mínima (no fija): con letra grande crece y se puede desplazar [UI-08]
+                isHomeEmpty(groups, myRequests, notices) -> BoxWithConstraints(Modifier.fillMaxSize()) {
+                    val screenHeight = maxHeight
+                    LazyColumn(modifier = Modifier.fillMaxSize()) {
+                        item {
+                            EmptyGroupsScreen(
+                                onCreateGroupClick = onCreateGroupClick,
+                                onJoinGroupClick = onJoinGroupClick,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = screenHeight)
+                            )
+                        }
+                    }
                 }
 
                 else -> GroupsList(
@@ -728,30 +756,62 @@ fun AdBanner(modifier: Modifier = Modifier) {
     )
 }
 
+/** No hay nada que mostrar en la lista (ni grupos, ni solicitudes, ni avisos). [UI-06] */
+private fun isHomeEmpty(
+    groups: List<AngelitoGroup>?,
+    myRequests: List<MyJoinRequest>,
+    notices: GroupNotices
+): Boolean = groups != null && groups.isEmpty() && myRequests.isEmpty() && notices.deleted.isEmpty()
+
+/** Sin grupos: ilustración y los dos caminos para empezar. [UI-06] */
 @Composable
-fun EmptyGroupsScreen(modifier: Modifier = Modifier.fillMaxSize()) {
-    Box(
-        modifier = modifier,
-        contentAlignment = Alignment.Center
+fun EmptyGroupsScreen(
+    onCreateGroupClick: () -> Unit,
+    onJoinGroupClick: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier.padding(horizontal = 32.dp, vertical = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally
+        EmptyGroupsIllustration()
+        Spacer(modifier = Modifier.height(24.dp))
+        Text(
+            text = stringResource(R.string.home_empty_title),
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.semantics { heading() }
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        Text(
+            text = stringResource(R.string.home_empty_body),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+        Spacer(modifier = Modifier.height(32.dp))
+        Button(
+            onClick = onCreateGroupClick,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 52.dp)
         ) {
-            Text(
-                text = "🎁",
-                style = MaterialTheme.typography.displayLarge,
-                modifier = Modifier.clearAndSetSemantics {} // decorativo [UI-08]
-            )
-            Spacer(modifier = Modifier.padding(16.dp))
-            Text(
-                text = stringResource(R.string.home_empty_title),
-                style = MaterialTheme.typography.titleLarge
-            )
-            Text(
-                text = stringResource(R.string.home_empty_body),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            Icon(Icons.Default.Add, contentDescription = null)
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(stringResource(R.string.home_create_group))
+        }
+        Spacer(modifier = Modifier.height(12.dp))
+        OutlinedButton(
+            onClick = onJoinGroupClick,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 52.dp)
+        ) {
+            Icon(Icons.Default.GroupAdd, contentDescription = null)
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(stringResource(R.string.home_empty_join))
         }
     }
 }

@@ -249,7 +249,8 @@
     <string name="home_join_group">Unirse a grupo</string>
     <string name="home_join_group_hint">Ingresa el código compartido</string>
     <string name="home_empty_title">No tienes grupos aún</string>
-    <string name="home_empty_body">¡Crea uno usando el botón +!</string>
+    <string name="home_empty_body">Crea un grupo para organizar tu Angelito, o únete al de tu familia o tus amigos con el código que te compartieron.</string>
+    <string name="home_empty_join">Unirme con un código</string>
     <string name="home_delete_title">Eliminar grupo</string>
     <string name="home_delete_body">¿Estás seguro de que deseas eliminar este grupo?</string>
     <string name="home_delete_warning">Esta acción no se puede deshacer.</string>
