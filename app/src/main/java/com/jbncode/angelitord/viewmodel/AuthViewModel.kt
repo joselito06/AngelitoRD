@@ -1,16 +1,20 @@
 package com.jbncode.angelitord.viewmodel
 
+import android.content.Context
 import android.util.Log
+import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
 import com.google.firebase.firestore.FirebaseFirestore
+import com.jbncode.angelitord.R
 import com.jbncode.angelitord.repository.MAX_USER_NAME
 import com.jbncode.angelitord.repository.UnitOfWork
 import com.jbncode.angelitord.utils.PreferencesManager
 import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -25,8 +29,12 @@ class AuthViewModel @Inject constructor(
     private val firebaseAuth: FirebaseAuth,
     private val firestore: FirebaseFirestore,
     private val unitOfWork: UnitOfWork,
-    private val preferencesManager: PreferencesManager
+    private val preferencesManager: PreferencesManager,
+    @param:ApplicationContext private val context: Context
 ) : ViewModel() {
+    /** Textos en strings.xml [UI-07] */
+    private fun str(@StringRes id: Int, vararg args: Any): String = context.getString(id, *args)
+
     private val _authState = MutableStateFlow<AuthState>(AuthState.Initial)
     val authState: StateFlow<AuthState> = _authState.asStateFlow()
 
@@ -92,12 +100,12 @@ class AuthViewModel @Inject constructor(
 
                 // Validar inputs en blanco
                 if (email.isBlank() || password.isBlank()) {
-                    _authState.value = AuthState.Error("Por favor completa todos los campos")
+                    _authState.value = AuthState.Error(str(R.string.common_fill_all_fields))
                     return@launch
                 }
 
                 if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
-                    _authState.value = AuthState.Error("Email inválido")
+                    _authState.value = AuthState.Error(str(R.string.common_email_invalid))
                     return@launch
                 }
 
@@ -114,23 +122,23 @@ class AuthViewModel @Inject constructor(
                 if (result.user != null) {
                     syncFcmToken(result.user!!.uid)
                     recordDailyActivity()
-                    _authState.value = AuthState.Success("¡Bienvenido!")
+                    _authState.value = AuthState.Success(str(R.string.auth_welcome))
                     _currentUser.value = result.user
                 } else {
-                    _authState.value = AuthState.Error("Error al iniciar sesión")
+                    _authState.value = AuthState.Error(str(R.string.auth_sign_in_error))
                 }
 
             } catch (e: Exception) {
                 _authState.value = AuthState.Error(
                     when {
                         e.message?.contains("password is invalid") == true ->
-                            "Contraseña incorrecta"
+                            str(R.string.auth_wrong_password)
                         e.message?.contains("no user record") == true ->
-                            "Usuario no encontrado"
+                            str(R.string.auth_user_not_found)
                         e.message?.contains("network") == true ->
-                            "Error de conexión. Verifica tu internet"
+                            str(R.string.common_network_error)
                         else ->
-                            "Error: ${e.message}"
+                            str(R.string.common_error_detail, e.message.orEmpty())
                     }
                 )
             }
@@ -149,12 +157,12 @@ class AuthViewModel @Inject constructor(
                 unitOfWork.angelitoRepository.ensureUserDocument(user.uid, user.displayName)
                 syncFcmToken(user.uid)
                 recordDailyActivity()
-                _authState.value = AuthState.Success("¡Bienvenido!")
+                _authState.value = AuthState.Success(str(R.string.auth_welcome))
             } catch (e: Exception) {
                 Log.w(TAG, "No se pudo iniciar sesión con Google", e)
                 // Sin perfil no se queda a medias: se puede volver a intentar
                 firebaseAuth.signOut()
-                _authState.value = AuthState.Error("No se pudo iniciar sesión con Google. Inténtalo de nuevo")
+                _authState.value = AuthState.Error(str(R.string.auth_google_error))
             } finally {
                 isCreatingProfile = false
                 _currentUser.value = firebaseAuth.currentUser
@@ -176,27 +184,27 @@ class AuthViewModel @Inject constructor(
 
                 // Validaciones
                 if (name.isBlank() || email.isBlank() || password.isBlank()) {
-                    _authState.value = AuthState.Error("Por favor completa todos los campos")
+                    _authState.value = AuthState.Error(str(R.string.common_fill_all_fields))
                     return@launch
                 }
 
                 if (name.length < 3) {
-                    _authState.value = AuthState.Error("El nombre debe tener al menos 3 caracteres")
+                    _authState.value = AuthState.Error(str(R.string.auth_name_too_short))
                     return@launch
                 }
 
                 if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
-                    _authState.value = AuthState.Error("Email inválido")
+                    _authState.value = AuthState.Error(str(R.string.common_email_invalid))
                     return@launch
                 }
 
                 if (password.length < 6) {
-                    _authState.value = AuthState.Error("La contraseña debe tener al menos 6 caracteres")
+                    _authState.value = AuthState.Error(str(R.string.auth_password_too_short))
                     return@launch
                 }
 
                 if (password != confirmPassword) {
-                    _authState.value = AuthState.Error("Las contraseñas no coinciden")
+                    _authState.value = AuthState.Error(str(R.string.auth_passwords_mismatch))
                     return@launch
                 }
 
@@ -227,21 +235,21 @@ class AuthViewModel @Inject constructor(
                     // users/{uid} para llenar memberNames [P-01]
                     unitOfWork.angelitoRepository.setAuthDisplayName(name)
 
-                    _authState.value = AuthState.Success("¡Cuenta creada exitosamente!")
+                    _authState.value = AuthState.Success(str(R.string.auth_account_created))
                     _currentUser.value = result.user
                 } else {
-                    _authState.value = AuthState.Error("Error al crear cuenta")
+                    _authState.value = AuthState.Error(str(R.string.auth_sign_up_error))
                 }
 
             } catch (e: Exception) {
                 _authState.value = AuthState.Error(
                     when {
                         e.message?.contains("email address is already in use") == true ->
-                            "Este email ya está registrado"
+                            str(R.string.auth_email_in_use)
                         e.message?.contains("network") == true ->
-                            "Error de conexión. Verifica tu internet"
+                            str(R.string.common_network_error)
                         else ->
-                            "Error: ${e.message}"
+                            str(R.string.common_error_detail, e.message.orEmpty())
                     }
                 )
             } finally {
@@ -280,37 +288,34 @@ class AuthViewModel @Inject constructor(
                 _authState.value = AuthState.Loading
 
                 if (email.isBlank()) {
-                    _authState.value = AuthState.Error("Ingresa tu email")
+                    _authState.value = AuthState.Error(str(R.string.auth_enter_email))
                     return@launch
                 }
 
                 if (!android.util.Patterns.EMAIL_ADDRESS.matcher(email).matches()) {
-                    _authState.value = AuthState.Error("Email inválido")
+                    _authState.value = AuthState.Error(str(R.string.common_email_invalid))
                     return@launch
                 }
 
                 // Enviar correo de recuperación
                 firebaseAuth.sendPasswordResetEmail(email).await()
-                _authState.value = AuthState.PasswordResetSent(
-                    "Se ha enviado un correo a $email con instrucciones para restablecer tu contraseña. " +
-                            "Por favor revisa tu bandeja de entrada y carpeta de spam."
-                )
+                _authState.value = AuthState.PasswordResetSent(str(R.string.auth_reset_sent, email))
                 //_authState.value = AuthState.Success("Email de recuperación enviado. Revisa tu bandeja de entrada")
 
             } catch (e: Exception) {
                 //_authState.value = AuthState.Error("Error al enviar email: ${e.message}")
                 _authState.value = when {
                     e.message?.contains("user-not-found") == true -> {
-                        AuthState.Error("No existe una cuenta con este correo electrónico")
+                        AuthState.Error(str(R.string.auth_reset_no_account))
                     }
                     e.message?.contains("invalid-email") == true -> {
-                        AuthState.Error("El correo electrónico no es válido")
+                        AuthState.Error(str(R.string.auth_reset_invalid_email))
                     }
                     e.message?.contains("network") == true -> {
-                        AuthState.Error("Error de conexión. Por favor verifica tu internet")
+                        AuthState.Error(str(R.string.common_network_error))
                     }
                     else -> {
-                        AuthState.Error("Error al enviar correo: ${e.message}")
+                        AuthState.Error(str(R.string.auth_reset_error, e.message.orEmpty()))
                     }
                 }
             }

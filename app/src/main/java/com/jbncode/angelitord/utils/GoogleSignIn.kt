@@ -13,6 +13,7 @@ import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.android.libraries.identity.googleid.GoogleIdTokenParsingException
 import com.google.firebase.auth.EmailAuthProvider
 import com.google.firebase.auth.FirebaseUser
+import com.jbncode.angelitord.R
 
 /** false = entró con Google y no tiene contraseña. [C-11] */
 fun FirebaseUser.hasPassword(): Boolean =
@@ -37,7 +38,7 @@ fun Context.googleWebClientId(): String? =
  */
 suspend fun requestGoogleIdToken(context: Context): Result<String?> {
     val clientId = context.googleWebClientId()
-        ?: return Result.failure(Exception("El inicio de sesión con Google no está disponible"))
+        ?: return Result.failure(Exception(context.getString(R.string.auth_google_unavailable)))
     val request = GetCredentialRequest.Builder()
         .addCredentialOption(GetSignInWithGoogleOption.Builder(clientId).build())
         .build()
@@ -48,12 +49,12 @@ suspend fun requestGoogleIdToken(context: Context): Result<String?> {
     } catch (_: GetCredentialCancellationException) {
         Result.success(null)
     } catch (_: NoCredentialException) {
-        Result.failure(Exception("No hay ninguna cuenta de Google en este teléfono"))
+        Result.failure(Exception(context.getString(R.string.auth_google_no_account)))
     } catch (e: GetCredentialException) {
         Log.w("GoogleSignIn", "No se pudo iniciar sesión con Google", e)
-        Result.failure(Exception("No se pudo conectar con Google. Inténtalo de nuevo"))
+        Result.failure(Exception(context.getString(R.string.auth_google_connection)))
     } catch (e: GoogleIdTokenParsingException) {
         Log.w("GoogleSignIn", "Respuesta de Google no válida", e)
-        Result.failure(Exception("No se pudo conectar con Google. Inténtalo de nuevo"))
+        Result.failure(Exception(context.getString(R.string.auth_google_connection)))
     }
 }

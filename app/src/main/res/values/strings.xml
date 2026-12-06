@@ -162,4 +162,54 @@
         <item quantity="one">Se quitó a 1 usuario eliminado del grupo.</item>
         <item quantity="other">Se quitaron %d usuarios eliminados del grupo.</item>
     </plurals>
+
+    <!-- Comunes [UI-07] -->
+    <string name="common_cancel">Cancelar</string>
+    <string name="common_send">Enviar</string>
+    <string name="common_email">Email</string>
+    <string name="common_email_placeholder">ejemplo@email.com</string>
+    <string name="common_email_invalid">Email inválido</string>
+    <string name="common_password">Contraseña</string>
+    <string name="common_password_placeholder">Mínimo 6 caracteres</string>
+    <string name="common_password_show">Mostrar contraseña</string>
+    <string name="common_password_hide">Ocultar contraseña</string>
+    <string name="common_logo_description">Logo de Angelito RD</string>
+    <string name="common_app_title">Angelito RD</string>
+    <string name="common_fill_all_fields">Por favor completa todos los campos</string>
+    <string name="common_network_error">Error de conexión. Verifica tu internet</string>
+    <string name="common_error_detail">Error: %1$s</string>
+
+    <!-- Iniciar sesión [UI-07] -->
+    <string name="login_tagline">Intercambio de regalos fácil y divertido</string>
+    <string name="login_forgot_password">¿Olvidaste tu contraseña?</string>
+    <string name="login_button">Iniciar sesión</string>
+    <string name="login_or">O</string>
+    <string name="login_create_account">Crear cuenta</string>
+    <string name="login_first_time">¿Primera vez? Crea una cuenta para organizar tu intercambio de regalos</string>
+
+    <!-- Recuperar contraseña [UI-07] -->
+    <string name="forgot_title">Recuperar contraseña</string>
+    <string name="forgot_body">Ingresa tu correo electrónico y te enviaremos un enlace para restablecer tu contraseña.</string>
+    <string name="forgot_check_spam">Revisa tu bandeja de entrada y spam</string>
+
+    <!-- Mensajes de la cuenta (AuthViewModel y Google) [UI-07] -->
+    <string name="auth_welcome">¡Bienvenido!</string>
+    <string name="auth_sign_in_error">Error al iniciar sesión</string>
+    <string name="auth_wrong_password">Contraseña incorrecta</string>
+    <string name="auth_user_not_found">Usuario no encontrado</string>
+    <string name="auth_google_error">No se pudo iniciar sesión con Google. Inténtalo de nuevo</string>
+    <string name="auth_google_unavailable">El inicio de sesión con Google no está disponible</string>
+    <string name="auth_google_no_account">No hay ninguna cuenta de Google en este teléfono</string>
+    <string name="auth_google_connection">No se pudo conectar con Google. Inténtalo de nuevo</string>
+    <string name="auth_name_too_short">El nombre debe tener al menos 3 caracteres</string>
+    <string name="auth_password_too_short">La contraseña debe tener al menos 6 caracteres</string>
+    <string name="auth_passwords_mismatch">Las contraseñas no coinciden</string>
+    <string name="auth_account_created">¡Cuenta creada exitosamente!</string>
+    <string name="auth_sign_up_error">Error al crear cuenta</string>
+    <string name="auth_email_in_use">Este email ya está registrado</string>
+    <string name="auth_enter_email">Ingresa tu email</string>
+    <string name="auth_reset_sent">Se ha enviado un correo a %1$s con instrucciones para restablecer tu contraseña. Por favor revisa tu bandeja de entrada y carpeta de spam.</string>
+    <string name="auth_reset_no_account">No existe una cuenta con este correo electrónico</string>
+    <string name="auth_reset_invalid_email">El correo electrónico no es válido</string>
+    <string name="auth_reset_error">Error al enviar correo: %1$s</string>
 </resources>

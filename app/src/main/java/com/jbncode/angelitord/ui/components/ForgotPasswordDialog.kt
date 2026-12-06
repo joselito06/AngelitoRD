@@ -7,8 +7,10 @@ import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.jbncode.angelitord.R
 
 @Composable
 fun ForgotPasswordDialog(
@@ -30,14 +32,14 @@ fun ForgotPasswordDialog(
         },
         title = {
             Text(
-                text = "Recuperar Contraseña",
+                text = stringResource(R.string.forgot_title),
                 textAlign = TextAlign.Center
             )
         },
         text = {
             Column {
                 Text(
-                    text = "Ingresa tu correo electrónico y te enviaremos un link para restablecer tu contraseña.",
+                    text = stringResource(R.string.forgot_body),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -50,8 +52,8 @@ fun ForgotPasswordDialog(
                         email = it.trim()
                         isEmailValid = android.util.Patterns.EMAIL_ADDRESS.matcher(it).matches()
                     },
-                    label = { Text("Email") },
-                    placeholder = { Text("ejemplo@email.com") },
+                    label = { Text(stringResource(R.string.common_email)) },
+                    placeholder = { Text(stringResource(R.string.common_email_placeholder)) },
                     leadingIcon = {
                         Icon(Icons.Default.Email, contentDescription = null)
                     },
@@ -59,7 +61,7 @@ fun ForgotPasswordDialog(
                     supportingText = {
                         if (email.isNotEmpty() && !isEmailValid) {
                             Text(
-                                text = "Email inválido",
+                                text = stringResource(R.string.common_email_invalid),
                                 color = MaterialTheme.colorScheme.error
                             )
                         }
@@ -86,7 +88,7 @@ fun ForgotPasswordDialog(
                         )
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Revisa tu bandeja de entrada y spam",
+                            text = stringResource(R.string.forgot_check_spam),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSecondaryContainer
                         )
@@ -99,12 +101,12 @@ fun ForgotPasswordDialog(
                 onClick = { onSendEmail(email) },
                 enabled = email.isNotEmpty() && isEmailValid
             ) {
-                Text("Enviar")
+                Text(stringResource(R.string.common_send))
             }
         },
         dismissButton = {
             TextButton(onClick = onDismiss) {
-                Text("Cancelar")
+                Text(stringResource(R.string.common_cancel))
             }
         }
     )

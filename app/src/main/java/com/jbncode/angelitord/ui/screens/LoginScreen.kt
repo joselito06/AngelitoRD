@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -53,6 +54,7 @@ import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -130,7 +132,7 @@ fun LoginScreen(
                 // Logo o icono de la app
                 Icon(
                     painter = painterResource(id = R.drawable.ic_gift),
-                    contentDescription = "Logo Angelito RD",
+                    contentDescription = stringResource(R.string.common_logo_description),
                     modifier = Modifier.size(120.dp),
                     tint = MaterialTheme.colorScheme.primary
                 )
@@ -139,14 +141,14 @@ fun LoginScreen(
 
                 // Título
                 Text(
-                    text = "Angelito RD",
+                    text = stringResource(R.string.common_app_title),
                     style = MaterialTheme.typography.headlineLarge,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.primary
                 )
 
                 Text(
-                    text = "Intercambio de regalos fácil y divertido",
+                    text = stringResource(R.string.login_tagline),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
@@ -158,8 +160,8 @@ fun LoginScreen(
                 OutlinedTextField(
                     value = email,
                     onValueChange = { email = it.trim() },
-                    label = { Text("Email") },
-                    placeholder = { Text("ejemplo@email.com") },
+                    label = { Text(stringResource(R.string.common_email)) },
+                    placeholder = { Text(stringResource(R.string.common_email_placeholder)) },
                     leadingIcon = {
                         Icon(Icons.Default.Email, contentDescription = null)
                     },
@@ -180,8 +182,8 @@ fun LoginScreen(
                 OutlinedTextField(
                     value = password,
                     onValueChange = { password = it },
-                    label = { Text("Contraseña") },
-                    placeholder = { Text("Mínimo 6 caracteres") },
+                    label = { Text(stringResource(R.string.common_password)) },
+                    placeholder = { Text(stringResource(R.string.common_password_placeholder)) },
                     leadingIcon = {
                         Icon(Icons.Default.Lock, contentDescription = null)
                     },
@@ -193,9 +195,9 @@ fun LoginScreen(
                                 else
                                     Icons.Default.VisibilityOff,
                                 contentDescription = if (passwordVisible)
-                                    "Ocultar contraseña"
+                                    stringResource(R.string.common_password_hide)
                                 else
-                                    "Mostrar contraseña"
+                                    stringResource(R.string.common_password_show)
                             )
                         }
                     },
@@ -226,7 +228,7 @@ fun LoginScreen(
                     onClick = { showForgotPasswordDialog = true},
                     modifier = Modifier.align(Alignment.End)
                 ) {
-                    Text("¿Olvidaste tu contraseña?")
+                    Text(stringResource(R.string.login_forgot_password))
                 }
 
                 Spacer(modifier = Modifier.height(24.dp))
@@ -237,9 +239,10 @@ fun LoginScreen(
                         focusManager.clearFocus()
                         viewModel.signIn(email, password)
                     },
+                    // Altura mínima: con letra grande el botón crece [UI-08]
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(56.dp),
+                        .heightIn(min = 56.dp),
                     enabled = authState !is AuthState.Loading
                 ) {
                     if (authState is AuthState.Loading) {
@@ -249,7 +252,7 @@ fun LoginScreen(
                         )
                     } else {
                         Text(
-                            text = "Iniciar Sesión",
+                            text = stringResource(R.string.login_button),
                             style = MaterialTheme.typography.titleMedium
                         )
                     }
@@ -264,7 +267,8 @@ fun LoginScreen(
                 ) {
                     HorizontalDivider(modifier = Modifier.weight(1f))
                     Text(
-                        text = "  O  ",
+                        text = stringResource(R.string.login_or),
+                        modifier = Modifier.padding(horizontal = 8.dp),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -284,10 +288,10 @@ fun LoginScreen(
                     onClick = onNavigateToSignUp,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(56.dp)
+                        .heightIn(min = 56.dp)
                 ) {
                     Text(
-                        text = "Crear Cuenta",
+                        text = stringResource(R.string.login_create_account),
                         style = MaterialTheme.typography.titleMedium
                     )
                 }
@@ -312,7 +316,7 @@ fun LoginScreen(
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
-                            text = "¿Primera vez? Crea una cuenta para organizar tu intercambio de regalos",
+                            text = stringResource(R.string.login_first_time),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSecondaryContainer
                         )
