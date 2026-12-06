@@ -1,80 +1,22 @@
 package com.jbncode.angelitord.ui.components
 
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.jbncode.angelitord.R
 import com.jbncode.angelitord.models.User
 
-/**
- * Componente de Avatar con iniciales del usuario
- */
-@Composable
-fun UserAvatar(
-    name: String,
-    modifier: Modifier = Modifier,
-    size: Int = 40,
-    fontSize: Int = 16,
-    backgroundColor: Color = MaterialTheme.colorScheme.primary,
-    textColor: Color = MaterialTheme.colorScheme.onPrimary
-) {
-    val initials = getInitials(name)
-
-    Box(
-        modifier = modifier
-            .size(size.dp)
-            .clip(CircleShape)
-            .background(backgroundColor),
-        contentAlignment = Alignment.Center
-    ) {
-        Text(
-            text = initials,
-            fontSize = fontSize.sp,
-            fontWeight = FontWeight.Bold,
-            color = textColor
-        )
-    }
-}
-
-/**
- * Obtener iniciales del nombre
- */
-private fun getInitials(name: String): String {
-    if (name.isBlank()) return "?"
-
-    val parts = name.trim().split(" ")
-    return when {
-        parts.size >= 2 -> {
-            // Primera letra del nombre y primera letra del apellido
-            "${parts[0].first().uppercaseChar()}${parts[1].first().uppercaseChar()}"
-        }
-        else -> {
-            // Primera y segunda letra del nombre
-            val firstName = parts[0]
-            if (firstName.length >= 2) {
-                "${firstName[0].uppercaseChar()}${firstName[1].uppercaseChar()}"
-            } else {
-                firstName.first().uppercaseChar().toString()
-            }
-        }
-    }
-}
+// El avatar con iniciales y color por usuario está en UserAvatar.kt [C-13]
 
 /**
  * Menú de usuario con avatar y opciones
@@ -100,12 +42,7 @@ fun UserProfileMenu(
             modifier = Modifier.semantics { contentDescription = menuDescription }
         ) {
             if (user != null) {
-                UserAvatar(
-                    name = user.name,
-                    size = 36,
-                    fontSize = 14,
-                    modifier = Modifier.clearAndSetSemantics {}
-                )
+                UserAvatar(name = user.name, uid = user.userId, size = 36.dp)
             } else {
                 Icon(
                     Icons.Default.AccountCircle,
@@ -124,6 +61,7 @@ fun UserProfileMenu(
             // Header con información del usuario
             UserMenuHeader(
                 name = user?.name ?: stringResource(R.string.menu_user_fallback),
+                uid = user?.userId.orEmpty(),
                 email = email,
                 groupCount = groupCount
             )
@@ -229,6 +167,7 @@ fun UserProfileMenu(
 @Composable
 private fun UserMenuHeader(
     name: String,
+    uid: String,
     email: String,
     groupCount: Int
 ) {
@@ -242,11 +181,7 @@ private fun UserMenuHeader(
             modifier = Modifier.fillMaxWidth()
         ) {
             // Avatar grande
-            UserAvatar(
-                name = name,
-                size = 56,
-                fontSize = 22
-            )
+            UserAvatar(name = name, uid = uid, size = 56.dp)
 
             Spacer(modifier = Modifier.width(12.dp))
 
@@ -344,12 +279,7 @@ fun UserAvatarButton(
         modifier = modifier.semantics { contentDescription = menuDescription }
     ) {
         if (user != null) {
-            UserAvatar(
-                name = user.name,
-                size = 36,
-                fontSize = 14,
-                modifier = Modifier.clearAndSetSemantics {}
-            )
+            UserAvatar(name = user.name, uid = user.userId, size = 36.dp)
         } else {
             Icon(
                 Icons.Default.AccountCircle,
@@ -358,50 +288,4 @@ fun UserAvatarButton(
             )
         }
     }
-}
-
-/**
- * Colores aleatorios para avatares (para variedad)
- */
-object AvatarColors {
-    val colors = listOf(
-        Color(0xFF1976D2), // Azul
-        Color(0xFF388E3C), // Verde
-        Color(0xFFD32F2F), // Rojo
-        Color(0xFFF57C00), // Naranja
-        Color(0xFF7B1FA2), // Púrpura
-        Color(0xFF0097A7), // Cian
-        Color(0xFFC2185B), // Rosa
-        Color(0xFF5D4037), // Marrón
-        Color(0xFF455A64), // Gris Azulado
-        Color(0xFF00897B)  // Verde Azulado
-    )
-
-    fun getColorForName(name: String): Color {
-        val hash = name.hashCode()
-        val index = Math.abs(hash % colors.size)
-        return colors[index]
-    }
-}
-
-/**
- * Avatar con color basado en el nombre (para variedad)
- */
-@Composable
-fun ColorfulUserAvatar(
-    name: String,
-    modifier: Modifier = Modifier,
-    size: Int = 40,
-    fontSize: Int = 16
-) {
-    val backgroundColor = AvatarColors.getColorForName(name)
-
-    UserAvatar(
-        name = name,
-        modifier = modifier,
-        size = size,
-        fontSize = fontSize,
-        backgroundColor = backgroundColor,
-        textColor = Color.White
-    )
 }

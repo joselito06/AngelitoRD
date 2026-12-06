@@ -41,6 +41,7 @@ import com.jbncode.angelitord.ui.components.OSMEventLocationCard
 import com.jbncode.angelitord.ui.components.MyWishlistCard
 import com.jbncode.angelitord.ui.components.QrCode
 import com.jbncode.angelitord.ui.components.ReceiverWishlist
+import com.jbncode.angelitord.ui.components.UserAvatar
 import com.jbncode.angelitord.utils.AdManager
 import com.jbncode.angelitord.utils.adminCandidates
 import com.jbncode.angelitord.utils.displayStatus
@@ -1038,10 +1039,10 @@ fun MemberCard(
                 .fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(
-                imageVector = Icons.Default.Person,
-                contentDescription = null,
-                modifier = Modifier.size(40.dp)
+            // Iniciales y color fijo por usuario [UI-04, C-13]; "" = usuario eliminado
+            UserAvatar(
+                name = if (member.isAnonymized) "" else member.name,
+                uid = member.userId
             )
             Spacer(modifier = Modifier.width(12.dp))
             Column(modifier = Modifier.weight(1f)) {
