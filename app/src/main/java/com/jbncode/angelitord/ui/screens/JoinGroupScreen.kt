@@ -21,6 +21,7 @@ import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextRange
@@ -119,7 +120,7 @@ fun JoinGroupScreen(
                 title = { Text(stringResource(R.string.join_title)) },
                 navigationIcon = {
                     IconButton(onClick = onNavigateBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver")
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_back))
                     }
                 }
             )
@@ -249,7 +250,11 @@ private fun CodeBoxesField(
             ) {
                 repeat(InviteCodes.LENGTH) { index ->
                     if (index == 3) {
-                        Text("–", style = MaterialTheme.typography.headlineMedium)
+                        Text(
+                            "–",
+                            style = MaterialTheme.typography.headlineMedium,
+                            modifier = Modifier.clearAndSetSemantics {}
+                        )
                     }
                     val char = code.getOrNull(index)
                     val isCurrent = index == code.length
@@ -260,9 +265,13 @@ private fun CodeBoxesField(
                             color = if (isCurrent) MaterialTheme.colorScheme.primary
                             else MaterialTheme.colorScheme.outline
                         ),
-                        modifier = Modifier.size(width = 44.dp, height = 56.dp)
+                        // Tamaño mínimo: con letra grande la casilla crece [UI-08]
+                        modifier = Modifier.sizeIn(minWidth = 44.dp, minHeight = 56.dp)
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
+                        Box(
+                            contentAlignment = Alignment.Center,
+                            modifier = Modifier.padding(horizontal = 4.dp)
+                        ) {
                             Text(
                                 text = char?.toString().orEmpty(),
                                 fontSize = 26.sp,
@@ -332,7 +341,7 @@ private fun GroupPreviewCard(
                     enabled = !isJoining,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(52.dp)
+                        .heightIn(min = 52.dp)
                 ) {
                     if (isJoining) {
                         CircularProgressIndicator(
