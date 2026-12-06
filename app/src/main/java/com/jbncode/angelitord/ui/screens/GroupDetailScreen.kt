@@ -42,6 +42,8 @@ import com.jbncode.angelitord.ui.components.MyWishlistCard
 import com.jbncode.angelitord.ui.components.QrCode
 import com.jbncode.angelitord.ui.components.ReceiverWishlist
 import com.jbncode.angelitord.ui.components.UserAvatar
+import com.jbncode.angelitord.ui.components.eventCountdownText
+import com.jbncode.angelitord.utils.daysUntilEvent
 import com.jbncode.angelitord.utils.AdManager
 import com.jbncode.angelitord.utils.adminCandidates
 import com.jbncode.angelitord.utils.displayStatus
@@ -822,8 +824,10 @@ fun GroupInfoCard(group: AngelitoGroup) {
                         modifier = Modifier.size(20.dp)
                     )
                     Spacer(modifier = Modifier.width(4.dp))
+                    // Fecha y cuenta regresiva [V-05]
                     Text(
-                        text = formatEventDate(date),
+                        text = if (daysUntilEvent(date) < 0) eventCountdownText(date)
+                        else stringResource(R.string.card_date_countdown, formatEventDate(date), eventCountdownText(date)),
                         style = MaterialTheme.typography.bodyMedium
                     )
                 }

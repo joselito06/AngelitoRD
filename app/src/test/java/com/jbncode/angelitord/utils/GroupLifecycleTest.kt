@@ -7,12 +7,30 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
+import java.time.LocalDate
 import java.util.concurrent.TimeUnit
 
 class GroupLifecycleTest {
 
     private val event = Instant.parse("2027-12-24T00:00:00Z").toEpochMilli()
     private fun days(n: Long) = TimeUnit.DAYS.toMillis(n)
+
+    @Test
+    fun `cuenta regresiva usa el dia UTC del evento y la fecha del telefono`() {
+        // eventDate = medianoche UTC del 24: en RD (UTC-4) sería el 23 a las 8 p. m.,
+        // pero el día elegido es el 24 [V-05]
+        assertEquals(1L, daysUntilEvent(event, LocalDate.of(2027, 12, 23)))
+        assertEquals(0L, daysUntilEvent(event, LocalDate.of(2027, 12, 24)))
+        assertEquals(-1L, daysUntilEvent(event, LocalDate.of(2027, 12, 25)))
+        assertEquals(23L, daysUntilEvent(event, LocalDate.of(2027, 12, 1)))
+    }
+
+    @Test
+    fun `faltan miembros hasta llegar a 3`() {
+        assertEquals(2, AngelitoGroup(members = listOf("a")).missingMembers())
+        assertEquals(0, AngelitoGroup(members = listOf("a", "b", "c")).missingMembers())
+        assertEquals(0, AngelitoGroup(members = listOf("a", "b", "c", "d")).missingMembers())
+    }
 
     @Test
     fun `la fecha base es el 1 de enero de 2027`() {

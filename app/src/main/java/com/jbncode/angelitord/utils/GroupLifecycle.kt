@@ -3,7 +3,9 @@ package com.jbncode.angelitord.utils
 import com.jbncode.angelitord.models.AngelitoGroup
 import com.jbncode.angelitord.models.GroupStatus
 import java.time.Instant
+import java.time.LocalDate
 import java.time.ZoneOffset
+import java.time.temporal.ChronoUnit
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.TimeUnit
 
@@ -38,6 +40,16 @@ fun hasEventPassed(eventDate: Long?, now: Long = System.currentTimeMillis()): Bo
 /** dd/MM/yyyy. Siempre en UTC: con la hora del teléfono saldría el día anterior. */
 fun formatEventDate(eventDate: Long): String =
     DateTimeFormatter.ofPattern("dd/MM/yyyy").withZone(ZoneOffset.UTC).format(Instant.ofEpochMilli(eventDate))
+
+/**
+ * Días que faltan para el evento: 0 = hoy, 1 = mañana, negativo = ya pasó. [V-05]
+ * El día del evento es la fecha UTC de eventDate (así se guardó); [today] es la fecha
+ * del teléfono, la que la persona ve en su calendario.
+ */
+fun daysUntilEvent(eventDate: Long, today: LocalDate = LocalDate.now()): Long {
+    val eventDay = Instant.ofEpochMilli(eventDate).atZone(ZoneOffset.UTC).toLocalDate()
+    return ChronoUnit.DAYS.between(today, eventDay)
+}
 
 /** El grupo se sorteó y ya terminó: cualquiera puede salir. [M-11, M-12] */
 fun AngelitoGroup.isCompleted(now: Long = System.currentTimeMillis()): Boolean {

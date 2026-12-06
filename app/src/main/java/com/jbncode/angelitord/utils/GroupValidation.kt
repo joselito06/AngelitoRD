@@ -8,6 +8,12 @@ import com.jbncode.angelitord.models.AngelitoGroup
 const val MAX_GROUP_NAME = 50
 const val MAX_GROUP_MEMBERS = 50
 
+/** Mínimo para sortear. Igual en firestore.rules y en el repositorio. */
+const val MIN_GROUP_MEMBERS = 3
+
+/** Cuántas personas faltan para poder sortear (0 si ya alcanza). [UI-05] */
+fun AngelitoGroup.missingMembers(): Int = (MIN_GROUP_MEMBERS - members.size).coerceAtLeast(0)
+
 /**
  * Qué está mal en los datos de un grupo, o null si todo está bien. [G-03]
  * Devuelve el texto de strings.xml [UI-07]; el de nombre largo lleva MAX_GROUP_NAME.

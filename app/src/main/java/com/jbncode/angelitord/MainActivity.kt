@@ -16,6 +16,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AddCircle
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Event
+import androidx.compose.material.icons.filled.Payments
+import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -30,6 +33,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.DialogProperties
@@ -57,6 +61,10 @@ import com.jbncode.angelitord.utils.toDrawState
 import com.jbncode.angelitord.ui.components.NotificationPermissionPrompt
 import com.jbncode.angelitord.ui.components.needsNotificationPermission
 import com.jbncode.angelitord.ui.components.UserProfileMenu
+import com.jbncode.angelitord.ui.components.MemberAvatarStack
+import com.jbncode.angelitord.ui.components.eventCountdownText
+import com.jbncode.angelitord.utils.daysUntilEvent
+import com.jbncode.angelitord.utils.missingMembers
 import com.jbncode.angelitord.ui.screens.AboutScreen
 import com.jbncode.angelitord.ui.screens.CreateGroupScreen
 import com.jbncode.angelitord.ui.screens.EditGroupScreen
@@ -935,12 +943,12 @@ fun GroupCard(
                 }
             }
 
-            Spacer(modifier = Modifier.padding(4.dp))
+            Spacer(modifier = Modifier.height(8.dp))
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(16.dp)
-            ) {
+            // Avatares de los primeros miembros y cuántos son [UI-04, UI-05]
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                MemberAvatarStack(group = group)
+                Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = pluralStringResource(
                         R.plurals.join_preview_members,
@@ -950,14 +958,18 @@ fun GroupCard(
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+            }
 
-                Text(
-                    text = "•",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.clearAndSetSemantics {}
-                )
+            Spacer(modifier = Modifier.height(8.dp))
 
-                Text(
+            // Estado, cuenta regresiva, presupuesto y miembros que faltan [UI-05, V-05].
+            // Todo sale del grupo que ya se escucha: 0 lecturas. FlowRow: con letra grande
+            // las pastillas bajan de línea en vez de cortarse [UI-08].
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                InfoPill(
                     text = stringResource(
                         when (group.status) {
                             GroupStatus.PENDING -> R.string.group_status_pending
@@ -966,19 +978,32 @@ fun GroupCard(
                             GroupStatus.REVEALED -> R.string.group_status_revealed
                             GroupStatus.COMPLETED -> R.string.group_status_completed
                         }
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 )
-            }
-
-            if (group.eventDate != null) {
-                Spacer(modifier = Modifier.padding(4.dp))
-                Text(
-                    text = stringResource(R.string.group_card_date, formatEventDate(group.eventDate)),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.primary
-                )
+                group.eventDate?.let { date ->
+                    InfoPill(
+                        text = if (daysUntilEvent(date) < 0) eventCountdownText(date)
+                        else stringResource(R.string.card_date_countdown, formatEventDate(date), eventCountdownText(date)),
+                        icon = Icons.Default.Event
+                    )
+                }
+                group.budget?.let { budget ->
+                    InfoPill(
+                        text = stringResource(R.string.card_budget, formatBudget(budget)),
+                        icon = Icons.Default.Payments
+                    )
+                }
+                if (group.status == GroupStatus.PENDING && group.missingMembers() > 0) {
+                    InfoPill(
+                        text = pluralStringResource(
+                            R.plurals.card_missing_members,
+                            group.missingMembers(),
+                            group.missingMembers()
+                        ),
+                        icon = Icons.Default.PersonAdd,
+                        highlighted = true
+                    )
+                }
             }
 
             // Contador de solicitudes para el admin, sin lecturas extra [E-09, N-04]
@@ -1009,6 +1034,37 @@ fun GroupCard(
         }
     }
 }
+
+/** Dato corto de la tarjeta del grupo. El ícono es decorativo: el texto ya lo dice. [UI-05] */
+@Composable
+private fun InfoPill(
+    text: String,
+    icon: ImageVector? = null,
+    highlighted: Boolean = false
+) {
+    Surface(
+        color = if (highlighted) MaterialTheme.colorScheme.secondaryContainer
+        else MaterialTheme.colorScheme.surface,
+        contentColor = if (highlighted) MaterialTheme.colorScheme.onSecondaryContainer
+        else MaterialTheme.colorScheme.onSurface,
+        shape = MaterialTheme.shapes.small
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (icon != null) {
+                Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp))
+                Spacer(modifier = Modifier.width(4.dp))
+            }
+            Text(text = text, style = MaterialTheme.typography.labelLarge)
+        }
+    }
+}
+
+/** 1500.0 -> "1,500" (formato de República Dominicana). */
+private fun formatBudget(budget: Double): String =
+    java.text.NumberFormat.getIntegerInstance(java.util.Locale.forLanguageTag("es-DO")).format(budget.toLong())
 
 @Composable
 fun ForceUpdateDialog(context: Context) {

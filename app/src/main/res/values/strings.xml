@@ -255,12 +255,27 @@
     <string name="home_delete_warning">Esta acción no se puede deshacer.</string>
     <string name="common_delete">Eliminar</string>
     <string name="group_card_admin">Admin</string>
-    <string name="group_card_date">📅 %1$s</string>
     <string name="group_status_pending">⏳ Esperando</string>
     <string name="group_status_ready">✅ Listo</string>
     <string name="group_status_assigned">🎁 Sorteado</string>
     <string name="group_status_revealed">👀 Revelado</string>
     <string name="group_status_completed">✨ Completado</string>
+
+    <!-- Tarjeta del grupo y cuenta regresiva [UI-05, V-05] -->
+    <string name="countdown_today">¡Es hoy! 🎉</string>
+    <string name="countdown_tomorrow">¡Es mañana!</string>
+    <plurals name="countdown_days">
+        <item quantity="one">Falta %d día</item>
+        <item quantity="other">Faltan %d días</item>
+    </plurals>
+    <string name="countdown_passed">Fue el %1$s</string>
+    <plurals name="card_missing_members">
+        <item quantity="one">Falta %d persona para sortear</item>
+        <item quantity="other">Faltan %d personas para sortear</item>
+    </plurals>
+    <string name="card_budget">RD$ %1$s</string>
+    <!-- %1$s = fecha, %2$s = cuenta regresiva -->
+    <string name="card_date_countdown">%1$s · %2$s</string>
 
     <!-- Actualización obligatoria [CF-04, UI-07] -->
     <string name="update_title">Actualización necesaria</string>
