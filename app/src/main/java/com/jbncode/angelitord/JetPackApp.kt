@@ -2,6 +2,7 @@ package com.jbncode.angelitord
 
 import android.app.Application
 import com.google.firebase.FirebaseApp
+import com.google.firebase.appcheck.FirebaseAppCheck
 import com.google.firebase.remoteconfig.FirebaseRemoteConfig
 import com.google.firebase.remoteconfig.FirebaseRemoteConfigSettings
 import com.jbncode.angelitord.notifications.GroupChangesWorker
@@ -15,6 +16,10 @@ class JetPackApp : Application() {
 
         // Inicializar Firebase
         FirebaseApp.initializeApp(this)
+        // App Check antes de cualquier lectura [SD-06]. Play Integrity en las versiones de
+        // Play; en devDebug, el proveedor de depuración (AppCheckFactory.kt de cada variante).
+        // Mientras la consola no lo haga obligatorio, solo se mide: no bloquea a nadie.
+        FirebaseAppCheck.getInstance().installAppCheckProviderFactory(appCheckProviderFactory())
         setupRemoteConfig()
 
         // Avisos de sorteo sin push entre usuarios: revisión cada ~12 h [N-01, N-06]

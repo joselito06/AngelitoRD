@@ -160,6 +160,27 @@ En cada proyecto (`dev` y `prod`), en la consola de Firebase:
 
 Si el botón "Continuar con Google" no aparece, el archivo todavía no trae el cliente web: revisa el paso 1 y descárgalo otra vez.
 
+### 0.7 App Check (primero solo monitoreo) [SD-06]
+
+La app ya pide tokens de App Check: Play Integrity en las versiones de Google Play y el proveedor de depuración en `devDebug`. **Mientras no se haga obligatorio en la consola, no bloquea a nadie:** solo se mide.
+
+**Registrar la app** (en `dev` y en `prod`): Consola de Firebase → **App Check** → pestaña **Apps** → la app de Android → **Play Integrity** → pega la **SHA-256 del certificado de la clave de firma de la app** (Play Console → Configuración → Integridad de la app; la misma del paso 0.5) → Guardar.
+
+**Token de depuración (dev):** corre `devDebug` en el emulador o en tu teléfono y busca en Logcat `Enter this debug secret into the allow list`. Copia el token → App Check → Apps → la app `.dev` → ⋮ → **Administrar tokens de depuración** → Agregar. Uno por teléfono o emulador. No lo subas a git.
+
+**Ver las métricas:** App Check → pestaña **APIs** → **Cloud Firestore** (y Authentication). La gráfica separa las solicitudes en:
+- **Verificadas:** vienen de tu app con un token válido.
+- **Desactualizadas:** de versiones de la app sin App Check (las anteriores a esta). Bajan a medida que la gente actualiza.
+- **De origen desconocido:** sin token. Pueden ser apps modificadas o scripts, pero también teléfonos sin Google Play o versiones instaladas fuera de Play.
+- **No válidas:** con un token falso o vencido.
+
+**Cuándo hacerlo obligatorio** (botón **Aplicar** en cada API), cuando se cumpla todo esto:
+1. Ya pasaste `min_version_required` a una versión con App Check (paso 3), y las **desactualizadas** son casi cero.
+2. Las **verificadas** son al menos el 98–99 % durante una o dos semanas. Lo que quede afuera son personas reales que perderían el acceso.
+3. Probaste `devRelease` desde la prueba interna de Play y `devDebug` con el token, y en dev **ya era obligatorio** sin problemas.
+
+Orden recomendado: primero **dev** (y prueba todo), después **prod**, Firestore y luego Authentication. Para volver atrás, en la misma pantalla toca **No aplicar**: el efecto es inmediato.
+
 ---
 
 ## Paso 1 — Subir versionCode y versionName
@@ -222,9 +243,12 @@ cd scripts\migrate-assignments
 npm install
 $env:GOOGLE_APPLICATION_CREDENTIALS = "C:\claves\angelitord-prod.json"
 
-npm run dry-run     # solo muestra lo que haría; revisa la lista de grupos
-npm run apply       # aplica los cambios
+npm run dry-run                                 # muestra el proyecto y lo que haría
+npm run apply -- --project angelitord-120de     # aplica los cambios
 ```
+
+- Todos los scripts muestran primero **a qué proyecto se conectan** (y con qué clave). Revísalo antes de seguir.
+- Para aplicar hay que escribir `--project <id>`, y tiene que ser el mismo proyecto de la clave. Si no coincide, el script se detiene sin cambiar nada.
 
 - `apply` guarda primero una copia de seguridad (`backup-assignments-<fecha>.json`, en `.gitignore`). **Guárdala** hasta confirmar que todo funciona: tiene los sorteos completos, así que trátala como la clave.
 - Si un grupo dice "el sorteo guardado no es válido", se migra igual. Revísalo a mano en la consola.
@@ -234,7 +258,7 @@ Después, con la misma clave, quita el correo y el token de los perfiles públic
 
 ```powershell
 npm run private-dry-run
-npm run private-apply
+npm run private-apply -- --project angelitord-120de
 ```
 
 ### 5.3 Comprobar
@@ -281,7 +305,7 @@ Solo hace falta si se vuelve a la app vieja **y** a las reglas viejas, que leen 
 cd scripts\migrate-assignments
 $env:GOOGLE_APPLICATION_CREDENTIALS = "C:\claves\angelitord-prod.json"   # clave nueva si ya borraste la anterior
 node restore.js backup-assignments-<fecha>.json           # revisar
-node restore.js backup-assignments-<fecha>.json --apply   # aplicar
+node restore.js backup-assignments-<fecha>.json --apply --project angelitord-120de   # aplicar
 ```
 
 - Vuelve a poner el mapa en cada grupo y no borra la subcolección.
@@ -298,6 +322,7 @@ node restore.js backup-assignments-<fecha>.json --apply   # aplicar
 - [ ] Versión en Google Play aprobada y al 100 % (paso 2)
 - [ ] `min_version_required` publicado en Remote Config de **prod** (paso 3)
 - [ ] `firebase deploy --only firestore:rules --project prod` (paso 4)
-- [ ] `npm run dry-run`, luego `npm run apply` con la clave de prod (paso 5)
+- [ ] `npm run dry-run`, luego `npm run apply -- --project angelitord-120de` con la clave de prod (paso 5)
+- [ ] App Check registrado y en **monitoreo** en dev y prod; obligatorio solo cuando las métricas lo permitan (paso 0.7)
 - [ ] Clave borrada **y revocada**; copia de seguridad guardada en un lugar seguro (paso 6)
 - [ ] Marcar en `docs/requisitos.md` lo que quedó publicado (SD-01, SD-04)

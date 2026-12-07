@@ -26,7 +26,7 @@ Al terminar un requisito, cambia su Estado aquí y en la hoja.
 | C-09 | Guardar el token de notificaciones (FCM) del usuario al iniciar sesión y cuando cambie | Corrección | Funciona | Alta | 1 | Sistema | Hecho: se guarda en users/{uid} (merge) al iniciar sesión, al registrarse, al abrir la app con sesión y en onNewToken; se borra al cerrar sesión. Con el plan Spark solo sirve para anuncios desde la consola (N-01) |
 | C-10 | Registrar la última actividad del usuario (lastActiveAt) al abrir la app | Nuevo | Funciona | Media | 2 | Sistema | Hecho: users/{uid}.lastActiveAt con la hora del servidor, como máximo 1 escritura al día (el día se guarda en el teléfono; se llama en MainActivity.onStart y al iniciar sesión). Reglas: solo puede ser request.time o quedar igual, para que M-10 no se pueda falsear |
 | C-11 | Iniciar sesión con Google | Sugerido | Parcial | Media | 2 | Usuario | Código hecho (Credential Manager). Falta configurarlo en Firebase: docs/publicacion.md, paso 0.6. Sin eso, el botón no aparece |
-| C-12 | Verificación de correo al registrarse | Sugerido | No existe | Baja | 3 | Usuario | sendEmailVerification de Firebase Auth |
+| C-12 | Verificación de correo al registrarse | Sugerido | Funciona | Baja | 3 | Usuario | Hecho: correo en español al registrarse; aviso en la pantalla principal con Reenviar (espera de 60 s), "Ya lo verifiqué" y "Ahora no"; se revisa solo al volver a la app (Auth, 0 lecturas). No bloquea nada |
 | C-13 | Avatar con iniciales de color (o foto de perfil) | Sugerido | Funciona | Media | 3 | Usuario | Hecho: UserAvatar, iniciales y color fijo calculado del uid (nada en Firestore), paleta con contraste >= 4.5:1; gris con "?" para usuarios eliminados. avatarUrl sigue sin usarse |
 
 ## Grupos
@@ -149,7 +149,7 @@ Al terminar un requisito, cambia su Estado aquí y en la hoja.
 | SD-03 | Reglas de Firestore para solicitudes, códigos, asignaciones, transferencia y grupo abandonado | Nuevo | Funciona | Alta | 2 | Sistema | Hechas: asignaciones (S-03), transferencia de admin (C-08), códigos (E-02), solicitudes (E-07) y grupo abandonado (M-10 a M-12). Sin probar todavía en dev. Cada regla de negocio debe validarse en el servidor, no solo en la app |
 | SD-04 | Guardar firestore.rules en el repositorio y publicarlo con Firebase CLI | Sugerido | Funciona | Alta | 1 | Sistema | Hecho: firebase.json (solo Firestore) y .firebaserc con alias dev (angelitord-dev) y prod (angelitord-120de). Desplegar con `firebase deploy --only firestore:rules --project <dev\|prod>`. Pasos en docs/publicacion.md |
 | SD-05 | Separar datos privados del perfil (correo, token) de los públicos (nombre, avatar) | Sugerido | Funciona | Media | 2 | Sistema | Hecho: users/{uid}/private/data, que solo lee su dueño. La app mueve los datos al abrirse; para quienes no vuelvan, scripts/migrate-assignments/migrate-private.js. Reglas sin probar todavía en dev |
-| SD-06 | Firebase App Check para bloquear apps modificadas | Sugerido | No existe | Media | 3 | Sistema | |
+| SD-06 | Firebase App Check para bloquear apps modificadas | Sugerido | Parcial | Media | 3 | Sistema | Hecho en la app: Play Integrity (proveedor de depuración solo en devDebug). Falta registrar la app en la consola y medir; hacerlo obligatorio cuando las métricas lo permitan (publicacion.md 0.7) |
 
 ## Costo (plan Spark)
 

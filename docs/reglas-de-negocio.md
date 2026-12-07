@@ -165,6 +165,10 @@ Las tres condiciones se validan en `firestore.rules` con la hora del servidor (`
 5. ✅ Se guarda `lastActiveAt` (hora del servidor) al abrir la app, como máximo una vez al día. [C-10]
 6. ✅ Los datos privados (correo, token) se separan de los públicos (nombre, avatar). Los miembros de un grupo solo ven nombre y avatar de los demás. [SD-05]
 
+- ✅ Al registrarse con correo y contraseña se envía un **correo de verificación**. Mientras no lo verifique, la pantalla principal muestra un aviso con "Reenviar". **No bloquea nada** de la app. Las cuentas de Google ya vienen verificadas. [C-12]
+- ✅ Los perfiles públicos (`users/{uid}`) se leen **uno a la vez**, sabiendo el uid. Nadie puede listar la colección.
+- ✅ **App Check** (Play Integrity) identifica las solicitudes de la app original. Por ahora solo mide; se hará obligatorio cuando las métricas lo permitan (`docs/publicacion.md`, paso 0.7). [SD-06]
+
 ## 11. Notificaciones
 
 Seguimos en el plan **Spark**, sin Cloud Functions, así que **no hay notificaciones push entre usuarios**. La app nunca contiene claves de servidor. [N-01]

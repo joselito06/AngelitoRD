@@ -69,6 +69,8 @@ import com.jbncode.angelitord.ui.components.NotificationPermissionPrompt
 import com.jbncode.angelitord.ui.components.needsNotificationPermission
 import com.jbncode.angelitord.ui.components.UserProfileMenu
 import com.jbncode.angelitord.ui.components.MemberAvatarStack
+import com.jbncode.angelitord.ui.components.EmailVerificationBanner
+import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.jbncode.angelitord.ui.components.EmptyGroupsIllustration
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.text.style.TextAlign
@@ -516,6 +518,16 @@ fun HomeScreenWithScaffold(
         currentUser?.uid?.let { profileViewModel.loadUserInfo(it) }
     }
 
+    // Verificación de correo [C-12]. Al volver a la app (por ejemplo, después de abrir el
+    // enlace en el correo) se revisa sola. "Ahora no" la oculta hasta la próxima vez.
+    val needsVerification by authViewModel.needsEmailVerification.collectAsStateWithLifecycle()
+    val verificationNotice by authViewModel.verificationNotice.collectAsStateWithLifecycle()
+    var verificationDismissed by rememberSaveable { mutableStateOf(false) }
+    LifecycleResumeEffect(Unit) {
+        authViewModel.refreshEmailVerification()
+        onPauseOrDispose { }
+    }
+
     // Sin grupos, la pantalla ya trae "Crear grupo" y "Unirme": el botón + sobra [UI-06]
     val groupsState by groupViewModel.userGroupsState.collectAsStateWithLifecycle()
     val myRequests by groupViewModel.myJoinRequests.collectAsStateWithLifecycle()
@@ -555,7 +567,20 @@ fun HomeScreenWithScaffold(
             onGroupClick = onGroupClick,
             onCreateGroupClick = onCreateGroupClick,
             onJoinGroupClick = onJoinGroupClick,
-            modifier = Modifier.padding(padding)
+            modifier = Modifier.padding(padding),
+            topContent = {
+                // Correo sin verificar: aviso con "Reenviar", sin bloquear nada [C-12]
+                if (needsVerification && !verificationDismissed) {
+                    EmailVerificationBanner(
+                        email = currentUser?.email.orEmpty(),
+                        notice = verificationNotice,
+                        onResend = { authViewModel.resendVerificationEmail() },
+                        onCheckAgain = { authViewModel.refreshEmailVerification(userAsked = true) },
+                        onDismiss = { verificationDismissed = true },
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                    )
+                }
+            }
         )
 
         if (showOptionsDialog) {
@@ -660,7 +685,8 @@ fun HomeScreen(
     onGroupClick: (String) -> Unit,
     onCreateGroupClick: () -> Unit,
     onJoinGroupClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    topContent: @Composable () -> Unit = {}
 ) {
     val currentUser = FirebaseAuth.getInstance().currentUser
     // En vivo y solo mientras la pantalla está visible [G-08, G-09, P-02]
@@ -688,6 +714,7 @@ fun HomeScreen(
     }
 
     Column(modifier = modifier.fillMaxSize()) {
+        topContent()
         PullToRefreshBox(
             isRefreshing = isRefreshing,
             onRefresh = { viewModel.refreshGroups() },

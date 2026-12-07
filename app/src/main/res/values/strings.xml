@@ -202,6 +202,19 @@
     <string name="common_error_detail">Error: %1$s</string>
     <string name="common_back">Volver</string>
 
+    <!-- Verificación de correo [C-12] -->
+    <string name="verify_title">Verifica tu correo</string>
+    <string name="verify_body">Te enviamos un enlace a %1$s. Ábrelo para confirmar que el correo es tuyo; si no lo ves, revisa spam. Puedes seguir usando la app mientras tanto.</string>
+    <string name="verify_resend">Reenviar</string>
+    <!-- %1$d = segundos que faltan para poder reenviar -->
+    <string name="verify_resend_wait">Reenviar (%1$d)</string>
+    <string name="verify_done">Ya lo verifiqué</string>
+    <string name="verify_later">Ahora no</string>
+    <string name="verify_sent">Listo: te enviamos otro enlace a %1$s.</string>
+    <string name="verify_too_many">Ya te enviamos varios correos. Espera unos minutos e inténtalo de nuevo.</string>
+    <string name="verify_error">No se pudo enviar el correo. Revisa tu conexión e inténtalo de nuevo.</string>
+    <string name="verify_still_pending">Todavía no aparece verificado. Abre el enlace del correo y vuelve a intentarlo.</string>
+
     <!-- Iniciar sesión [UI-07] -->
     <string name="login_tagline">Intercambio de regalos fácil y divertido</string>
     <string name="login_forgot_password">¿Olvidaste tu contraseña?</string>

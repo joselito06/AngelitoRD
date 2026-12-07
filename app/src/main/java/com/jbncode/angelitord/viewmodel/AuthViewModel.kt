@@ -22,6 +22,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
+import com.google.firebase.FirebaseTooManyRequestsException
+import com.jbncode.angelitord.utils.hasPassword
 import java.time.LocalDate
 import javax.inject.Inject
 
@@ -43,6 +45,53 @@ class AuthViewModel @Inject constructor(
     private val _currentUser = MutableStateFlow<FirebaseUser?>(firebaseAuth.currentUser)
     val currentUser: StateFlow<FirebaseUser?> = _currentUser.asStateFlow()
 
+    // ---- Verificación de correo [C-12] ----
+    // Solo cuentas con contraseña (las de Google ya vienen verificadas). No bloquea nada:
+    // la pantalla principal muestra un aviso con "Reenviar" mientras falte.
+    private val _needsEmailVerification = MutableStateFlow(firebaseAuth.currentUser.needsVerification())
+    val needsEmailVerification: StateFlow<Boolean> = _needsEmailVerification.asStateFlow()
+
+    /** Resultado del último "Reenviar", para mostrarlo en el aviso. null = nada que decir. */
+    private val _verificationNotice = MutableStateFlow<String?>(null)
+    val verificationNotice: StateFlow<String?> = _verificationNotice.asStateFlow()
+
+    private fun FirebaseUser?.needsVerification(): Boolean =
+        this != null && hasPassword() && !isEmailVerified
+
+    /** Volver a mandar el correo de verificación. */
+    fun resendVerificationEmail() {
+        val user = firebaseAuth.currentUser ?: return
+        viewModelScope.launch {
+            _verificationNotice.value = try {
+                firebaseAuth.setLanguageCode("es")
+                user.sendEmailVerification().await()
+                str(R.string.verify_sent, user.email.orEmpty())
+            } catch (_: FirebaseTooManyRequestsException) {
+                str(R.string.verify_too_many)
+            } catch (e: Exception) {
+                Log.w(TAG, "No se pudo reenviar la verificación", e)
+                str(R.string.verify_error)
+            }
+        }
+    }
+
+    /**
+     * Pregunta a Firebase Auth si ya verificó (abrió el enlace en el correo). Es Auth, no
+     * Firestore: no cuesta lecturas. Se llama al volver a la app y con "Ya lo verifiqué".
+     */
+    fun refreshEmailVerification(userAsked: Boolean = false) {
+        val user = firebaseAuth.currentUser ?: return
+        if (!user.needsVerification()) return
+        viewModelScope.launch {
+            runCatching { user.reload().await() }
+                .onFailure { Log.w(TAG, "No se pudo revisar la verificación", it) }
+            val pending = firebaseAuth.currentUser.needsVerification()
+            _needsEmailVerification.value = pending
+            // Si tocó "Ya lo verifiqué" y no aparece, decirle qué falta
+            if (pending && userAsked) _verificationNotice.value = str(R.string.verify_still_pending)
+        }
+    }
+
     /**
      * true mientras se crea el perfil de una cuenta nueva. Firebase avisa del usuario antes de
      * que exista su documento, y la pantalla principal lo leería vacío.
@@ -53,6 +102,8 @@ class AuthViewModel @Inject constructor(
         // Observar cambios en el estado de autenticación
         firebaseAuth.addAuthStateListener { auth ->
             if (!isCreatingProfile) _currentUser.value = auth.currentUser
+            _needsEmailVerification.value = auth.currentUser.needsVerification()
+            _verificationNotice.value = null
         }
 
         // Sesión guardada de una vez anterior: refrescar el token FCM [C-09]
@@ -236,6 +287,14 @@ class AuthViewModel @Inject constructor(
                     // Nombre también en Auth: al crear o entrar a un grupo no hay que leer
                     // users/{uid} para llenar memberNames [P-01]
                     unitOfWork.angelitoRepository.setAuthDisplayName(name)
+
+                    // Correo de verificación, en español. Si falla no impide entrar: el
+                    // aviso de la pantalla principal tiene "Reenviar" [C-12]
+                    runCatching {
+                        firebaseAuth.setLanguageCode("es")
+                        result.user!!.sendEmailVerification().await()
+                    }.onFailure { Log.w(TAG, "No se pudo enviar la verificación", it) }
+                    _needsEmailVerification.value = true
 
                     _authState.value = AuthState.Success(str(R.string.auth_account_created))
                     _currentUser.value = result.user

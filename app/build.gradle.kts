@@ -90,6 +90,10 @@ android {
     }
 }
 
+// Dependencias solo para la combinación sabor + tipo (devDebug): Gradle no crea esta
+// configuración solo, hay que declararla. [SD-06]
+val devDebugImplementation: Configuration = configurations.create("devDebugImplementation")
+
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
@@ -141,6 +145,10 @@ dependencies {
     implementation(libs.firebase.messaging)
     implementation(libs.firebase.analytics)
     implementation(libs.firebase.config)
+    // App Check [SD-06]: Play Integrity en las versiones de Play; en devDebug, el proveedor
+    // de depuración (su token se registra en la consola). Ver AppCheckFactory.kt de cada variante.
+    implementation(libs.firebase.appcheck.playintegrity)
+    devDebugImplementation(libs.firebase.appcheck.debug)
 
 
     // AdMob
