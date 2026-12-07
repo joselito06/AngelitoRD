@@ -44,6 +44,12 @@ enum class NextAction {
     /** Ya vio su angelito: preparar el regalo. */
     PREPARE_GIFT,
 
+    /** Admin, desde el día del evento: ya puede revelar. [V-02] */
+    REVEAL_AS_ADMIN,
+
+    /** Ya se reveló: ver la lista completa. [V-02] */
+    SEE_REVEAL,
+
     /** El intercambio terminó. */
     FINISHED
 }
@@ -52,13 +58,23 @@ enum class NextAction {
  * @param status el que ve el usuario (displayStatus).
  * @param userId quien mira; viewedBy dice si ya abrió su angelito [S-07] (nunca a quién le tocó).
  */
-fun AngelitoGroup.nextAction(status: GroupStatus, userId: String?): NextAction {
+fun AngelitoGroup.nextAction(
+    status: GroupStatus,
+    userId: String?,
+    now: Long = System.currentTimeMillis()
+): NextAction {
     val isAdmin = userId != null && userId == adminId
+    val hasViewed = userId != null && userId in viewedBy
     return when (status) {
         GroupStatus.PENDING -> if (isAdmin) NextAction.INVITE_AS_ADMIN else NextAction.WAIT_FOR_MEMBERS
         GroupStatus.READY -> if (isAdmin) NextAction.DRAW_AS_ADMIN else NextAction.WAIT_FOR_DRAW
-        GroupStatus.ASSIGNED, GroupStatus.REVEALED ->
-            if (userId != null && userId in viewedBy) NextAction.PREPARE_GIFT else NextAction.SEE_ANGELITO
+        GroupStatus.ASSIGNED -> when {
+            // Primero su propio angelito; después, el día del evento, revelar [V-02]
+            !hasViewed -> NextAction.SEE_ANGELITO
+            isAdmin && canReveal(eventDate, now) -> NextAction.REVEAL_AS_ADMIN
+            else -> NextAction.PREPARE_GIFT
+        }
+        GroupStatus.REVEALED -> NextAction.SEE_REVEAL
         GroupStatus.COMPLETED -> NextAction.FINISHED
     }
 }

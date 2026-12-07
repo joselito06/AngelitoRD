@@ -230,6 +230,8 @@ private fun NextActionMessage(group: AngelitoGroup, action: NextAction) {
         NextAction.WAIT_FOR_DRAW -> stringResource(R.string.next_wait_draw)
         NextAction.SEE_ANGELITO -> stringResource(R.string.next_see_angelito)
         NextAction.PREPARE_GIFT -> stringResource(R.string.next_prepare_gift)
+        NextAction.REVEAL_AS_ADMIN -> stringResource(R.string.next_reveal_admin)
+        NextAction.SEE_REVEAL -> stringResource(R.string.next_see_reveal)
         NextAction.FINISHED -> stringResource(R.string.next_finished)
     }
     // Antes del intercambio, la cuenta regresiva como recordatorio [V-05]

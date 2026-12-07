@@ -661,15 +661,55 @@ class GroupViewModel @Inject constructor(
             _uiState.value = GroupUiState.Loading
 
             repository.angelitoRepository.getMyAssignment(groupId, userId, currentGroup.value)
-                .onSuccess { receiver ->
+                .onSuccess { result ->
                     markDrawSeen(groupId)
-                    _uiState.value = GroupUiState.AssignmentRetrieved(receiver)
+                    _uiState.value = GroupUiState.AssignmentRetrieved(result.receiver, result.isFirstView)
                 }
                 .onFailure { error ->
                     _uiState.value = GroupUiState.Error(error.message ?: str(R.string.error_get_assignment))
                 }
         }
     }
+
+    /** Revelar quién le regaló a quién (solo admin, desde el día del evento). [V-02] */
+    fun revealGroup(groupId: String, adminId: String) {
+        viewModelScope.launch {
+            _uiState.value = GroupUiState.Loading
+            repository.angelitoRepository.revealGroup(groupId, adminId)
+                .onSuccess {
+                    // El grupo en vivo trae el nuevo estado solo; la lista se pide al tocarla
+                    _uiState.value = GroupUiState.GroupRevealed
+                }
+                .onFailure { error ->
+                    _uiState.value = GroupUiState.Error(error.message ?: str(R.string.error_reveal))
+                }
+        }
+    }
+
+    private val _revealedList = MutableStateFlow<RevealedList?>(null)
+
+    /** Lista completa de un grupo revelado; null hasta que alguien la pide. [V-02] */
+    val revealedList: StateFlow<RevealedList?> = _revealedList.asStateFlow()
+
+    /**
+     * Leer la lista completa (1 lectura por miembro), solo cuando la persona la pide.
+     * Si ya está cargada para este grupo no se vuelve a leer: el sorteo revelado no cambia.
+     */
+    fun loadRevealedList(groupId: String) {
+        if (_revealedList.value?.groupId == groupId || _isLoadingRevealed.value) return
+        _isLoadingRevealed.value = true
+        viewModelScope.launch {
+            repository.angelitoRepository.getRevealedAssignments(groupId)
+                .onSuccess { _revealedList.value = RevealedList(groupId, it) }
+                .onFailure { error ->
+                    _uiState.value = GroupUiState.Error(error.message ?: str(R.string.error_load_reveal))
+                }
+            _isLoadingRevealed.value = false
+        }
+    }
+
+    private val _isLoadingRevealed = MutableStateFlow(false)
+    val isLoadingRevealed: StateFlow<Boolean> = _isLoadingRevealed.asStateFlow()
 
     /**
      * Escuchar los grupos del usuario. Llamarla de nuevo con el mismo usuario no hace nada:
@@ -772,7 +812,7 @@ class GroupViewModel @Inject constructor(
                     loadGroupDetails(groupId)
                 }
                 .onFailure { error ->
-                    _uiState.value = GroupUiState.Error(error.message ?: "Error al actualizar grupo")
+                    _uiState.value = GroupUiState.Error(error.message ?: str(R.string.error_update_group))
                 }
         }
     }
@@ -781,6 +821,9 @@ class GroupViewModel @Inject constructor(
         _uiState.value = GroupUiState.Initial
     }
 }
+
+/** Quién le regaló a quién en un grupo revelado: giverId -> receiverId. [V-02] */
+data class RevealedList(val groupId: String, val pairs: Map<String, String>)
 
 /** Pantalla de unirse: estado de la vista previa del código. [E-05, E-06] */
 sealed class JoinPreviewState {
@@ -806,7 +849,9 @@ sealed class GroupUiState {
     object JoinRequestSent : GroupUiState()
     data class AlreadyMember(val groupId: String) : GroupUiState()
     object GroupUpdated : GroupUiState()
-    data class AssignmentRetrieved(val receiver: User?) : GroupUiState()
+    /** @param isFirstView primera vez que lo abre en este sorteo: con animación [A-04] */
+    data class AssignmentRetrieved(val receiver: User?, val isFirstView: Boolean = false) : GroupUiState()
+    object GroupRevealed : GroupUiState()
     object GroupDeleted : GroupUiState()
     data class Error(val message: String) : GroupUiState()
 }

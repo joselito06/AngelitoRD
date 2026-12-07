@@ -19,6 +19,13 @@ object AdManager {
     private var interstitialAd: InterstitialAd? = null
     private const val TAG = "AdManager"
 
+    /**
+     * Ya se mostró el anuncio de pantalla completa en esta sesión (mientras la app siga en
+     * memoria). Máximo uno por sesión, al salir del detalle de un grupo. [AD-02]
+     */
+    private var shownThisSession = false
+    private var isLoading = false
+
     // Usamos el ID de prueba por defecto
     private const val TEST_INTERSTITIAL_ID = "ca-app-pub-3940256099942544/1033173712"
 
@@ -40,6 +47,9 @@ object AdManager {
      * Se recomienda llamar a esto al iniciar la pantalla (LaunchedEffect).
      */
     fun loadInterstitial(context: Context) {
+        // Si ya salió en esta sesión, o ya hay uno listo o cargando, no se pide otro
+        if (shownThisSession || interstitialAd != null || isLoading) return
+        isLoading = true
         val adRequest = AdRequest.Builder().build()
         
         InterstitialAd.load(
@@ -49,11 +59,13 @@ object AdManager {
             object : InterstitialAdLoadCallback() {
                 override fun onAdFailedToLoad(adError: LoadAdError) {
                     Log.e(TAG, "Error al cargar anuncio: ${adError.message}")
+                    isLoading = false
                     interstitialAd = null
                 }
 
                 override fun onAdLoaded(ad: InterstitialAd) {
                     Log.d(TAG, "Anuncio intersticial cargado y listo")
+                    isLoading = false
                     interstitialAd = ad
                 }
             }
@@ -61,33 +73,30 @@ object AdManager {
     }
 
     /**
-     * Muestra el anuncio. Solo se ejecuta si el anuncio ya está cargado.
-     * @param onAdDismissed Acción a realizar después de que el usuario cierre el anuncio.
+     * Al salir del detalle de un grupo: muestra el anuncio si ya está cargado y todavía no
+     * salió en esta sesión; si no, sigue de inmediato. Nunca antes del sorteo ni en medio
+     * de una acción. [AD-02]
+     * @param onContinue lo que hacía el botón de volver (se llama al cerrar el anuncio).
      */
-    fun showInterstitial(activity: Activity, onAdDismissed: () -> Unit) {
+    fun showOnceOnExit(activity: Activity, onContinue: () -> Unit) {
         val ad = interstitialAd
-        if (ad != null) {
-            ad.fullScreenContentCallback = object : FullScreenContentCallback() {
-                override fun onAdDismissedFullScreenContent() {
-                    Log.d(TAG, "El usuario cerró el anuncio")
-                    interstitialAd = null
-                    // Precargamos el siguiente anuncio inmediatamente
-                    loadInterstitial(activity)
-                    onAdDismissed()
-                }
-
-                override fun onAdFailedToShowFullScreenContent(adError: AdError) {
-                    Log.e(TAG, "Fallo al mostrar anuncio: ${adError.message}")
-                    interstitialAd = null
-                    onAdDismissed()
-                }
-            }
-            ad.show(activity)
-        } else {
-            Log.w(TAG, "Intento de mostrar anuncio no cargado. Continuando flujo...")
-            onAdDismissed()
-            // Intentar cargar uno para la próxima vez
-            loadInterstitial(activity)
+        if (shownThisSession || ad == null) {
+            onContinue()
+            return
         }
+        shownThisSession = true
+        interstitialAd = null
+        ad.fullScreenContentCallback = object : FullScreenContentCallback() {
+            override fun onAdDismissedFullScreenContent() {
+                Log.d(TAG, "El usuario cerró el anuncio")
+                onContinue()
+            }
+
+            override fun onAdFailedToShowFullScreenContent(adError: AdError) {
+                Log.e(TAG, "Fallo al mostrar anuncio: ${adError.message}")
+                onContinue()
+            }
+        }
+        ad.show(activity)
     }
 }

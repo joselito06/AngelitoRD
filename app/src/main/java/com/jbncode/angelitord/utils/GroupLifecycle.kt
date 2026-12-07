@@ -33,6 +33,16 @@ const val LIFECYCLE_BASELINE_MILLIS = 1_798_761_600_000L
  */
 private const val EVENT_DAY_HOURS = 28L
 
+/**
+ * Desde cuándo se puede revelar: la medianoche de RD del día del evento, 4 horas después
+ * de eventDate (medianoche UTC). Igual en firestore.rules (revealOk). [V-02]
+ */
+private const val REVEAL_FROM_HOURS = 4L
+
+/** El admin ya puede revelar quién le regaló a quién. Sin fecha del evento, nunca. [V-02] */
+fun canReveal(eventDate: Long?, now: Long = System.currentTimeMillis()): Boolean =
+    eventDate != null && now >= eventDate + TimeUnit.HOURS.toMillis(REVEAL_FROM_HOURS)
+
 /** Ya terminó el día del evento. Sin fecha, nunca pasa. [M-10, S-08, G-03] */
 fun hasEventPassed(eventDate: Long?, now: Long = System.currentTimeMillis()): Boolean =
     eventDate != null && now > eventDate + TimeUnit.HOURS.toMillis(EVENT_DAY_HOURS)

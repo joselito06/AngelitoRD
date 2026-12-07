@@ -110,8 +110,8 @@ Al terminar un requisito, cambia su Estado aquí y en la hoja.
 |---|---|---|---|---|---|---|---|
 | A-01 | Ver a quién le regalo | Corrección | Funciona | Alta | 1 | Miembro | Hecho: lee assignments/{uid} en ASSIGNED y REVEALED. Grupos sorteados antes del cambio necesitan la migración de S-03 |
 | A-02 | Lista de deseos por miembro, visible para quien le regala | Sugerido | Funciona | Alta | 2 | Miembro | Hecho: wishlists { uid: texto } en el grupo, sin lecturas extra. Reglas: cada uno escribe solo la suya. Sin probar todavía en dev |
-| A-03 | Mostrar presupuesto, fecha y lugar junto a mi angelito | Sugerido | No existe | Media | 3 | Miembro | |
-| A-04 | Animación al revelar (caja de regalo que se abre) | Sugerido | No existe | Media | 3 | Miembro | |
+| A-03 | Mostrar presupuesto, fecha y lugar junto a mi angelito | Sugerido | Funciona | Media | 3 | Miembro | Hecho: en el diálogo de mi angelito, con cuenta regresiva y su lista de deseos; del grupo ya escuchado, 0 lecturas |
+| A-04 | Animación al revelar (caja de regalo que se abre) | Sugerido | Funciona | Media | 3 | Miembro | Hecho: GiftReveal, solo la primera vez de cada sorteo (viewedBy); se salta tocando y no se anima con "Quitar animaciones" ni con TalkBack |
 | A-05 | Registrar cuándo cada miembro abrió su angelito (viewedAt) | Sugerido | Funciona | Media | 2 | Sistema | Hecho: assignments/{uid}.viewedAt la primera vez que lo abre (1 escritura). Reglas: solo quien da, una vez, solo ese campo y con la hora del servidor. Ojo para M-14 y S-07: el admin no puede leer assignments de otros (verían receiverId); harán falta un campo aparte en el grupo (por ejemplo, viewedBy) |
 | A-06 | Chat anónimo con mi angelito | Sugerido | Descartado | Baja | 4 | Miembro | Descartado por costo: muchas lecturas y escrituras de Firestore en el plan Spark |
 
@@ -120,7 +120,7 @@ Al terminar un requisito, cambia su Estado aquí y en la hoja.
 | ID | Requisito | Tipo | Estado | Prioridad | Fase | Rol | Notas técnicas |
 |---|---|---|---|---|---|---|---|
 | V-01 | Estados PENDING (esperando), READY (listo) y ASSIGNED (sorteado) | Existente | Funciona | Alta | — | Sistema | |
-| V-02 | Estado REVEALED: el día del evento el admin revela quién le regaló a quién | Sugerido | No existe | Media | 3 | Admin | El estado existe en el código pero nunca se activa |
+| V-02 | Estado REVEALED: el día del evento el admin revela quién le regaló a quién | Sugerido | Funciona | Media | 3 | Admin | Hecho: el admin revela con confirmación desde la medianoche de RD del día del evento; todos ven la lista (1 lectura por miembro, al pedirla). Reglas: revealOk (antes el admin podía pasar a REVEALED en cualquier momento y leer el sorteo); no se vuelve atrás ni se disuelve. 10 pruebas en firestore-tests |
 | V-03 | Estado COMPLETED automático 7 días después del evento | Nuevo | Funciona | Media | 2 | Sistema | Hecho: se calcula al mostrarlo (displayStatus), solo en grupos sorteados; no se guarda. Las reglas lo calculan con request.time |
 | V-04 | Grupos completados en una sección aparte de "Archivados" | Sugerido | Funciona | Baja | 3 | Usuario | Hecho: sección plegable al final (cerrada al empezar); los ocultos de M-13 quedan dentro, detrás de "Ver grupos ocultos" |
 | V-05 | Cuenta regresiva hacia el evento en la tarjeta y el detalle del grupo | Sugerido | Funciona | Media | 3 | Usuario | Hecho: daysUntilEvent (día UTC de eventDate contra la fecha del teléfono): "Faltan N días", "¡Es mañana!", "¡Es hoy!", "Fue el …" |
@@ -172,7 +172,7 @@ Al terminar un requisito, cambia su Estado aquí y en la hoja.
 | U-02 | Abrir la ubicación en la app de mapas | Existente | Funciona | Media | — | Miembro | |
 | U-03 | Quitar la tarjeta de ubicación repetida en el detalle del grupo | Corrección | Funciona | Baja | 3 | Miembro | Hecho: el mapa si hay coordenadas; si no (grupos viejos con el lugar escrito), solo LocationCard con el texto. Nunca las dos |
 | AD-01 | Banner en la pantalla principal y en el detalle del grupo | Existente | Funciona | Media | — | Sistema | IDs de prueba en debug y reales en release |
-| AD-02 | Mover el anuncio de pantalla completa que sale justo antes del sorteo | Sugerido | Parcial | Media | 3 | Sistema | Ej. mostrarlo al salir del detalle o después de ver mi angelito |
+| AD-02 | Mover el anuncio de pantalla completa que sale justo antes del sorteo | Sugerido | Funciona | Media | 3 | Sistema | Hecho: ya no sale antes del sorteo; máximo una vez por sesión, al salir del detalle con la flecha o el gesto de volver (no al salir porque el grupo se eliminó) |
 
 ## Diseño
 

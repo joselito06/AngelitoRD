@@ -17,6 +17,8 @@ import com.jbncode.angelitord.utils.MAX_GROUP_MEMBERS
 import com.jbncode.angelitord.utils.MAX_GROUP_NAME
 import com.jbncode.angelitord.utils.groupDetailsError
 import com.jbncode.angelitord.utils.hasEventPassed
+import com.jbncode.angelitord.utils.canReveal
+import com.jbncode.angelitord.utils.formatEventDate
 import com.jbncode.angelitord.utils.adminCandidates
 import com.jbncode.angelitord.utils.daysInactive
 import com.jbncode.angelitord.utils.isCompleted
@@ -59,6 +61,12 @@ enum class AdminLeaveResult {
 
 /** Igual en firestore.rules. */
 const val MAX_USER_NAME = 50
+
+/**
+ * Mi angelito. [A-01]
+ * @param isFirstView es la primera vez que lo abro en este sorteo (para la animación [A-04]).
+ */
+data class MyAssignment(val receiver: User?, val isFirstView: Boolean)
 
 class AngelitoRepository @Inject constructor(
     private val firestore: FirebaseFirestore,
@@ -763,7 +771,7 @@ class AngelitoRepository @Inject constructor(
         groupId: String,
         userId: String,
         knownGroup: AngelitoGroup? = null
-    ): Result<User?> {
+    ): Result<MyAssignment> {
         return try {
             // El grupo que ya está escuchando la pantalla: sin volver a leerlo [P-02]
             val group = knownGroup?.takeIf { it.groupId == groupId }
@@ -782,7 +790,8 @@ class AngelitoRepository @Inject constructor(
             // La primera vez que lo abre: viewedAt en su asignación [A-05] y su uid en el grupo,
             // para que el admin sepa cuántos lo vieron [S-07]. No se espera la respuesta: si
             // falla o no hay conexión, igual se muestra el angelito.
-            if (userId !in group.viewedBy) {
+            val isFirstView = userId !in group.viewedBy
+            if (isFirstView) {
                 val batch = firestore.batch()
                 if (!assignment.contains("viewedAt")) {
                     batch.update(assignmentRef, "viewedAt", FieldValue.serverTimestamp())
@@ -795,10 +804,47 @@ class AngelitoRepository @Inject constructor(
             val receiver = group.memberNames[receiverId]
                 ?.let { name -> User(userId = receiverId, name = name, isAnonymized = name.isEmpty()) }
                 ?: usersCollection.document(receiverId).get().await().toObject<User>()?.copy(userId = receiverId)
-            Result.success(receiver)
+            Result.success(MyAssignment(receiver, isFirstView))
         } catch (e: Exception) {
             Result.failure(e)
         }
+    }
+
+    /**
+     * Revelar quién le regaló a quién. [V-02]
+     * Solo el admin, con el sorteo hecho y desde el día del evento. Solo cambia el estado:
+     * firestore.rules (revealOk) exige lo mismo con la hora del servidor.
+     */
+    suspend fun revealGroup(groupId: String, adminId: String): Result<Unit> = try {
+        val groupRef = groupsCollection.document(groupId)
+        val group = groupRef.get(Source.SERVER).await().toObject<AngelitoGroup>()
+            ?: throw Exception(str(R.string.repo_group_not_found))
+        val eventDate = group.eventDate
+        when {
+            group.adminId != adminId -> throw Exception(str(R.string.repo_only_admin_reveal))
+            group.status == GroupStatus.REVEALED -> Unit // ya estaba: nada que hacer
+            group.status != GroupStatus.ASSIGNED -> throw Exception(str(R.string.repo_no_draw_to_reveal))
+            eventDate == null -> throw Exception(str(R.string.repo_reveal_needs_date))
+            !canReveal(eventDate) ->
+                throw Exception(str(R.string.repo_reveal_too_soon, formatEventDate(eventDate)))
+            else -> groupRef.update("status", GroupStatus.REVEALED.name).await()
+        }
+        Result.success(Unit)
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    /**
+     * La lista completa, giverId -> receiverId, solo con el grupo revelado. [V-02]
+     * 1 lectura por miembro: se pide solo cuando alguien toca "Ver la lista completa".
+     */
+    suspend fun getRevealedAssignments(groupId: String): Result<Map<String, String>> = try {
+        val pairs = assignmentsCollection(groupId).get().await().documents
+            .mapNotNull { doc -> doc.getString("receiverId")?.let { doc.id to it } }
+            .toMap()
+        Result.success(pairs)
+    } catch (e: Exception) {
+        Result.failure(e)
     }
 
     /**
@@ -908,6 +954,11 @@ class AngelitoRepository @Inject constructor(
 
             if (group.status != GroupStatus.ASSIGNED && group.status != GroupStatus.REVEALED) {
                 return Result.failure(Exception(str(R.string.repo_no_draw)))
+            }
+
+            // Ya se contó el secreto: no tiene sentido volver a sortear [V-02]
+            if (group.status == GroupStatus.REVEALED) {
+                return Result.failure(Exception(str(R.string.repo_dissolve_revealed)))
             }
 
             if (hasEventPassed(group.eventDate)) {

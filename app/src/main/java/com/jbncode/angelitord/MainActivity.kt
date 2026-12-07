@@ -75,6 +75,7 @@ import androidx.compose.ui.text.style.TextAlign
 import com.jbncode.angelitord.ui.components.eventCountdownText
 import com.jbncode.angelitord.utils.daysUntilEvent
 import com.jbncode.angelitord.utils.missingMembers
+import com.jbncode.angelitord.utils.formatBudget
 import com.jbncode.angelitord.ui.screens.AboutScreen
 import com.jbncode.angelitord.ui.screens.CreateGroupScreen
 import com.jbncode.angelitord.ui.screens.EditGroupScreen
@@ -1184,10 +1185,6 @@ private fun InfoPill(
         }
     }
 }
-
-/** 1500.0 -> "1,500" (formato de República Dominicana). */
-private fun formatBudget(budget: Double): String =
-    java.text.NumberFormat.getIntegerInstance(java.util.Locale.forLanguageTag("es-DO")).format(budget.toLong())
 
 @Composable
 fun ForceUpdateDialog(context: Context) {

@@ -43,6 +43,12 @@ import com.jbncode.angelitord.ui.components.ReceiverWishlist
 import com.jbncode.angelitord.ui.components.UserAvatar
 import com.jbncode.angelitord.ui.components.GroupProgressCard
 import com.jbncode.angelitord.ui.components.ViewedByCard
+import com.jbncode.angelitord.ui.components.AdminRevealCard
+import com.jbncode.angelitord.ui.components.RevealedListCard
+import com.jbncode.angelitord.ui.components.GiftReveal
+import com.jbncode.angelitord.utils.formatBudget
+import com.jbncode.angelitord.utils.placeText
+import androidx.activity.compose.BackHandler
 import com.jbncode.angelitord.ui.components.eventCountdownText
 import com.jbncode.angelitord.utils.daysUntilEvent
 import com.jbncode.angelitord.utils.AdManager
@@ -118,11 +124,25 @@ fun GroupDetailScreen(
     var showRemoveMemberDialog by remember { mutableStateOf<String?>(null) }
     var showAssignmentDialog by remember { mutableStateOf(false) }
     var assignedUser by remember { mutableStateOf<User?>(null) }
+    // Primera vez que abre su angelito en este sorteo: con animación [A-04]
+    var isFirstView by remember { mutableStateOf(false) }
+    var showRevealDialog by remember { mutableStateOf(false) }
+    val revealedList by viewModel.revealedList.collectAsStateWithLifecycle()
+    val isLoadingRevealed by viewModel.isLoadingRevealed.collectAsStateWithLifecycle()
     var showDissolveDrawDialog by remember { mutableStateOf(false) }
     var showMenu by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
 
-    // Cargar detalles del grupo y precargar anuncio
+    // Salir con la flecha o el gesto de volver: aquí (y solo aquí) puede salir el anuncio
+    // de pantalla completa, una vez por sesión [AD-02]. Al salir porque el grupo se
+    // eliminó o me sacaron (navigateBackOnce) no se muestra.
+    val exitWithAd: () -> Unit = {
+        if (activity != null) AdManager.showOnceOnExit(activity) { onNavigateBack() }
+        else onNavigateBack()
+    }
+    BackHandler(onBack = exitWithAd)
+
+    // Cargar detalles del grupo y precargar el anuncio de la salida [AD-02]
     LaunchedEffect(groupId) {
         viewModel.loadGroupDetails(groupId)
         AdManager.loadInterstitial(context)
@@ -203,8 +223,14 @@ fun GroupDetailScreen(
                 viewModel.resetState()
             }
             is GroupUiState.AssignmentRetrieved -> {
-                assignedUser = (uiState as GroupUiState.AssignmentRetrieved).receiver
+                val retrieved = uiState as GroupUiState.AssignmentRetrieved
+                assignedUser = retrieved.receiver
+                isFirstView = retrieved.isFirstView
                 showAssignmentDialog = true
+                viewModel.resetState()
+            }
+            is GroupUiState.GroupRevealed -> {
+                snackbarHostState.showSnackbar(context.getString(R.string.reveal_done))
                 viewModel.resetState()
             }
             is GroupUiState.Error -> {
@@ -225,7 +251,7 @@ fun GroupDetailScreen(
         topBar = {
             AppTopBar(
                 title = currentGroup?.groupName ?: stringResource(R.string.detail_loading),
-                onNavigationClick = onNavigateBack,
+                onNavigationClick = exitWithAd,
                 actions = {
                     IconButton(onClick = { showMenu = true }) {
                         Icon(Icons.Default.MoreVert, contentDescription = stringResource(R.string.detail_menu))
@@ -267,9 +293,9 @@ fun GroupDetailScreen(
 
                             HorizontalDivider()
 
-                            // No se disuelve después de la fecha del evento [S-08]
-                            if ((currentGroup?.status == GroupStatus.ASSIGNED ||
-                                        currentGroup?.status == GroupStatus.REVEALED) &&
+                            // No se disuelve después de la fecha del evento [S-08] ni después
+                            // de revelar [V-02]
+                            if (currentGroup?.status == GroupStatus.ASSIGNED &&
                                 !hasEventPassed(currentGroup.eventDate)
                             ) {
                                 DropdownMenuItem(
@@ -389,17 +415,8 @@ fun GroupDetailScreen(
                 ExtendedFloatingActionButton(
                     text = { Text(stringResource(R.string.detail_draw)) },
                     icon = { Icon(Icons.Default.Shuffle, contentDescription = null) },
-                    onClick = {
-                        // Implementación Opción 2: Mostrar Intersticial antes del sorteo
-                        if (activity != null) {
-                            AdManager.showInterstitial(activity) {
-                                // Esta lógica corre cuando se cierra el anuncio
-                                viewModel.performDraw(groupId)
-                            }
-                        } else {
-                            viewModel.performDraw(groupId)
-                        }
-                    }
+                    // Sin anuncio antes del sorteo: sale al salir del detalle [AD-02]
+                    onClick = { viewModel.performDraw(groupId) }
                 )
             }
         },
@@ -500,6 +517,26 @@ fun GroupDetailScreen(
                                     Spacer(modifier = Modifier.height(16.dp))
                                 }
                             }
+                            // Revelar desde el día del evento (o cuándo se podrá) [V-02]
+                            if (groupData.adminId == currentUserId && groupData.status == GroupStatus.ASSIGNED) {
+                                item {
+                                    AdminRevealCard(group = groupData, onReveal = { showRevealDialog = true })
+                                    Spacer(modifier = Modifier.height(16.dp))
+                                }
+                            }
+                            // Ya revelado: la lista completa para todos [V-02]
+                            if (groupData.status == GroupStatus.REVEALED) {
+                                item {
+                                    RevealedListCard(
+                                        group = groupData,
+                                        pairs = revealedList?.takeIf { it.groupId == groupId }?.pairs,
+                                        isLoading = isLoadingRevealed,
+                                        currentUserId = currentUserId,
+                                        onLoad = { viewModel.loadRevealedList(groupId) }
+                                    )
+                                    Spacer(modifier = Modifier.height(16.dp))
+                                }
+                            }
                         }
 
                         // Mi lista de deseos [A-02]
@@ -527,11 +564,7 @@ fun GroupDetailScreen(
                                 Spacer(modifier = Modifier.height(16.dp))
                             }
                         } else {
-                            val placeText = listOf(
-                                groupData.locationPlaceName,
-                                groupData.locationName,
-                                groupData.locationAddress
-                            ).firstOrNull { it.isNotBlank() }
+                            val placeText = groupData.placeText()
                             if (placeText != null) {
                                 item {
                                     LocationCard(locationName = placeText)
@@ -748,10 +781,35 @@ fun GroupDetailScreen(
         }
     }
 
-    if (showAssignmentDialog && assignedUser != null) {
+    // Confirmar antes de revelar: no se puede deshacer [V-02]
+    if (showRevealDialog && currentUserId != null) {
+        AlertDialog(
+            onDismissRequest = { showRevealDialog = false },
+            icon = { Icon(Icons.Default.Celebration, contentDescription = null) },
+            title = { Text(stringResource(R.string.reveal_confirm_title)) },
+            text = { Text(stringResource(R.string.reveal_confirm_body)) },
+            confirmButton = {
+                Button(onClick = {
+                    showRevealDialog = false
+                    viewModel.revealGroup(groupId, currentUserId)
+                }) {
+                    Text(stringResource(R.string.reveal_button))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRevealDialog = false }) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+            }
+        )
+    }
+
+    if (showAssignmentDialog && assignedUser != null && currentGroup != null) {
         AssignmentDialog(
             assignedUser = assignedUser!!,
-            wishlist = currentGroup?.wishlists?.get(assignedUser!!.userId).orEmpty(),
+            group = currentGroup,
+            animate = isFirstView,
+            wishlist = currentGroup.wishlists[assignedUser!!.userId].orEmpty(),
             onDismiss = {
                 showAssignmentDialog = false
                 assignedUser = null
@@ -1236,6 +1294,8 @@ fun RemoveMemberDialog(
 @Composable
 fun AssignmentDialog(
     assignedUser: User,
+    group: AngelitoGroup,
+    animate: Boolean,
     wishlist: String,
     onDismiss: () -> Unit
 ) {
@@ -1263,35 +1323,40 @@ fun AssignmentDialog(
                     .fillMaxWidth()
                     .verticalScroll(rememberScrollState())
             ) {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.primaryContainer
-                    )
-                ) {
-                    Column(
-                        modifier = Modifier.fillMaxWidth().padding(24.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
+                // La primera vez, la caja de regalo se abre y aparece el nombre [A-04]
+                GiftReveal(animate = animate, modifier = Modifier.fillMaxWidth()) {
+                    Card(
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.primaryContainer
+                        )
                     ) {
-                        Icon(
-                            Icons.Default.Person,
-                            contentDescription = null,
-                            modifier = Modifier.size(64.dp),
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
-                        Spacer(modifier = Modifier.height(16.dp))
-                        Text(
-                            text = if (assignedUser.isAnonymized) stringResource(R.string.member_deleted) else assignedUser.name,
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.Bold,
-                            textAlign = TextAlign.Center,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer
-                        )
+                        Column(
+                            modifier = Modifier.fillMaxWidth().padding(24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Center
+                        ) {
+                            UserAvatar(
+                                name = if (assignedUser.isAnonymized) "" else assignedUser.name,
+                                uid = assignedUser.userId,
+                                size = 64.dp
+                            )
+                            Spacer(modifier = Modifier.height(16.dp))
+                            Text(
+                                text = if (assignedUser.isAnonymized) stringResource(R.string.member_deleted) else assignedUser.name,
+                                style = MaterialTheme.typography.headlineMedium,
+                                fontWeight = FontWeight.Bold,
+                                textAlign = TextAlign.Center,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer
+                            )
+                        }
                     }
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))
+
+                // Presupuesto, fecha y lugar del grupo que ya está en pantalla: 0 lecturas [A-03]
+                EventFacts(group)
 
                 // Sale del grupo que ya está en pantalla: 0 lecturas [A-02]
                 ReceiverWishlist(wishlist)
@@ -1342,6 +1407,49 @@ fun AssignmentDialog(
             }
         }
     )
+}
+
+/** Presupuesto, fecha (con cuenta regresiva) y lugar, junto a mi angelito. [A-03] */
+@Composable
+private fun EventFacts(group: AngelitoGroup) {
+    val facts = buildList {
+        group.budget?.let {
+            add(Triple(Icons.Default.Payments, R.string.assignment_budget, stringResource(R.string.card_budget, formatBudget(it))))
+        }
+        group.eventDate?.let {
+            val text = if (daysUntilEvent(it) < 0) eventCountdownText(it)
+            else stringResource(R.string.card_date_countdown, formatEventDate(it), eventCountdownText(it))
+            add(Triple(Icons.Default.Event, R.string.assignment_date, text))
+        }
+        group.placeText()?.let { add(Triple(Icons.Default.Place, R.string.assignment_place, it)) }
+    }
+    if (facts.isEmpty()) return
+
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        facts.forEach { (icon, label, value) ->
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .semantics(mergeDescendants = true) {},
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Spacer(modifier = Modifier.width(12.dp))
+                Column {
+                    Text(
+                        text = stringResource(label),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Text(text = value, style = MaterialTheme.typography.bodyLarge)
+                }
+            }
+        }
+    }
+    Spacer(modifier = Modifier.height(16.dp))
 }
 
 @Composable

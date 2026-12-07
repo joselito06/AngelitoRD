@@ -397,6 +397,31 @@
     <string name="next_wait_draw">Ya son suficientes. Espera a que el organizador haga el sorteo.</string>
     <string name="next_see_angelito">¡Ya se hizo el sorteo! Toca “Ver mi angelito” para saber a quién le regalas y ver su lista de deseos.</string>
     <string name="next_prepare_gift">Prepara tu regalo y recuerda: es un secreto.</string>
+    <string name="next_reveal_admin">¡Llegó el día del intercambio! Cuando hayan entregado los regalos, toca “Revelar” más abajo para que todos vean quién le regaló a quién.</string>
+    <string name="next_see_reveal">¡Ya se reveló quién le regaló a quién! Mira la lista completa más abajo.</string>
+
+    <!-- Revelar [V-02] -->
+    <string name="reveal_title">Revelar quién le regaló a quién</string>
+    <string name="reveal_ready">Cuando hayan entregado los regalos, revela la lista completa para todos.</string>
+    <string name="reveal_needs_date">Pon la fecha del evento para poder revelar quién le regaló a quién.</string>
+    <string name="reveal_from_date">Podrás revelar quién le regaló a quién desde el día del evento (%1$s).</string>
+    <string name="reveal_button">Revelar</string>
+    <string name="reveal_confirm_title">¿Revelar quién le regaló a quién?</string>
+    <string name="reveal_confirm_body">Todos los miembros verán la lista completa del sorteo. No se puede deshacer y el sorteo ya no se podrá disolver.</string>
+    <string name="reveal_done">¡Listo! Todos ya pueden ver quién le regaló a quién.</string>
+    <string name="revealed_title">🎉 Quién le regaló a quién</string>
+    <string name="revealed_show">Ver la lista completa</string>
+    <string name="revealed_loading">Cargando la lista…</string>
+    <string name="revealed_my_giver">Tu angelito fue: %1$s</string>
+    <!-- Para TalkBack: "Ana le regaló a Luis" -->
+    <string name="revealed_pair">%1$s le regaló a %2$s</string>
+    <string name="revealed_you">Tú</string>
+
+    <!-- Mi angelito: datos del evento y animación [A-03, A-04] -->
+    <string name="assignment_budget">Presupuesto</string>
+    <string name="assignment_date">Fecha</string>
+    <string name="assignment_place">Lugar</string>
+    <string name="assignment_skip_animation">Saltar la animación</string>
     <string name="next_finished">¡El intercambio terminó! Este grupo ya está en Archivados, al final de tu lista.</string>
 
     <!-- Quién ya vio su angelito, para el admin [M-14] -->
@@ -715,4 +740,12 @@
     <string name="repo_dissolve_after_event">No se puede disolver después de la fecha del evento</string>
     <string name="repo_only_admin_edit">Solo el administrador puede editar el grupo</string>
     <string name="repo_user_not_found">Usuario no encontrado</string>
+    <string name="repo_only_admin_reveal">Solo el administrador puede revelar</string>
+    <string name="repo_no_draw_to_reveal">No hay sorteo para revelar</string>
+    <string name="repo_reveal_needs_date">Para revelar, primero pon la fecha del evento</string>
+    <string name="repo_reveal_too_soon">Podrás revelar desde el día del evento (%1$s)</string>
+    <string name="repo_dissolve_revealed">Ya se reveló quién le regaló a quién: el sorteo no se puede disolver</string>
+    <string name="error_update_group">Error al actualizar grupo</string>
+    <string name="error_reveal">No se pudo revelar</string>
+    <string name="error_load_reveal">No se pudo cargar la lista</string>
 </resources>
