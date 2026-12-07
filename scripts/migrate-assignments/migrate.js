@@ -15,8 +15,8 @@
  *        npm install
  *        set GOOGLE_APPLICATION_CREDENTIALS=C:\ruta\a\service-account.json   (cmd)
  *        $env:GOOGLE_APPLICATION_CREDENTIALS="C:\ruta\a\service-account.json" (PowerShell)
- *        npm run dry-run     # solo muestra lo que haría
- *        npm run apply       # aplica los cambios
+ *        npm run dry-run                              # muestra el proyecto y lo que haría
+ *        npm run apply -- --project angelitord-dev    # aplica, solo si la clave es de ese proyecto
  *   3. Borra la clave cuando termines (y revócala en la consola).
  *
  * Se puede correr más de una vez: los grupos ya migrados no tienen el campo.
@@ -28,12 +28,12 @@
  */
 
 const fs = require("fs");
-const admin = require("firebase-admin");
+const { connect } = require("./project");
 
 const APPLY = process.argv.includes("--apply");
 
-admin.initializeApp({ credential: admin.credential.applicationDefault() });
-const db = admin.firestore();
+// Muestra el proyecto; para --apply exige --project <id> igual al de la clave
+const { db, admin } = connect({ apply: APPLY });
 
 function isValidCycle(assignments, members) {
   const givers = Object.keys(assignments);
@@ -105,7 +105,7 @@ async function main() {
   }
 
   console.log(`\nGrupos migrados: ${migrated} · campo vacío quitado: ${cleared} · ya estaban bien: ${skipped}`);
-  if (!APPLY) console.log("Nada se cambió. Corre `npm run apply` para aplicar.");
+  if (!APPLY) console.log("Nada se cambió. Para aplicar: npm run apply -- --project <id>");
 }
 
 main().catch((e) => {

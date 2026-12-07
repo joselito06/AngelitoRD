@@ -7,23 +7,23 @@
  * No borra la subcolección assignments/ (la app nueva la sigue usando).
  *
  * Uso (con GOOGLE_APPLICATION_CREDENTIALS configurada, igual que migrate.js):
- *   node restore.js backup-assignments-<fecha>.json            # solo muestra
- *   node restore.js backup-assignments-<fecha>.json --apply    # aplica
+ *   node restore.js backup-assignments-<fecha>.json                                   # solo muestra
+ *   node restore.js backup-assignments-<fecha>.json --apply --project angelitord-dev  # aplica
  */
 
 const fs = require("fs");
-const admin = require("firebase-admin");
+const { connect } = require("./project");
 
 const file = process.argv[2];
 const APPLY = process.argv.includes("--apply");
 
 if (!file || !fs.existsSync(file)) {
-  console.error("Uso: node restore.js backup-assignments-<fecha>.json [--apply]");
+  console.error("Uso: node restore.js backup-assignments-<fecha>.json [--apply --project <id>]");
   process.exit(1);
 }
 
-admin.initializeApp({ credential: admin.credential.applicationDefault() });
-const db = admin.firestore();
+// Muestra el proyecto; para --apply exige --project <id> igual al de la clave
+const { db } = connect({ apply: APPLY });
 
 async function main() {
   const backup = JSON.parse(fs.readFileSync(file, "utf8"));

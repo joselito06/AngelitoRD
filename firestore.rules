@@ -41,7 +41,10 @@ service cloud.firestore {
       // Datos públicos del perfil. El correo y el token están en private/data. [SD-05]
       //   userId, name (hasta 50), createdAt, avatarUrl, lastActiveAt, hiddenGroups,
       //   isAnonymized, deletedAt
-      allow read: if isSignedIn();
+      // Solo uno a la vez, sabiendo el uid (la app siempre lee así). Nadie puede listar la
+      // colección para sacar los nombres y uid de todos los usuarios.
+      allow get: if isSignedIn();
+      allow list: if false;
 
       function publicFields() {
         return ['userId', 'name', 'createdAt', 'avatarUrl', 'lastActiveAt',

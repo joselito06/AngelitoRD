@@ -6,19 +6,19 @@
  * para quienes no la vuelvan a abrir.
  *
  * Uso: igual que migrate.js (misma carpeta, misma clave de cuenta de servicio).
- *   npm run private-dry-run    # solo cuenta
- *   npm run private-apply      # aplica los cambios
+ *   npm run private-dry-run                              # muestra el proyecto y cuenta
+ *   npm run private-apply -- --project angelitord-dev    # aplica, solo si la clave es de ese proyecto
  *
  * Se puede correr más de una vez: los perfiles ya migrados no tienen esos campos.
  */
 
-const admin = require("firebase-admin");
+const { connect } = require("./project");
 
 const APPLY = process.argv.includes("--apply");
 const FIELDS = ["email", "fcmToken", "phoneNumber"];
 
-admin.initializeApp({ credential: admin.credential.applicationDefault() });
-const db = admin.firestore();
+// Muestra el proyecto; para --apply exige --project <id> igual al de la clave
+const { db, admin } = connect({ apply: APPLY });
 
 async function main() {
   console.log(APPLY ? "== MODO APLICAR ==" : "== MODO PRUEBA (no cambia nada; usa --apply) ==");
@@ -50,7 +50,7 @@ async function main() {
   }
 
   console.log(`Perfiles con datos privados: ${moved} de ${users.size}`);
-  if (!APPLY) console.log("Nada se cambió. Corre `npm run private-apply` para aplicar.");
+  if (!APPLY) console.log("Nada se cambió. Para aplicar: npm run private-apply -- --project <id>");
 }
 
 main().catch((e) => {

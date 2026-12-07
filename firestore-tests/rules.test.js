@@ -124,6 +124,19 @@ describe("Cuenta y datos privados [SD-05, C-09, C-10]", () => {
 });
 
 // =====================================================================================
+describe("Perfiles: leer uno sí, listar todos no", () => {
+  test("✅ leer el perfil de otro sabiendo su uid; ❌ listar o consultar la colección", async () => {
+    await app.register(as(A), A, "Ana");
+    await app.register(as(B), B, "Beto");
+    const snap = await assertSucceeds(getDoc(doc(as(B), "users", A)));
+    assert.equal(snap.data().name, "Ana");
+    await assertFails(getDocs(collection(as(B), "users")));
+    await assertFails(getDocs(query(collection(as(B), "users"), where("name", "==", "Ana"))));
+    await assertFails(getDocs(query(collection(as(A), "users"), where("userId", "==", A)))); // ni el propio
+  });
+});
+
+// =====================================================================================
 describe("Crear grupo y validaciones [G-03]", () => {
   test("✅ crear grupo y verlo en mi lista (consulta array-contains)", async () => {
     const id = await assertSucceeds(app.createGroup(as(A), A, { budget: 1500, eventDate: eventDateInDays(10) }));

@@ -22,8 +22,17 @@ beforeEach(async () => {
   workDir = mkdtempSync(join(tmpdir(), "angelitord-migr-"));
 });
 
+const PROJECT = ["--project", "demo-angelitord"];
+
 /** Ejecuta un script en una carpeta temporal (ahí deja la copia de seguridad). Devuelve stdout + stderr. */
 function run(script, ...args) {
+  const r = runRaw(script, ...args);
+  if (r.status !== 0) throw new Error(`${script} terminó con código ${r.status}\n${r.out}`);
+  return r.out;
+}
+
+/** Igual, pero sin fallar: { status, out }. */
+function runRaw(script, ...args) {
   const r = spawnSync(process.execPath, [join(SCRIPTS, script), ...args], {
     cwd: workDir,
     encoding: "utf8",
@@ -35,9 +44,7 @@ function run(script, ...args) {
       GOOGLE_APPLICATION_CREDENTIALS: "", // nunca una clave real
     },
   });
-  const out = r.stdout + r.stderr;
-  if (r.status !== 0) throw new Error(`${script} terminó con código ${r.status}\n${out}`);
-  return out;
+  return { status: r.status, out: r.stdout + r.stderr };
 }
 
 async function assignmentsOf(groupId) {
@@ -87,7 +94,7 @@ describe("migrate.js [S-03]", () => {
 
   test("--apply mueve los sorteos, quita el campo y guarda copia; repetirlo no hace nada", async () => {
     await seedLegacy();
-    const out = run("migrate.js", "--apply");
+    const out = run("migrate.js", "--apply", ...PROJECT);
     console.log(out);
     assert.match(out, /invalido: el sorteo guardado no es válido/);
     assert.deepEqual(await assignmentsOf("sorteado"), cycle(["a", "b", "c"]));
@@ -102,7 +109,7 @@ describe("migrate.js [S-03]", () => {
     const backup = JSON.parse(readFileSync(join(workDir, backups[0]), "utf8"));
     assert.deepEqual(Object.keys(backup).sort(), ["invalido", "revelado", "sin-sorteo-con-mapa", "sorteado", "vacio"]);
 
-    const again = run("migrate.js", "--apply");
+    const again = run("migrate.js", "--apply", ...PROJECT);
     assert.match(again, /Grupos migrados: 0 · campo vacío quitado: 0 · ya estaban bien: 6/);
     assert.equal(readdirSync(workDir).filter((f) => f.startsWith("backup-")).length, 1); // sin copia nueva
 
@@ -111,7 +118,7 @@ describe("migrate.js [S-03]", () => {
     const dry = run("restore.js", file);
     assert.match(dry, /MODO PRUEBA/);
     assert.equal("assignments" in (await read(env, "angelito_groups/sorteado")), false);
-    run("restore.js", file, "--apply");
+    run("restore.js", file, "--apply", ...PROJECT);
     assert.deepEqual((await read(env, "angelito_groups/sorteado")).assignments, cycle(["a", "b", "c"]));
     assert.deepEqual(await assignmentsOf("sorteado"), cycle(["a", "b", "c"])); // no borra la subcolección
     rmSync(workDir, { recursive: true, force: true });
@@ -129,7 +136,7 @@ describe("migrate-private.js [SD-05]", () => {
     assert.match(dry, /Perfiles con datos privados: 3 de 4/);
     assert.equal((await read(env, "users/a")).email, "a@x.com");
 
-    run("migrate-private.js", "--apply");
+    run("migrate-private.js", "--apply", ...PROJECT);
     for (const uid of ["a", "b", "c"]) {
       const u = await read(env, `users/${uid}`);
       for (const f of ["email", "fcmToken", "phoneNumber"]) assert.equal(f in u, false, `${uid}.${f}`);
@@ -139,6 +146,34 @@ describe("migrate-private.js [SD-05]", () => {
     assert.deepEqual(await read(env, "users/c/private/data"), { fcmToken: "tc-nuevo" }); // no lo pisa
     assert.equal(await read(env, "users/d/private/data"), undefined);
 
-    assert.match(run("migrate-private.js", "--apply"), /Perfiles con datos privados: 0 de 4/);
+    assert.match(run("migrate-private.js", "--apply", ...PROJECT), /Perfiles con datos privados: 0 de 4/);
+  });
+});
+
+describe("Proyecto de los scripts", () => {
+  test("siempre dicen a qué proyecto se conectan", async () => {
+    for (const script of ["migrate.js", "migrate-private.js"]) {
+      assert.match(run(script), /Proyecto: demo-angelitord .*emulador/);
+    }
+  });
+
+  test("--apply sin --project no cambia nada", async () => {
+    await seedLegacy();
+    for (const script of ["migrate.js", "migrate-private.js"]) {
+      const r = runRaw(script, "--apply");
+      assert.equal(r.status, 2, r.out);
+      assert.match(r.out, /agrega --project <id>/);
+    }
+    assert.ok((await read(env, "angelito_groups/sorteado")).assignments);
+    assert.equal((await read(env, "users/a")).email, "a@x.com");
+    assert.deepEqual(readdirSync(workDir), []); // ni copia de seguridad
+  });
+
+  test("--apply con otro proyecto no cambia nada", async () => {
+    await seedLegacy();
+    const r = runRaw("migrate.js", "--apply", "--project", "angelitord-prod");
+    assert.equal(r.status, 2, r.out);
+    assert.match(r.out, /Pediste --project angelitord-prod, pero la clave es de "demo-angelitord"/);
+    assert.ok((await read(env, "angelito_groups/sorteado")).assignments);
   });
 });
