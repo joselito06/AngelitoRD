@@ -176,6 +176,13 @@ class SettingsViewModel @Inject constructor(
         preferencesManager.notificationPermissionAsked = true
     }
 
+    /** Introducción de la primera vez [T-01] */
+    val onboardingSeen: Boolean get() = preferencesManager.onboardingSeen
+
+    fun markOnboardingSeen() {
+        preferencesManager.onboardingSeen = true
+    }
+
     /**
      * Actualizar configuración de notificaciones
      */

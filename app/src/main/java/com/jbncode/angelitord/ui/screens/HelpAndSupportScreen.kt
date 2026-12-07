@@ -26,6 +26,7 @@ import com.jbncode.angelitord.ui.components.WhatsApp
 @Composable
 fun HelpAndSupportScreen(
     onNavigateBack: () -> Unit,
+    onShowIntro: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -126,7 +127,12 @@ fun HelpAndSupportScreen(
 
             Spacer(modifier = Modifier.height(32.dp))
 
-            // FAQs
+            // Guía corta de cómo funciona [T-04] y la introducción otra vez [T-01]
+            HowItWorksGuide(onShowIntro = onShowIntro)
+
+            Spacer(modifier = Modifier.height(32.dp))
+
+            // FAQs, según docs/reglas-de-negocio.md [T-05]
             Text(
                 text = stringResource(R.string.help_faq),
                 style = MaterialTheme.typography.titleMedium,
@@ -138,11 +144,17 @@ fun HelpAndSupportScreen(
 
             listOf(
                 R.string.help_q_create to R.string.help_a_create,
-                R.string.help_q_draw to R.string.help_a_draw,
-                R.string.help_q_who_gives to R.string.help_a_who_gives,
-                R.string.help_q_redraw to R.string.help_a_redraw,
                 R.string.help_q_invite to R.string.help_a_invite,
+                R.string.help_q_requests to R.string.help_a_requests,
+                R.string.help_q_draw to R.string.help_a_draw,
+                R.string.help_q_redraw to R.string.help_a_redraw,
+                R.string.help_q_who_gives to R.string.help_a_who_gives,
+                R.string.help_q_exclusions to R.string.help_a_exclusions,
                 R.string.help_q_edit to R.string.help_a_edit,
+                R.string.help_q_leave to R.string.help_a_leave,
+                R.string.help_q_transfer to R.string.help_a_transfer,
+                R.string.help_q_abandoned to R.string.help_a_abandoned,
+                R.string.help_q_reminders to R.string.help_a_reminders,
                 R.string.help_q_many to R.string.help_a_many,
                 R.string.help_q_free to R.string.help_a_free,
                 R.string.help_q_secure to R.string.help_a_secure,
@@ -201,6 +213,69 @@ fun HelpAndSupportScreen(
             }
 
             Spacer(modifier = Modifier.height(32.dp))
+        }
+    }
+}
+
+/**
+ * "Cómo funciona": secciones cortas, de crear a salir. [T-04]
+ * Cada sección se lee de una vez con TalkBack (título y texto).
+ */
+@Composable
+private fun HowItWorksGuide(onShowIntro: () -> Unit) {
+    val sections = listOf(
+        Triple(Icons.Default.AddCircle, R.string.guide_create, R.string.guide_create_body),
+        Triple(Icons.Default.Share, R.string.guide_invite, R.string.guide_invite_body),
+        Triple(Icons.Default.PersonAdd, R.string.guide_requests, R.string.guide_requests_body),
+        Triple(Icons.Default.Shuffle, R.string.guide_draw, R.string.guide_draw_body),
+        Triple(Icons.Default.CardGiftcard, R.string.guide_angelito, R.string.guide_angelito_body),
+        Triple(Icons.Default.Checklist, R.string.guide_wishlist, R.string.guide_wishlist_body),
+        Triple(Icons.Default.ManageAccounts, R.string.guide_leave, R.string.guide_leave_body)
+    )
+
+    Text(
+        text = stringResource(R.string.guide_title),
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.Bold,
+        modifier = Modifier.semantics { heading() }
+    )
+    Spacer(modifier = Modifier.height(12.dp))
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            sections.forEach { (icon, title, body) ->
+                Row(
+                    modifier = Modifier.semantics(mergeDescendants = true) {},
+                    verticalAlignment = Alignment.Top
+                ) {
+                    Icon(icon, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                    Spacer(modifier = Modifier.width(12.dp))
+                    Column {
+                        Text(
+                            text = stringResource(title),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = stringResource(body),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+            OutlinedButton(
+                onClick = onShowIntro,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 48.dp)
+            ) {
+                Icon(Icons.Default.PlayCircle, contentDescription = null)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(stringResource(R.string.guide_show_intro))
+            }
         }
     }
 }

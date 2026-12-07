@@ -192,11 +192,11 @@ Al terminar un requisito, cambia su Estado aquí y en la hoja.
 
 | ID | Requisito | Tipo | Estado | Prioridad | Fase | Rol | Notas técnicas |
 |---|---|---|---|---|---|---|---|
-| T-01 | Introducción de 3 o 4 pantallas la primera vez que se abre la app | Sugerido | No existe | Alta | 3 | Usuario | Crea o únete → invita → sortea → regala. Guardar en PreferencesManager que ya se mostró |
-| T-02 | Consejos en contexto la primera vez que el admin entra a su grupo | Sugerido | No existe | Media | 3 | Admin | Invita → espera a 3 personas → sortea |
+| T-01 | Introducción de 3 o 4 pantallas la primera vez que se abre la app | Sugerido | Funciona | Alta | 3 | Usuario | Hecho: OnboardingScreen, 4 páginas con "Saltar"; solo la primera vez y sin sesión (a quien actualiza se le marca como vista); onboardingSeen en PreferencesManager; se vuelve a ver desde Ayuda |
+| T-02 | Consejos en contexto la primera vez que el admin entra a su grupo | Sugerido | Funciona | Media | 3 | Admin | Hecho: CoachMark (RichTooltip persistente) sobre "Invitar amigos" la primera vez en un grupo abierto y sobre "Realizar sorteo" la primera vez que aparece; una vez cada uno |
 | T-03 | Mensaje de "qué toca hacer ahora" según el estado del grupo | Sugerido | Funciona | Media | 3 | Usuario | Hecho: debajo de los pasos, según estado, rol y si ya vio su angelito (utils/GroupSteps.kt, con pruebas). Reemplaza GroupStatusCard |
-| T-04 | Guía "Cómo funciona" dentro de la app | Sugerido | No existe | Media | 3 | Usuario | Hoy el botón de tutoriales solo abre YouTube |
-| T-05 | Actualizar Preguntas Frecuentes: rehacer sorteo, solicitudes, transferencia y grupo abandonado | Corrección | Con error | Media | 3 | Usuario | La FAQ dice que el sorteo no se puede rehacer, pero existe Disolver sorteo |
+| T-04 | Guía "Cómo funciona" dentro de la app | Sugerido | Funciona | Media | 3 | Usuario | Hecho: sección "Cómo funciona" en Ayuda (crear, invitar, solicitudes, sorteo, mi angelito, lista de deseos, salir y pasar la administración) |
+| T-05 | Actualizar Preguntas Frecuentes: rehacer sorteo, solicitudes, transferencia y grupo abandonado | Corrección | Funciona | Media | 3 | Usuario | Hecho: 16 preguntas según reglas-de-negocio.md (rehacer sorteo, solicitudes, transferencia, grupo abandonado, privacidad del sorteo, exclusiones, salir, recordatorios). Corregido también "sin costo": hay anuncios |
 | T-06 | Enlace al canal de YouTube | Existente | Funciona | Baja | — | Usuario | |
 | T-07 | Contactar soporte por correo | Existente | Funciona | Media | — | Usuario | |
 

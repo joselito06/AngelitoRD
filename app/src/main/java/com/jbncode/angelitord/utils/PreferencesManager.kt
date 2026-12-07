@@ -35,6 +35,9 @@ class PreferencesManager @Inject constructor(
         private const val KEY_DELETED_NOTICES_PREFIX = "deleted_notices_"
         private const val KEY_PRIVATE_DATA_MOVED_PREFIX = "private_data_moved_"
     private const val KEY_EVENT_REMINDERS = "event_reminders"
+    private const val KEY_ONBOARDING_SEEN = "onboarding_seen"
+    private const val KEY_TIP_INVITE_SEEN = "tip_invite_seen"
+    private const val KEY_TIP_DRAW_SEEN = "tip_draw_seen"
     }
 
     /** Ya se quitaron el correo y el token del perfil público (una sola vez). [SD-05] */
@@ -234,6 +237,23 @@ class PreferencesManager @Inject constructor(
     var scheduledReminders: Map<String, String>
         get() = readStringMap(KEY_EVENT_REMINDERS)
         set(value) = writeStringMap(KEY_EVENT_REMINDERS, value)
+
+    // ---- Tutoriales: lo que ya se mostró en este teléfono [T-01, T-02] ----
+
+    /** Ya vio (o saltó) la introducción de la primera vez. */
+    var onboardingSeen: Boolean
+        get() = prefs.getBoolean(KEY_ONBOARDING_SEEN, false)
+        set(value) = prefs.edit().putBoolean(KEY_ONBOARDING_SEEN, value).apply()
+
+    /** Ya vio el consejo de "Invitar amigos" en su grupo. */
+    var tipInviteSeen: Boolean
+        get() = prefs.getBoolean(KEY_TIP_INVITE_SEEN, false)
+        set(value) = prefs.edit().putBoolean(KEY_TIP_INVITE_SEEN, value).apply()
+
+    /** Ya vio el consejo de "Realizar sorteo". */
+    var tipDrawSeen: Boolean
+        get() = prefs.getBoolean(KEY_TIP_DRAW_SEEN, false)
+        set(value) = prefs.edit().putBoolean(KEY_TIP_DRAW_SEEN, value).apply()
 
     // Notificaciones
     var notificationsEnabled: Boolean

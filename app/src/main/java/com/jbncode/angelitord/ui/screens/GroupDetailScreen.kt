@@ -47,6 +47,7 @@ import com.jbncode.angelitord.ui.components.AdminRevealCard
 import com.jbncode.angelitord.ui.components.RevealedListCard
 import com.jbncode.angelitord.ui.components.GiftReveal
 import com.jbncode.angelitord.ui.components.DrawSettingsCard
+import com.jbncode.angelitord.ui.components.CoachMark
 import com.jbncode.angelitord.utils.isParticipant
 import com.jbncode.angelitord.utils.participants
 import com.jbncode.angelitord.utils.formatBudget
@@ -252,6 +253,14 @@ fun GroupDetailScreen(
     val showDrawButton = currentGroup?.adminId == currentUserId && currentGroup?.displayStatus() == GroupStatus.READY
     val isParticipant = currentGroup?.isParticipant(currentUserId) == true
 
+    // Consejos de la primera vez para el admin, uno después del otro y una sola vez [T-02]
+    var showInviteTip by remember { mutableStateOf(!viewModel.tipInviteSeen) }
+    var showDrawTip by remember { mutableStateOf(false) }
+    LaunchedEffect(showDrawButton, showInviteTip) {
+        // "Sortear" solo cuando ya se puede y después de "Invitar"
+        showDrawTip = showDrawButton && !showInviteTip && !viewModel.tipDrawSeen
+    }
+
     Scaffold(
         topBar = {
             AppTopBar(
@@ -416,13 +425,24 @@ fun GroupDetailScreen(
         },
         floatingActionButton = {
             if (showDrawButton) {
-                // Con texto: solo el ícono no decía qué hacía [S-11]
-                ExtendedFloatingActionButton(
-                    text = { Text(stringResource(R.string.detail_draw)) },
-                    icon = { Icon(Icons.Default.Shuffle, contentDescription = null) },
-                    // Sin anuncio antes del sorteo: sale al salir del detalle [AD-02]
-                    onClick = { viewModel.performDraw(groupId) }
-                )
+                // La primera vez que aparece, después del consejo de Invitar [T-02]
+                CoachMark(
+                    show = showDrawTip,
+                    title = stringResource(R.string.tip_draw_title),
+                    text = stringResource(R.string.tip_draw_body),
+                    onDismiss = {
+                        viewModel.markTipDrawSeen()
+                        showDrawTip = false
+                    }
+                ) {
+                    // Con texto: solo el ícono no decía qué hacía [S-11]
+                    ExtendedFloatingActionButton(
+                        text = { Text(stringResource(R.string.detail_draw)) },
+                        icon = { Icon(Icons.Default.Shuffle, contentDescription = null) },
+                        // Sin anuncio antes del sorteo: sale al salir del detalle [AD-02]
+                        onClick = { viewModel.performDraw(groupId) }
+                    )
+                }
             }
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
@@ -489,7 +509,14 @@ fun GroupDetailScreen(
                                     },
                                     onRegenerateCode = { showRegenerateCodeDialog = true },
                                     canDraw = groupData.status == GroupStatus.READY,
-                                    isLocked = groupData.isLocked
+                                    isLocked = groupData.isLocked,
+                                    // Primera vez del admin en un grupo abierto [T-02]
+                                    showInviteTip = showInviteTip &&
+                                        (groupData.status == GroupStatus.PENDING || groupData.status == GroupStatus.READY),
+                                    onInviteTipDismissed = {
+                                        viewModel.markTipInviteSeen()
+                                        showInviteTip = false
+                                    }
                                 )
                                 Spacer(modifier = Modifier.height(16.dp))
                             }
@@ -940,7 +967,9 @@ fun AdminActionsCard(
     onCopyCode: () -> Unit,
     onRegenerateCode: () -> Unit,
     canDraw: Boolean,
-    isLocked: Boolean
+    isLocked: Boolean,
+    showInviteTip: Boolean = false,
+    onInviteTipDismissed: () -> Unit = {}
 ) {
     Card(
         modifier = Modifier.fillMaxWidth()
@@ -1011,14 +1040,22 @@ fun AdminActionsCard(
 
             Spacer(modifier = Modifier.height(8.dp))
 
-            Button(
-                onClick = onInviteClick,
-                enabled = inviteCode.isNotBlank(),
-                modifier = Modifier.fillMaxWidth()
+            // Espera a que haya código: el consejo señala un botón que ya funciona [T-02]
+            CoachMark(
+                show = showInviteTip && inviteCode.isNotBlank(),
+                title = stringResource(R.string.tip_invite_title),
+                text = stringResource(R.string.tip_invite_body),
+                onDismiss = onInviteTipDismissed
             ) {
-                Icon(Icons.Default.Share, contentDescription = null)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(stringResource(R.string.detail_invite))
+                Button(
+                    onClick = onInviteClick,
+                    enabled = inviteCode.isNotBlank(),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Icon(Icons.Default.Share, contentDescription = null)
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(stringResource(R.string.detail_invite))
+                }
             }
 
             if (isLocked) {

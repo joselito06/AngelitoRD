@@ -84,6 +84,7 @@ import com.jbncode.angelitord.ui.screens.GroupDetailScreen
 import com.jbncode.angelitord.ui.screens.HelpAndSupportScreen
 import com.jbncode.angelitord.ui.screens.JoinGroupScreen
 import com.jbncode.angelitord.ui.screens.LoginScreen
+import com.jbncode.angelitord.ui.screens.OnboardingScreen
 import com.jbncode.angelitord.ui.screens.PrivacyPolicyScreen
 import com.jbncode.angelitord.ui.screens.ProfileScreen
 import com.jbncode.angelitord.ui.screens.SettingsScreen
@@ -218,14 +219,27 @@ fun AngelitoApp(
 
     val versionApp = stringResource(id = R.string.app_version_name)
 
-    val startDestination = if (currentUser != null) "home" else "login"
+    // Introducción solo la primera vez que se abre la app y sin sesión. A quien ya la usaba
+    // y actualiza no se le muestra: se marca como vista. [T-01]
+    val startDestination = remember {
+        when {
+            currentUser != null -> {
+                if (!settingsViewModel.onboardingSeen) settingsViewModel.markOnboardingSeen()
+                "home"
+            }
+            !settingsViewModel.onboardingSeen -> "onboarding"
+            else -> "login"
+        }
+    }
 
     LaunchedEffect(Unit){
         settingsViewModel.checkVersion(versionApp)
     }
 
     LaunchedEffect(currentUser) {
-        if (currentUser == null) {
+        // Sin sesión: al login, salvo si ya está ahí o viendo la introducción [T-01]
+        val route = navController.currentBackStackEntry?.destination?.route
+        if (currentUser == null && route != null && route !in setOf("login", "signup", "onboarding")) {
             navController.navigate("login") {
                 popUpTo(0) { inclusive = true }
             }
@@ -257,6 +271,21 @@ fun AngelitoApp(
         navController = navController,
         startDestination = startDestination
     ) {
+        // Primera vez: al terminar o saltar, al login [T-01]
+        composable("onboarding") {
+            OnboardingScreen(onFinish = {
+                settingsViewModel.markOnboardingSeen()
+                navController.navigate("login") {
+                    popUpTo("onboarding") { inclusive = true }
+                }
+            })
+        }
+
+        // Desde Ayuda: al terminar, vuelve a Ayuda
+        composable("onboarding_again") {
+            OnboardingScreen(onFinish = { navController.popBackStack() })
+        }
+
         composable("login") {
             LoginScreen(
                 viewModel = authViewModel,
@@ -435,7 +464,8 @@ fun AngelitoApp(
             HelpAndSupportScreen(
                 onNavigateBack = {
                     navController.popBackStack()
-                }
+                },
+                onShowIntro = { navController.navigate("onboarding_again") }
             )
         }
     }

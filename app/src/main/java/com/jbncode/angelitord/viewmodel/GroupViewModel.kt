@@ -677,6 +677,12 @@ class GroupViewModel @Inject constructor(
         }
     }
 
+    // Consejos la primera vez que el admin entra a su grupo, una sola vez cada uno [T-02]
+    val tipInviteSeen: Boolean get() = preferencesManager.tipInviteSeen
+    val tipDrawSeen: Boolean get() = preferencesManager.tipDrawSeen
+    fun markTipInviteSeen() { preferencesManager.tipInviteSeen = true }
+    fun markTipDrawSeen() { preferencesManager.tipDrawSeen = true }
+
     /** "Solo organizo": el admin no participa en el sorteo. El grupo en vivo trae el cambio. [S-10] */
     fun setOrganizerOnly(groupId: String, adminId: String, enabled: Boolean) {
         viewModelScope.launch {
