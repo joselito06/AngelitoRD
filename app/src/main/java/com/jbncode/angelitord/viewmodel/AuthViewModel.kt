@@ -12,6 +12,7 @@ import com.google.firebase.firestore.FirebaseFirestore
 import com.jbncode.angelitord.R
 import com.jbncode.angelitord.repository.MAX_USER_NAME
 import com.jbncode.angelitord.repository.UnitOfWork
+import com.jbncode.angelitord.notifications.EventReminderScheduler
 import com.jbncode.angelitord.utils.PreferencesManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -30,7 +31,8 @@ class AuthViewModel @Inject constructor(
     private val firestore: FirebaseFirestore,
     private val unitOfWork: UnitOfWork,
     private val preferencesManager: PreferencesManager,
-    @param:ApplicationContext private val context: Context
+    @param:ApplicationContext private val context: Context,
+    private val reminders: EventReminderScheduler
 ) : ViewModel() {
     /** Textos en strings.xml [UI-07] */
     private fun str(@StringRes id: Int, vararg args: Any): String = context.getString(id, *args)
@@ -273,6 +275,8 @@ class AuthViewModel @Inject constructor(
                     unitOfWork.angelitoRepository.clearFcmToken(userId)
                 }
             }
+            // Sin recordatorios de los grupos de esta cuenta en este teléfono [N-08]
+            reminders.cancelAll()
             firebaseAuth.signOut()
             _currentUser.value = null
             _authState.value = AuthState.Initial

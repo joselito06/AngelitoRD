@@ -56,6 +56,7 @@ class GroupChangesWorker(
         fun notifications(): NotificationManagerHelper
         fun auth(): FirebaseAuth
         fun noticeTracker(): GroupNoticeTracker
+        fun reminders(): EventReminderScheduler
     }
 
     override suspend fun doWork(): Result {
@@ -75,6 +76,10 @@ class GroupChangesWorker(
             Log.w(TAG, "No se pudieron leer los grupos", it)
             return Result.success()
         }
+
+        // Con la app cerrada también: grupo eliminado, me sacaron o cambió la fecha. Usa la
+        // lectura de arriba, 0 lecturas más [N-08]
+        deps.reminders().sync(userId, groups)
 
         val previousSnapshot = prefs.getGroupSnapshot(userId)
         val (changes, snapshot) = detectDrawChanges(

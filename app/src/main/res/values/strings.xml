@@ -29,6 +29,16 @@
     <string name="notification_test_text">Las notificaciones están funcionando correctamente</string>
     <string name="notification_test_big_text">¡Excelente! Tu configuración de notificaciones está funcionando perfectamente. Recibirás notificaciones sobre sorteos, actualizaciones de grupos y más.</string>
 
+    <!-- Recordatorios del evento [N-08] -->
+    <string name="reminder_week_title">¡Falta una semana! 🎁</string>
+    <!-- %1$s = grupo, %2$d = días -->
+    <plurals name="reminder_days_body">
+        <item quantity="one">El intercambio de “%1$s” es en %2$d día. ¿Ya tienes el regalo?</item>
+        <item quantity="other">El intercambio de “%1$s” es en %2$d días. ¿Ya tienes el regalo?</item>
+    </plurals>
+    <string name="reminder_tomorrow_title">¡Mañana es el intercambio! 🎄</string>
+    <string name="reminder_tomorrow_body">No olvides el regalo para “%1$s”.</string>
+
     <!-- Avisos de sorteo sin push entre usuarios [N-01, N-06] -->
     <string name="draw_notice_unseen">¡Ya se hizo el sorteo! Mira tu angelito</string>
     <string name="draw_notice_drawn_title">¡Ya se hizo el sorteo! 🎁</string>

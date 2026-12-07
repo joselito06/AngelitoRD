@@ -34,6 +34,7 @@ class PreferencesManager @Inject constructor(
         private const val KEY_CHANGED_NOTICES_PREFIX = "changed_notices_"
         private const val KEY_DELETED_NOTICES_PREFIX = "deleted_notices_"
         private const val KEY_PRIVATE_DATA_MOVED_PREFIX = "private_data_moved_"
+    private const val KEY_EVENT_REMINDERS = "event_reminders"
     }
 
     /** Ya se quitaron el correo y el token del perfil público (una sola vez). [SD-05] */
@@ -225,6 +226,14 @@ class PreferencesManager @Inject constructor(
 
     fun saveGroupSnapshot(userId: String, snapshot: Map<String, String>) =
         writeStringMap(KEY_GROUP_SNAPSHOT_PREFIX + userId, snapshot)
+
+    /**
+     * Recordatorios del evento programados en este teléfono: clave ("grupo:días") -> firma.
+     * Uno solo para el teléfono (no por usuario), igual que WorkManager. [N-08]
+     */
+    var scheduledReminders: Map<String, String>
+        get() = readStringMap(KEY_EVENT_REMINDERS)
+        set(value) = writeStringMap(KEY_EVENT_REMINDERS, value)
 
     // Notificaciones
     var notificationsEnabled: Boolean

@@ -17,6 +17,7 @@ import com.jbncode.angelitord.models.User
 import com.jbncode.angelitord.repository.AdminLeaveResult
 import com.jbncode.angelitord.repository.DissolveDrawResult
 import com.jbncode.angelitord.repository.UnitOfWork
+import com.jbncode.angelitord.notifications.EventReminderScheduler
 import com.jbncode.angelitord.utils.GroupNotices
 import com.jbncode.angelitord.utils.GroupNoticeTracker
 import com.jbncode.angelitord.utils.NotificationManagerHelper
@@ -53,7 +54,8 @@ class GroupViewModel @Inject constructor(
     private val preferencesManager: PreferencesManager,
     private val noticeTracker: GroupNoticeTracker,
     private val firebaseAuth: FirebaseAuth,
-    @param:ApplicationContext private val context: Context
+    @param:ApplicationContext private val context: Context,
+    private val reminders: EventReminderScheduler
 ) : ViewModel() {
     /** Textos en strings.xml [UI-07] */
     private fun str(@StringRes id: Int): String = context.getString(id)
@@ -92,6 +94,10 @@ class GroupViewModel @Inject constructor(
                             _isRefreshingGroups.value = false
                             rememberGroupsSeen(groups, replaceAll = true)
                             forgetAcceptedRequests(userId, groups)
+                            // Recordatorios del evento con la lista completa: si salí del
+                            // grupo, me sacaron o se eliminó, se cancelan; si cambió la
+                            // fecha, se reprograman. 0 lecturas [N-08]
+                            reminders.sync(userId, groups)
                         }
                     }
                     .catch { error ->

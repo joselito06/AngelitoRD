@@ -173,7 +173,12 @@ Cómo se entera cada persona:
 
 1. ✅ **Dentro de la app:** avisos en la pantalla principal y en el grupo. Hecho para el sorteo ("¡Ya se hizo el sorteo! Mira tu angelito"), las solicitudes y la transferencia de administración. Lo ya visto se guarda en el teléfono.
 2. ✅ **Revisión periódica en el teléfono:** WorkManager, cada ~12 horas y solo con internet, lee una vez los grupos del usuario (1 lectura por grupo, mínimo 1) y, si se hizo o se disolvió un sorteo o llegaron solicitudes o la administración de un grupo, muestra una **notificación local** que abre la app. Quien mandó una solicitud gasta 1 lectura más por cada una sin respuesta. No lee nada si no hay sesión, si el usuario apagó las notificaciones o si no hay permiso. Lo que el usuario ya vio en la app no se vuelve a avisar. [N-01, N-06, P-03]
-3. 🆕 **Recordatorios del evento:** notificaciones locales programadas en el teléfono con la fecha del evento; se reprograman si la fecha cambia. [N-08]
+3. ✅ **Recordatorios del evento:** notificaciones locales **7 días y 1 día antes**, a las **9:00 a. m. hora del teléfono**, programadas con WorkManager. [N-08]
+   - Salen de los grupos que la app ya tiene (la lista en vivo y la revisión periódica): **0 lecturas**.
+   - Se reprograman si cambia la fecha, el nombre del grupo o la zona horaria del teléfono; se cancelan si la persona sale, la sacan o el grupo se elimina (en cuanto la app o la revisión periódica lo ven).
+   - Respetan el ajuste de notificaciones de la app y el permiso del teléfono (se revisan al momento de avisar). Al cerrar sesión o eliminar la cuenta se cancelan todos.
+   - El día del evento es el que eligió el admin (la fecha UTC de `eventDate`), aunque el teléfono esté en otro país.
+   - No sale el que ya pasó: si la fecha se pone a 3 días, solo queda el de 1 día.
 4. ✅ **FCM solo para anuncios** que se envían a mano desde la consola de Firebase (por ejemplo, a todos los usuarios). La notificación se muestra también con la app abierta, y se pide el permiso en Android 13+. [N-02, N-03, C-09]
 
 | Evento | Quién se entera | Cómo |

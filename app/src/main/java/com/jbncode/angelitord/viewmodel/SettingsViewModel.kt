@@ -9,6 +9,7 @@ import com.jbncode.angelitord.R
 import com.jbncode.angelitord.models.AppSettings
 import com.jbncode.angelitord.repository.AngelitoRepository
 import com.jbncode.angelitord.repository.UnitOfWork
+import com.jbncode.angelitord.notifications.EventReminderScheduler
 import com.jbncode.angelitord.utils.NotificationManagerHelper
 import com.jbncode.angelitord.utils.PreferencesManager
 import com.jbncode.angelitord.utils.VersionUtils
@@ -42,6 +43,7 @@ class SettingsViewModel @Inject constructor(
     private val preferencesManager: PreferencesManager,
     private val notificationManager: NotificationManagerHelper,
     @param:ApplicationContext private val appContext: Context,
+    private val reminders: EventReminderScheduler,
 ) : ViewModel() {
     /** Textos en strings.xml [UI-07] */
     private fun str(@StringRes id: Int, vararg args: Any): String = appContext.getString(id, *args)
@@ -409,7 +411,8 @@ class SettingsViewModel @Inject constructor(
                 // 3. Usuario de Firebase Auth (siempre al final)
                 user.delete().await()
 
-                // 4. Preferencias locales
+                // 4. Recordatorios del evento [N-08] y preferencias locales
+                reminders.cancelAll()
                 preferencesManager.clearAll()
 
                 _uiState.value = SettingsUiState.AccountDeleted
