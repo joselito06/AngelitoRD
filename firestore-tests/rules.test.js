@@ -572,6 +572,79 @@ describe("Disolver y eliminar [S-08, S-12, S-13]", () => {
 });
 
 // =====================================================================================
+describe("Revelar quién le regaló a quién [V-02]", () => {
+  const HOUR = 60 * 60 * 1000;
+
+  test("✅ el admin revela desde la medianoche de RD del día del evento y todos ven la lista", async () => {
+    // eventDate = medianoche UTC; en RD el día empieza 4 h después
+    await drawnGroup([A, B, C], { eventDate: Date.now() - 4 * HOUR - 60_000 });
+    await assertSucceeds(app.revealGroup(as(A), G, A));
+    assert.equal((await read(env, `angelito_groups/${G}`)).status, "REVEALED");
+    for (const uid of [A, B, C]) {
+      const list = await assertSucceeds(app.getRevealedAssignments(as(uid), G));
+      assert.deepEqual(list, cycle([A, B, C]));
+    }
+  });
+
+  test("✅ también después del día del evento", async () => {
+    await drawnGroup([A, B, C], { eventDate: eventDateInDays(-3) });
+    await assertSucceeds(app.revealGroup(as(A), G, A));
+  });
+
+  test("❌ revelar antes del día del evento (mañana, o hoy antes de la medianoche de RD)", async () => {
+    for (const eventDate of [eventDateInDays(1), Date.now() - 3 * HOUR]) {
+      await env.clearFirestore();
+      await drawnGroup([A, B, C], { eventDate });
+      // Escritura directa: la app ya lo frena antes
+      await assertFails(updateDoc(gdoc(as(A)), { status: "REVEALED" }));
+    }
+  });
+
+  test("❌ revelar un grupo sin fecha del evento", async () => {
+    await drawnGroup();
+    await assertFails(updateDoc(gdoc(as(A)), { status: "REVEALED" }));
+  });
+
+  test("❌ antes de revelar, nadie (ni el admin) puede leer la lista completa", async () => {
+    await drawnGroup([A, B, C], { eventDate: eventDateInDays(-1) });
+    await assertFails(app.getRevealedAssignments(as(A), G));
+    await assertFails(app.getRevealedAssignments(as(B), G));
+  });
+
+  test("❌ un miembro que no es admin revela", async () => {
+    await drawnGroup([A, B, C], { eventDate: eventDateInDays(-1) });
+    await assertFails(updateDoc(gdoc(as(B)), { status: "REVEALED" }));
+  });
+
+  test("❌ revelar sin sorteo (READY o PENDING)", async () => {
+    await openGroup([A, B, C], { eventDate: eventDateInDays(-1) });
+    await assertFails(updateDoc(gdoc(as(A)), { status: "REVEALED" }));
+  });
+
+  test("❌ revelar y a la vez cambiar otra cosa", async () => {
+    await drawnGroup([A, B, C], { eventDate: eventDateInDays(-1) });
+    await assertFails(updateDoc(gdoc(as(A)), { status: "REVEALED", groupName: "Otro" }));
+    await assertFails(updateDoc(gdoc(as(A)), { status: "REVEALED", eventDate: eventDateInDays(-5) }));
+  });
+
+  test("❌ una vez revelado no se vuelve a ocultar ni se disuelve", async () => {
+    await drawnGroup([A, B, C], { eventDate: eventDateInDays(-1), status: "REVEALED" });
+    await assertFails(updateDoc(gdoc(as(A)), { status: "ASSIGNED" }));
+    const fs = as(A);
+    const batch = writeBatch(fs);
+    for (const m of [A, B, C]) batch.delete(doc(fs, "angelito_groups", G, "assignments", m));
+    batch.update(gdoc(fs), { status: "READY", drawnAt: null, viewedBy: [] });
+    await assertFails(batch.commit());
+  });
+
+  test("✅ con el grupo revelado, el admin sigue editando lo demás y los miembros su lista de deseos", async () => {
+    await drawnGroup([A, B, C], { eventDate: eventDateInDays(0), status: "REVEALED" });
+    await assertSucceeds(updateDoc(gdoc(as(A)), { description: "Gracias a todos" }));
+    await assertSucceeds(app.saveWishlist(as(B), G, B, "Un libro"));
+  });
+});
+
+// =====================================================================================
 describe("Salir, pasar y reclamar la administración [M-04 a M-12]", () => {
   test("✅ salir antes del sorteo (4→3 sigue READY, 3→2 vuelve a PENDING)", async () => {
     await openGroup([A, B, C, D]);

@@ -12,6 +12,8 @@ import {
 export const PROJECT_ID = "demo-angelitord";
 export const DAY = 24 * 60 * 60 * 1000;
 export const EVENT_DAY_MS = 28 * 60 * 60 * 1000;
+/** Se puede revelar desde la medianoche de RD del día del evento: eventDate + 4 h. [V-02] */
+export const REVEAL_FROM_MS = 4 * 60 * 60 * 1000;
 export const LIFECYCLE_BASELINE_MILLIS = 1_798_761_600_000; // 1/1/2027 UTC
 export const MAX_GROUP_MEMBERS = 50;
 
@@ -121,6 +123,10 @@ export function isCompleted(g, now = Date.now()) {
 
 export const hasEventPassed = (eventDate, now = Date.now()) =>
   eventDate != null && now > eventDate + EVENT_DAY_MS;
+
+/** Copia de canReveal (GroupLifecycle.kt). [V-02] */
+export const canReveal = (eventDate, now = Date.now()) =>
+  eventDate != null && now >= eventDate + REVEAL_FROM_MS;
 
 export const adminCandidates = (g) =>
   g.members.filter((m) => m !== g.adminId && (g.memberNames ?? {})[m] !== "");
@@ -499,10 +505,25 @@ export const app = {
     }
     return receiverId;
   },
+  /** revealGroup: el admin revela quién le regaló a quién desde el día del evento. [V-02] */
+  async revealGroup(fs, groupId, adminId) {
+    const g = (await getDoc(groupRef(fs, groupId))).data();
+    if (!g) throw new Error("Grupo no encontrado");
+    if (g.adminId !== adminId) throw new Error("Solo el administrador puede revelar");
+    if (g.status !== "ASSIGNED") throw new Error("No hay sorteo para revelar");
+    if (!canReveal(g.eventDate)) throw new Error("Todavía no es el día del evento");
+    await updateDoc(groupRef(fs, groupId), { status: "REVEALED" });
+  },
+  /** getRevealedAssignments: la lista completa, solo con el grupo revelado. [V-02] */
+  async getRevealedAssignments(fs, groupId) {
+    const snap = await getDocs(collection(fs, "angelito_groups", groupId, "assignments"));
+    return Object.fromEntries(snap.docs.map((d) => [d.id, d.data().receiverId]));
+  },
   async dissolveDraw(fs, groupId, adminId, anonymized = []) {
     const g = (await getDoc(groupRef(fs, groupId))).data();
     if (g.adminId !== adminId) throw new Error("Solo el administrador puede disolver el sorteo");
     if (!isDrawn(g)) throw new Error("No hay sorteo para disolver");
+    if (g.status === "REVEALED") throw new Error("Ya se reveló: no se puede disolver");
     if (hasEventPassed(g.eventDate)) throw new Error("No se puede disolver después de la fecha del evento");
     const toRemove = anonymized.filter((m) => g.members.includes(m) && m !== g.adminId);
     const remaining = g.members.filter((m) => !toRemove.includes(m));

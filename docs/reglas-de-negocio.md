@@ -22,7 +22,7 @@ Leyenda: ✅ ya funciona así · 🔧 existe pero hay que corregirlo · 🆕 por
 | `PENDING` | Esperando miembros (menos de 3) | Al crear el grupo, o si quedan menos de 3 |
 | `READY` | Listo para sortear (3 o más) | Automático al llegar a 3 miembros |
 | `ASSIGNED` | Sorteo hecho | El admin realiza el sorteo |
-| `REVEALED` | Se reveló quién le regaló a quién | 🆕 El admin lo activa el día del evento [V-02] |
+| `REVEALED` | Se reveló quién le regaló a quién | ✅ El admin lo activa desde el día del evento (sección 9.4) [V-02] |
 | `COMPLETED` | Evento terminado | ✅ Automático en grupos sorteados (sección 7, A y B). Lo calcula la app; no se guarda en Firestore [V-03] |
 
 "Grupo abierto" = estado `PENDING` o `READY` **y** no bloqueado.
@@ -118,17 +118,23 @@ Las tres condiciones se validan en `firestore.rules` con la hora del servidor (`
    - ✅ No se puede disolver después de la fecha del evento. El día termina a la medianoche de República Dominicana. [S-08]
    - ✅ Al disolver, se quitan del grupo los usuarios anonimizados ("Usuario eliminado"): solo seguían ahí para no romper el ciclo. Si quedan menos de 3, el grupo vuelve a `PENDING`. Las reglas solo dejan **quitar** miembros al disolver, nunca agregar. [S-12]
    - ✅ El grupo **sigue bloqueado** al disolver; la app se lo avisa al admin (sección 4.3). [S-13]
+   - ✅ Después de **revelar** ya no se puede disolver: el secreto ya se contó. [V-02]
 6. 🆕 Opcionales: exclusiones (personas que no pueden tocarse, ej. parejas) [S-09] y admin "solo organizo" que no participa [S-10].
 
 ## 9. Mi angelito
 
 1. ✅ Cada miembro ve solo a quién le regala, en estados `ASSIGNED` y `REVEALED`. [A-01]
 2. ✅ Se registra cuándo lo abrió (`viewedAt` en su propia asignación, una sola vez, con la hora del servidor). [A-05]
-   - 🆕 El admin ve **quién ya lo abrió**, pero nunca a quién le tocó. [M-14]
+   - ✅ El admin ve **quién ya lo abrió**, pero nunca a quién le tocó. [M-14]
 3. ✅ Cada miembro escribe su **lista de deseos** (hasta 500 caracteres) y la app se la muestra a quien le regala, junto a su angelito. [A-02]
    - Está en el documento del grupo y todos los miembros la reciben por igual, para que el acceso no dependa del sorteo y no revele quién le regala a quién.
    - Por eso **no es secreta**: con una app modificada, otro miembro podría leerla.
-4. 🆕 En `REVEALED` todos ven la lista completa de quién le regaló a quién. [V-02]
+4. ✅ En `REVEALED` todos ven la lista completa de quién le regaló a quién. [V-02]
+   - Solo el admin revela, después de confirmar, y solo desde el **día del evento** (desde la medianoche de República Dominicana, con la hora del servidor). Sin fecha del evento no se puede revelar.
+   - Las reglas lo exigen porque en `REVEALED` cualquier miembro lee todas las asignaciones: revelar antes de tiempo dejaría al admin ver el sorteo completo. Antes de V-02 las reglas no lo impedían.
+   - Al revelar no cambia nada más del grupo, y ya no se vuelve a `ASSIGNED` ni se disuelve.
+   - ⚠️ **Riesgo aceptado:** el admin puede cambiar la fecha del evento a hoy (G-05) y revelar enseguida. Es el mismo admin que organiza; si hace falta, se puede exigir más adelante una fecha fijada antes del sorteo.
+   - Leer la lista completa cuesta 1 lectura por miembro, y solo cuando alguien la abre.
 
 ## 10. Cuentas
 

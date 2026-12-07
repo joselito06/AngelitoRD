@@ -294,6 +294,23 @@ service cloud.firestore {
           || !(request.resource.data.status in ['READY', 'PENDING'])
           || !eventHasPassed();
       }
+      // Revelar quién le regaló a quién [V-02]. En REVEALED todos los miembros leen todas
+      // las asignaciones, así que pasar a REVEALED antes de tiempo dejaría al admin ver el
+      // sorteo completo. Por eso:
+      // - solo de ASSIGNED a REVEALED, con fecha del evento y desde la medianoche de RD de
+      //   ese día (eventDate es la medianoche UTC: + 4 h), con la hora del servidor;
+      // - sin cambiar nada más en la misma escritura;
+      // - una vez revelado, se queda así (no se vuelve a ocultar ni se disuelve).
+      // Igual que canReveal en GroupLifecycle.kt.
+      function revealOk() {
+        return resource.data.status == 'REVEALED'
+          ? request.resource.data.status == 'REVEALED'
+          : (request.resource.data.status != 'REVEALED'
+             || (resource.data.status == 'ASSIGNED'
+                 && eventDate() != null
+                 && request.time.toMillis() >= eventDate() + 14400000
+                 && changedOnly(['status'])));
+      }
       // Anotar que ya vi mi angelito: solo me agrego yo, y mi asignación tiene viewedAt.
       // Así el admin sabe cuántos lo vieron sin leer las asignaciones. [A-05, S-07]
       function isMarkingViewed() {
@@ -421,6 +438,7 @@ service cloud.firestore {
           && adminRequestsOk()
           && editedDetailsOk()
           && dissolveDateOk()
+          && revealOk()
           && keepsNoNewAssignmentsMap()
           && adminNamesOk()
           && adminWishesOk()
