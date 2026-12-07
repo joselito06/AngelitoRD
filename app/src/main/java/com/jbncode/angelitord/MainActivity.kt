@@ -17,6 +17,12 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AddCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Event
+import androidx.compose.material.icons.filled.Archive
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.foundation.clickable
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.material.icons.filled.GroupAdd
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.PersonAdd
@@ -830,13 +836,29 @@ fun GroupsList(
 ) {
     val currentUserId = FirebaseAuth.getInstance().currentUser?.uid
 
-    // COMPLETED se calcula con la fecha, no se guarda [V-03]. Solo los completados se
-    // ocultan: si el admin cambia la fecha, el grupo vuelve a aparecer. [M-13]
-    var showHidden by remember { mutableStateOf(false) }
-    val (hidden, shown) = groups
+    // COMPLETED se calcula con la fecha, no se guarda [V-03]. Los completados van a
+    // "Archivados" al final [V-04]; los que la persona ocultó [M-13] quedan dentro, detrás
+    // de "Ver grupos ocultos". Si el admin cambia la fecha, el grupo vuelve arriba solo.
+    var showArchived by rememberSaveable { mutableStateOf(false) }
+    var showHidden by rememberSaveable { mutableStateOf(false) }
+    val (archived, active) = groups
         .map { it.copy(status = it.displayStatus()) }
-        .partition { it.status == GroupStatus.COMPLETED && it.groupId in hiddenGroupIds }
-    val visibleGroups = if (showHidden) shown + hidden else shown
+        .partition { it.status == GroupStatus.COMPLETED }
+    val (hidden, shownArchived) = archived.partition { it.groupId in hiddenGroupIds }
+
+    val groupItem: @Composable (AngelitoGroup) -> Unit = { group ->
+        val isAdmin = group.adminId == currentUserId
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            SwipeToDeleteGroupCard(
+                group = group,
+                isAdmin = isAdmin,
+                hasUnseenDraw = group.toDrawState().hasUnseenDraw(seenDraws),
+                onClick = { onGroupClick(group.groupId) },
+                onDelete = { onDeleteGroup(group.groupId) }
+            )
+            GroupNoticeBanners(group.groupId, notices, onDismiss = { onDismissNotices(group.groupId) })
+        }
+    }
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
@@ -865,38 +887,79 @@ fun GroupsList(
             MyRequestCard(request = request, onRemove = { onRemoveRequest(request.groupId) })
         }
 
-        items(
-            count = visibleGroups.size,
-            key = { index -> visibleGroups[index].groupId }
-        ) { index ->
-            val group = visibleGroups[index]
-            val isAdmin = group.adminId == currentUserId
-
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                SwipeToDeleteGroupCard(
-                    group = group,
-                    isAdmin = isAdmin,
-                    hasUnseenDraw = group.toDrawState().hasUnseenDraw(seenDraws),
-                    onClick = { onGroupClick(group.groupId) },
-                    onDelete = { onDeleteGroup(group.groupId) }
-                )
-                GroupNoticeBanners(group.groupId, notices, onDismiss = { onDismissNotices(group.groupId) })
-            }
+        items(count = active.size, key = { index -> active[index].groupId }) { index ->
+            groupItem(active[index])
         }
 
-        if (hidden.isNotEmpty()) {
-            item(key = "hidden_toggle") {
-                TextButton(
-                    onClick = { showHidden = !showHidden },
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Text(
-                        if (showHidden) stringResource(R.string.groups_hide_hidden)
-                        else stringResource(R.string.groups_show_hidden, hidden.size)
-                    )
+        // Archivados: plegable y cerrado al empezar [V-04]
+        if (archived.isNotEmpty()) {
+            item(key = "archived_header") {
+                ArchivedHeader(
+                    count = archived.size,
+                    expanded = showArchived,
+                    onToggle = { showArchived = !showArchived }
+                )
+            }
+            if (showArchived) {
+                items(count = shownArchived.size, key = { index -> shownArchived[index].groupId }) { index ->
+                    groupItem(shownArchived[index])
+                }
+                if (hidden.isNotEmpty()) {
+                    item(key = "hidden_toggle") {
+                        TextButton(
+                            onClick = { showHidden = !showHidden },
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                if (showHidden) stringResource(R.string.groups_hide_hidden)
+                                else stringResource(R.string.groups_show_hidden, hidden.size)
+                            )
+                        }
+                    }
+                    if (showHidden) {
+                        items(count = hidden.size, key = { index -> hidden[index].groupId }) { index ->
+                            groupItem(hidden[index])
+                        }
+                    }
                 }
             }
         }
+    }
+}
+
+/** Encabezado plegable de "Archivados". TalkBack lo lee como título y dice si está abierto. [V-04, UI-08] */
+@Composable
+private fun ArchivedHeader(count: Int, expanded: Boolean, onToggle: () -> Unit) {
+    val state = stringResource(if (expanded) R.string.groups_archived_expanded else R.string.groups_archived_collapsed)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clickable(onClick = onToggle)
+            .semantics {
+                heading()
+                stateDescription = state
+            }
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            Icons.Default.Archive,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(modifier = Modifier.width(12.dp))
+        Text(
+            text = stringResource(R.string.groups_archived, count),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.weight(1f)
+        )
+        Icon(
+            if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 

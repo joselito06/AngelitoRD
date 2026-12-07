@@ -27,7 +27,7 @@ Al terminar un requisito, cambia su Estado aquí y en la hoja.
 | C-10 | Registrar la última actividad del usuario (lastActiveAt) al abrir la app | Nuevo | Funciona | Media | 2 | Sistema | Hecho: users/{uid}.lastActiveAt con la hora del servidor, como máximo 1 escritura al día (el día se guarda en el teléfono; se llama en MainActivity.onStart y al iniciar sesión). Reglas: solo puede ser request.time o quedar igual, para que M-10 no se pueda falsear |
 | C-11 | Iniciar sesión con Google | Sugerido | Parcial | Media | 2 | Usuario | Código hecho (Credential Manager). Falta configurarlo en Firebase: docs/publicacion.md, paso 0.6. Sin eso, el botón no aparece |
 | C-12 | Verificación de correo al registrarse | Sugerido | No existe | Baja | 3 | Usuario | sendEmailVerification de Firebase Auth |
-| C-13 | Avatar con iniciales de color (o foto de perfil) | Sugerido | No existe | Media | 3 | Usuario | El campo avatarUrl existe pero no se usa |
+| C-13 | Avatar con iniciales de color (o foto de perfil) | Sugerido | Funciona | Media | 3 | Usuario | Hecho: UserAvatar, iniciales y color fijo calculado del uid (nada en Firestore), paleta con contraste >= 4.5:1; gris con "?" para usuarios eliminados. avatarUrl sigue sin usarse |
 
 ## Grupos
 
@@ -122,8 +122,8 @@ Al terminar un requisito, cambia su Estado aquí y en la hoja.
 | V-01 | Estados PENDING (esperando), READY (listo) y ASSIGNED (sorteado) | Existente | Funciona | Alta | — | Sistema | |
 | V-02 | Estado REVEALED: el día del evento el admin revela quién le regaló a quién | Sugerido | No existe | Media | 3 | Admin | El estado existe en el código pero nunca se activa |
 | V-03 | Estado COMPLETED automático 7 días después del evento | Nuevo | Funciona | Media | 2 | Sistema | Hecho: se calcula al mostrarlo (displayStatus), solo en grupos sorteados; no se guarda. Las reglas lo calculan con request.time |
-| V-04 | Grupos completados en una sección aparte de "Archivados" | Sugerido | No existe | Baja | 3 | Usuario | |
-| V-05 | Cuenta regresiva hacia el evento en la tarjeta y el detalle del grupo | Sugerido | No existe | Media | 3 | Usuario | |
+| V-04 | Grupos completados en una sección aparte de "Archivados" | Sugerido | Funciona | Baja | 3 | Usuario | Hecho: sección plegable al final (cerrada al empezar); los ocultos de M-13 quedan dentro, detrás de "Ver grupos ocultos" |
+| V-05 | Cuenta regresiva hacia el evento en la tarjeta y el detalle del grupo | Sugerido | Funciona | Media | 3 | Usuario | Hecho: daysUntilEvent (día UTC de eventDate contra la fecha del teléfono): "Faltan N días", "¡Es mañana!", "¡Es hoy!", "Fue el …" |
 
 ## Notificaciones
 
@@ -181,9 +181,9 @@ Al terminar un requisito, cambia su Estado aquí y en la hoja.
 | UI-01 | Paleta de marca navideña (rojo, verde, dorado) y dynamicColor = false | Sugerido | Funciona | Alta | 3 | Usuario | Hecho: ui/theme/Color.kt y Theme.kt, claro y oscuro, sin color dinámico. Primario #A8102A, secundario #1B6B3A, terciario #7A5900 (oscuro: #FFB3B6, #8AD79A, #F0C048). Todo texto ≥ 4.5:1 |
 | UI-02 | Barra de estado compatible con Android 15 (pantalla borde a borde) | Corrección | Funciona | Baja | 3 | Usuario | Hecho: sin window.statusBarColor; enableEdgeToEdge con íconos según el tema de la app; cada pantalla usa el padding de su Scaffold y los formularios imePadding |
 | UI-03 | Indicador de pasos en el detalle del grupo: Crear → Invitar → Sortear → Intercambio | Sugerido | No existe | Alta | 3 | Usuario | También funciona como tutorial (T-03) |
-| UI-04 | Avatares con iniciales de colores en la lista de miembros | Sugerido | No existe | Media | 3 | Usuario | Ver C-13 |
-| UI-05 | Tarjetas de la pantalla principal con miembros que faltan, días para el evento y presupuesto | Sugerido | Parcial | Media | 3 | Usuario | |
-| UI-06 | Pantalla sin grupos con ilustración y botones "Crear grupo" y "Unirme" | Sugerido | Parcial | Media | 3 | Usuario | Reemplaza el diálogo del botón + |
+| UI-04 | Avatares con iniciales de colores en la lista de miembros | Sugerido | Funciona | Media | 3 | Usuario | Hecho: lista de miembros, menú de perfil y tarjeta del grupo (memberNames, 0 lecturas). Ver C-13 |
+| UI-05 | Tarjetas de la pantalla principal con miembros que faltan, días para el evento y presupuesto | Sugerido | Funciona | Media | 3 | Usuario | Hecho: avatares, estado, fecha con cuenta regresiva, presupuesto en RD$ y personas que faltan para llegar a 3; todo del grupo que ya se escucha |
+| UI-06 | Pantalla sin grupos con ilustración y botones "Crear grupo" y "Unirme" | Sugerido | Funciona | Media | 3 | Usuario | Hecho: regalo dibujado con Canvas y colores del tema, botones "Crear grupo" y "Unirme con un código"; el botón + se oculta en esta pantalla y sigue con su diálogo cuando hay grupos |
 | UI-07 | Mover todos los textos a strings.xml | Sugerido | Funciona | Media | 3 | Sistema | Hecho: pantallas, diálogos, notificaciones y errores (ViewModels y repositorio con @ApplicationContext; groupDetailsError devuelve @StringRes). Plurales para miembros y días |
 | UI-08 | Accesibilidad: descripciones de íconos, tamaño de toque y contraste | Sugerido | Funciona | Media | 3 | Usuario | Hecho: descripción en los íconos con acción (null solo en decorativos), filas de casilla e interruptor como un solo control de 48 dp, alturas mínimas en vez de fijas para letra grande, headings, estado de preguntas y requisitos, borrar grupo desde las acciones de TalkBack. Contraste en UI-01 |
 | UI-09 | Pantalla de inicio (splash) con el logo | Sugerido | Funciona | Baja | 3 | Usuario | Hecho: core-splashscreen, tema Theme.AngelitoRD.Starting, logo ic_splash_logo sobre rojo de marca (#1A1111 en oscuro) |

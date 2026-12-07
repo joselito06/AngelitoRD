@@ -129,6 +129,10 @@
     <string name="group_unhide">Mostrar en mi lista</string>
     <string name="groups_show_hidden">Ver grupos ocultos (%1$d)</string>
     <string name="groups_hide_hidden">No mostrar los ocultos</string>
+    <!-- Grupos completados al final [V-04] -->
+    <string name="groups_archived">Archivados (%1$d)</string>
+    <string name="groups_archived_expanded">Abierto</string>
+    <string name="groups_archived_collapsed">Cerrado</string>
 
     <!-- Notificaciones de solicitudes [N-04, N-05] -->
     <string name="requests_notice_title">Quieren entrar a tu grupo</string>
