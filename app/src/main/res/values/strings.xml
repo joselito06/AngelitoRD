@@ -740,11 +740,33 @@
     <string name="repo_dissolve_after_event">No se puede disolver después de la fecha del evento</string>
     <string name="repo_only_admin_edit">Solo el administrador puede editar el grupo</string>
     <string name="repo_user_not_found">Usuario no encontrado</string>
+    <string name="repo_min_participants">Se necesitan al menos 3 participantes, sin contarte a ti (solo organizas)</string>
+    <string name="repo_exclusions_stuck">No se puede sortear: %1$s tiene exclusión con todos los demás. Quita alguna de sus exclusiones.</string>
+    <string name="repo_exclusions_impossible">No se puede sortear con estas exclusiones: no hay forma de que todos den y reciban. Quita alguna pareja e inténtalo de nuevo.</string>
+    <string name="repo_draw_settings_closed">Las opciones del sorteo solo se cambian antes de sortear</string>
+    <string name="repo_too_many_exclusions">El grupo ya tiene el máximo de %1$d exclusiones</string>
     <string name="repo_only_admin_reveal">Solo el administrador puede revelar</string>
     <string name="repo_no_draw_to_reveal">No hay sorteo para revelar</string>
     <string name="repo_reveal_needs_date">Para revelar, primero pon la fecha del evento</string>
     <string name="repo_reveal_too_soon">Podrás revelar desde el día del evento (%1$s)</string>
     <string name="repo_dissolve_revealed">Ya se reveló quién le regaló a quién: el sorteo no se puede disolver</string>
+    <string name="error_draw_settings">No se pudieron cambiar las opciones del sorteo</string>
+
+    <!-- Opciones del sorteo: solo organizo y exclusiones [S-09, S-10] -->
+    <string name="draw_settings_title">Opciones del sorteo</string>
+    <string name="organizer_only">Solo organizo</string>
+    <string name="organizer_only_hint">No das ni recibes regalo; sigues siendo el administrador. Se necesitan 3 participantes sin contarte.</string>
+    <string name="exclusions_title">Parejas que no pueden tocarse</string>
+    <string name="exclusions_empty">Ninguna. Úsalo para parejas o personas que viven juntas.</string>
+    <!-- %1$s y %2$s = nombres -->
+    <string name="exclusion_pair">%1$s y %2$s</string>
+    <string name="exclusion_remove">Quitar la exclusión de %1$s y %2$s</string>
+    <string name="exclusion_add">Agregar pareja</string>
+    <string name="exclusion_add_title">Agregar pareja</string>
+    <string name="exclusion_add_body">Elige dos personas que no deben regalarse entre sí.</string>
+    <string name="exclusion_already">Esa pareja ya está en la lista</string>
+    <string name="exclusions_visible_hint">Los miembros pueden ver esta lista.</string>
+    <string name="next_organizer_only">Tú solo organizas: no tienes angelito. Más abajo ves quién ya vio el suyo.</string>
     <string name="error_update_group">Error al actualizar grupo</string>
     <string name="error_reveal">No se pudo revelar</string>
     <string name="error_load_reveal">No se pudo cargar la lista</string>

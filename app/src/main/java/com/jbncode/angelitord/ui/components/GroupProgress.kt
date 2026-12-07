@@ -54,6 +54,7 @@ import com.jbncode.angelitord.utils.NextAction
 import com.jbncode.angelitord.utils.currentStep
 import com.jbncode.angelitord.utils.missingMembers
 import com.jbncode.angelitord.utils.nextAction
+import com.jbncode.angelitord.utils.participants
 
 private val stepLabels: List<Pair<GroupStep, Int>> = listOf(
     GroupStep.CREATE to R.string.steps_create,
@@ -218,7 +219,8 @@ private fun StepCircle(
 @Composable
 private fun NextActionMessage(group: AngelitoGroup, action: NextAction) {
     val missing = group.missingMembers()
-    val count = group.members.size
+    // Sin contar a quien solo organiza [S-10]
+    val count = group.participants().size
     val message = when (action) {
         NextAction.INVITE_AS_ADMIN ->
             if (missing > 0) pluralStringResource(R.plurals.next_invite_admin, missing, missing)
@@ -232,6 +234,7 @@ private fun NextActionMessage(group: AngelitoGroup, action: NextAction) {
         NextAction.PREPARE_GIFT -> stringResource(R.string.next_prepare_gift)
         NextAction.REVEAL_AS_ADMIN -> stringResource(R.string.next_reveal_admin)
         NextAction.SEE_REVEAL -> stringResource(R.string.next_see_reveal)
+        NextAction.ORGANIZER_ONLY -> stringResource(R.string.next_organizer_only)
         NextAction.FINISHED -> stringResource(R.string.next_finished)
     }
     // Antes del intercambio, la cuenta regresiva como recordatorio [V-05]
@@ -282,8 +285,10 @@ fun ViewedByCard(
     modifier: Modifier = Modifier
 ) {
     var expanded by rememberSaveable { mutableStateOf(false) }
-    val total = group.members.size
-    val viewed = group.members.count { it in group.viewedBy }
+    // Solo quienes participan tienen angelito [S-10]
+    val participants = group.participants()
+    val total = participants.size
+    val viewed = participants.count { it in group.viewedBy }
 
     Card(modifier = modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -331,7 +336,8 @@ fun ViewedByCard(
 
             if (expanded) {
                 // Primero quienes ya lo vieron; dentro de cada grupo, el orden de la lista de miembros
-                members.sortedByDescending { it.userId in group.viewedBy }.forEach { member ->
+                members.filter { it.userId in participants }
+                    .sortedByDescending { it.userId in group.viewedBy }.forEach { member ->
                     ViewedRow(member = member, hasViewed = member.userId in group.viewedBy)
                 }
             }

@@ -18,6 +18,12 @@ import com.jbncode.angelitord.utils.MAX_GROUP_NAME
 import com.jbncode.angelitord.utils.groupDetailsError
 import com.jbncode.angelitord.utils.hasEventPassed
 import com.jbncode.angelitord.utils.canReveal
+import com.jbncode.angelitord.utils.DrawResult
+import com.jbncode.angelitord.utils.MIN_GROUP_MEMBERS
+import com.jbncode.angelitord.utils.MAX_EXCLUSIONS
+import com.jbncode.angelitord.utils.activeExclusions
+import com.jbncode.angelitord.utils.exclusionKey
+import com.jbncode.angelitord.utils.participants
 import com.jbncode.angelitord.utils.formatEventDate
 import com.jbncode.angelitord.utils.adminCandidates
 import com.jbncode.angelitord.utils.daysInactive
@@ -552,7 +558,15 @@ class AngelitoRepository @Inject constructor(
             if (newAdminId !in group.adminCandidates()) {
                 throw Exception(str(R.string.repo_person_not_in_group))
             }
-            transaction.update(groupRef, "adminId", newAdminId)
+            // Antes del sorteo, "solo organizo" era decisión del admin anterior: vuelve a
+            // participar. Después del sorteo se deja: dice quién no tiene angelito. [S-10]
+            val resetOrganizer = group.organizerOnlyUid == adminId &&
+                (group.status == GroupStatus.PENDING || group.status == GroupStatus.READY)
+            if (resetOrganizer) {
+                transaction.update(groupRef, mapOf("adminId" to newAdminId, "organizerOnlyUid" to ""))
+            } else {
+                transaction.update(groupRef, "adminId", newAdminId)
+            }
         }.await()
         Result.success(Unit)
     } catch (e: Exception) {
@@ -722,13 +736,27 @@ class AngelitoRepository @Inject constructor(
                     throw Exception(str(R.string.repo_not_ready))
                 }
 
-                if (group.members.size < 3) {
-                    throw Exception(str(R.string.repo_min_members))
+                // Sin contar a quien solo organiza [S-10]
+                val participants = group.participants()
+                if (participants.size < MIN_GROUP_MEMBERS) {
+                    throw Exception(
+                        str(if (group.organizerOnlyUid.isNotEmpty()) R.string.repo_min_participants else R.string.repo_min_members)
+                    )
                 }
 
-                // Generar asignaciones (todos dan y reciben, nadie se toca a sí mismo)
-                val assignments = AngelitoAssigner.assignAngelitos(group.members)
-                if (!AngelitoAssigner.validateAssignments(assignments)) {
+                // Todos dan y reciben, nadie se toca a sí mismo ni a su exclusión [S-02, S-09]
+                val exclusions = group.activeExclusions()
+                val assignments = when (val result = AngelitoAssigner.assign(participants, exclusions)) {
+                    is DrawResult.Success -> result.assignments
+                    is DrawResult.Impossible -> throw Exception(
+                        result.stuck?.let {
+                            val name = group.memberNames[it].orEmpty().ifEmpty { str(R.string.member_deleted) }
+                            str(R.string.repo_exclusions_stuck, name)
+                        }
+                            ?: str(R.string.repo_exclusions_impossible)
+                    )
+                }
+                if (!AngelitoAssigner.validateAssignments(assignments, participants, exclusions)) {
                     throw Exception(str(R.string.repo_draw_failed))
                 }
 
@@ -808,6 +836,50 @@ class AngelitoRepository @Inject constructor(
         } catch (e: Exception) {
             Result.failure(e)
         }
+    }
+
+    /**
+     * "Solo organizo": el admin no da ni recibe regalo. Solo antes del sorteo. [S-10]
+     */
+    suspend fun setOrganizerOnly(groupId: String, adminId: String, enabled: Boolean): Result<Unit> =
+        updateDrawSettings(groupId, adminId) { groupRef ->
+            groupRef.update("organizerOnlyUid", if (enabled) adminId else "")
+        }
+
+    /** Agregar o quitar una pareja que no puede tocarse. Solo antes del sorteo. [S-09] */
+    suspend fun setExclusion(groupId: String, adminId: String, a: String, b: String, excluded: Boolean): Result<Unit> =
+        updateDrawSettings(
+            groupId, adminId,
+            check = { group ->
+                // El límite solo frena agregar; quitar siempre se puede. Igual en firestore.rules.
+                if (excluded && group.exclusions.size >= MAX_EXCLUSIONS) {
+                    throw Exception(str(R.string.repo_too_many_exclusions, MAX_EXCLUSIONS))
+                }
+            }
+        ) { groupRef ->
+            val key = exclusionKey(a, b)
+            groupRef.update("exclusions", if (excluded) FieldValue.arrayUnion(key) else FieldValue.arrayRemove(key))
+        }
+
+    /** Las opciones del sorteo solo las cambia el admin y solo con el grupo abierto. */
+    private suspend fun updateDrawSettings(
+        groupId: String,
+        adminId: String,
+        check: (AngelitoGroup) -> Unit = {},
+        write: (com.google.firebase.firestore.DocumentReference) -> com.google.android.gms.tasks.Task<Void>
+    ): Result<Unit> = try {
+        val groupRef = groupsCollection.document(groupId)
+        val group = groupRef.get().await().toObject<AngelitoGroup>()
+            ?: throw Exception(str(R.string.repo_group_not_found))
+        if (group.adminId != adminId) throw Exception(str(R.string.repo_only_admin_edit))
+        if (group.status != GroupStatus.PENDING && group.status != GroupStatus.READY) {
+            throw Exception(str(R.string.repo_draw_settings_closed))
+        }
+        check(group)
+        write(groupRef).await()
+        Result.success(Unit)
+    } catch (e: Exception) {
+        Result.failure(e)
     }
 
     /**

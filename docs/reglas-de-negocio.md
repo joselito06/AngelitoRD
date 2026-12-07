@@ -102,7 +102,9 @@ Las tres condiciones se validan en `firestore.rules` con la hora del servidor (`
 
 ## 8. Sorteo
 
-1. ✅ Solo el admin, solo en estado `READY`, mínimo 3 miembros. [S-01]
+1. ✅ Solo el admin, solo en estado `READY`, mínimo 3 **participantes** (miembros sin contar a quien solo organiza, punto 7). [S-01]
+   - Las reglas cuentan los participantes al pasar a `ASSIGNED`. Antes solo exigían el estado `READY`, que el admin podía poner con menos de 3 miembros.
+   - `READY` guardado sigue significando "3 o más miembros". Si con "solo organizo" quedan menos de 3 participantes, la app lo muestra como `PENDING` y no ofrece sortear.
 2. ✅ Nadie se toca a sí mismo y todos dan y reciben. [S-02]
 3. ✅ **Las asignaciones son secretas:** cada miembro solo puede leer la suya. Se guardan en `angelito_groups/{id}/assignments/{giverId}` = `{ receiverId }`, nunca en el documento del grupo. [S-03]
    - El sorteo se hace **en la app del admin**, en una sola transacción, porque seguimos en el plan Spark (sin Cloud Functions).
@@ -119,7 +121,17 @@ Las tres condiciones se validan en `firestore.rules` con la hora del servidor (`
    - ✅ Al disolver, se quitan del grupo los usuarios anonimizados ("Usuario eliminado"): solo seguían ahí para no romper el ciclo. Si quedan menos de 3, el grupo vuelve a `PENDING`. Las reglas solo dejan **quitar** miembros al disolver, nunca agregar. [S-12]
    - ✅ El grupo **sigue bloqueado** al disolver; la app se lo avisa al admin (sección 4.3). [S-13]
    - ✅ Después de **revelar** ya no se puede disolver: el secreto ya se contó. [V-02]
-6. 🆕 Opcionales: exclusiones (personas que no pueden tocarse, ej. parejas) [S-09] y admin "solo organizo" que no participa [S-10].
+6. ✅ **Exclusiones:** el admin marca parejas que no pueden tocarse (por ejemplo, parejas o personas que viven juntas). Ninguna de las dos le regala a la otra. [S-09]
+   - Se guardan en el grupo como `exclusions: ["uidA|uidB"]` (los dos uid ordenados), hasta 100. Solo el admin las cambia y solo antes del sorteo.
+   - `AngelitoAssigner` las respeta. Si es imposible cumplirlas, **no se sortea** y la app dice por qué: quién tiene exclusión con todos, o que la combinación no deja que todos den y reciban. El admin lo ve antes de tocar "Sortear".
+   - Las reglas rechazan cualquier asignación que una a una pareja excluida, en los dos sentidos.
+   - No son secretas: los miembros pueden leerlas, porque están en el documento del grupo.
+   - Las de alguien que ya no participa (salió, o ahora solo organiza) se ignoran.
+7. ✅ **"Solo organizo":** el admin puede no participar en el sorteo. Sigue siendo admin, pero no da ni recibe regalo, no tiene angelito ni lista de deseos, y no cuenta para el mínimo de 3. [S-10]
+   - Se guarda **quién** organiza (`organizerOnlyUid`), no un sí o no, para que siga siendo correcto si después cambia el admin.
+   - Solo antes del sorteo y solo el propio admin puede marcarse. Si pasa la administración antes del sorteo, la opción se apaga.
+   - Las reglas rechazan cualquier asignación en la que esa persona dé o reciba.
+8. ✅ Las exclusiones y "solo organizo" no pueden cambiar en la misma escritura del sorteo, porque las asignaciones se revisan contra ellas.
 
 ## 9. Mi angelito
 

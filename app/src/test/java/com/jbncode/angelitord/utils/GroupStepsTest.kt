@@ -40,6 +40,16 @@ class GroupStepsTest {
     }
 
     @Test
+    fun `quien solo organiza no tiene angelito, pero revela el dia del evento`() {
+        val hour = 60 * 60 * 1000L
+        val event = 1_800_000_000_000L - (1_800_000_000_000L % (24 * hour))
+        val drawn = group.copy(organizerOnlyUid = "admin", eventDate = event)
+        assertEquals(NextAction.ORGANIZER_ONLY, drawn.nextAction(GroupStatus.ASSIGNED, "admin", event - hour))
+        assertEquals(NextAction.REVEAL_AS_ADMIN, drawn.nextAction(GroupStatus.ASSIGNED, "admin", event + 5 * hour))
+        assertEquals(NextAction.SEE_ANGELITO, drawn.nextAction(GroupStatus.ASSIGNED, "ana", event - hour))
+    }
+
+    @Test
     fun `el admin puede revelar desde la medianoche de RD del dia del evento`() {
         val hour = 60 * 60 * 1000L
         val event = 1_800_000_000_000L - (1_800_000_000_000L % (24 * hour)) // medianoche UTC

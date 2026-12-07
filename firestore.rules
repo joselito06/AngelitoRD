@@ -205,6 +205,8 @@ service cloud.firestore {
         && request.resource.data.get('pendingRequests', []).size() == 0
         && isGroupNameOk() && isBudgetOk() && isEventDateOk()
         && wishesAfter().size() == 0
+        && request.resource.data.get('exclusions', []).size() == 0
+        && request.resource.data.get('organizerOnlyUid', '') in ['', uid()]
         && request.resource.data.get('memberNames', {}).keys().hasOnly([uid()])
         && (!(uid() in request.resource.data.get('memberNames', {}))
             || isValidName(request.resource.data.memberNames[uid()]));
@@ -294,6 +296,28 @@ service cloud.firestore {
           || !(request.resource.data.status in ['READY', 'PENDING'])
           || !eventHasPassed();
       }
+      // ---- Opciones del sorteo [S-09, S-10] ----
+      // exclusions = ["uidA|uidB"] (ordenados): parejas que no pueden tocarse.
+      // organizerOnlyUid = el admin que solo organiza (no da ni recibe), o "".
+      // Solo el admin (isAdminUpdate), solo con el grupo abierto y sin sortear en la misma
+      // escritura. Las reglas no revisan cada exclusión (no pueden recorrer la lista): una
+      // mal escrita no coincide con nadie y no hace nada. Igual que DrawSettings.kt.
+      function drawSettingsOk() {
+        return (isUnchanged('exclusions') && isUnchanged('organizerOnlyUid'))
+          || (isOpenForChanges()
+              && request.resource.data.status in ['PENDING', 'READY']
+              && request.resource.data.get('exclusions', []) is list
+              && (request.resource.data.get('exclusions', []).size() <= 100
+                  || request.resource.data.get('exclusions', []).size()
+                       < resource.data.get('exclusions', []).size())
+              && request.resource.data.get('organizerOnlyUid', '') in ['', resource.data.adminId]);
+      }
+      // Participantes del sorteo: los miembros menos quien solo organiza. Mínimo 3. [S-01, S-10]
+      function participantCount() {
+        return request.resource.data.members.size()
+          - (request.resource.data.get('organizerOnlyUid', '') in request.resource.data.members ? 1 : 0);
+      }
+
       // Revelar quién le regaló a quién [V-02]. En REVEALED todos los miembros leen todas
       // las asignaciones, así que pasar a REVEALED antes de tiempo dejaría al admin ver el
       // sorteo completo. Por eso:
@@ -439,13 +463,19 @@ service cloud.firestore {
           && editedDetailsOk()
           && dissolveDateOk()
           && revealOk()
+          && drawSettingsOk()
           && keepsNoNewAssignmentsMap()
           && adminNamesOk()
           && adminWishesOk()
           && (request.resource.data.status != 'ASSIGNED'
               || resource.data.status == 'ASSIGNED'
               || (request.resource.data.get('isLocked', false) == true
-                  && request.resource.data.get('assignments', {}).size() == 0));
+                  && request.resource.data.get('assignments', {}).size() == 0
+                  // Al sortear: 3 participantes o más, y las opciones no cambian en la
+                  // misma escritura (las asignaciones se revisan contra ellas) [S-01, S-09, S-10]
+                  && participantCount() >= 3
+                  && isUnchanged('exclusions')
+                  && isUnchanged('organizerOnlyUid')));
       }
 
       allow update: if isSignedIn()
@@ -528,6 +558,10 @@ service cloud.firestore {
         function groupAfter() {
           return getAfter(groupPath()).data;
         }
+        // Igual que exclusionKey en DrawSettings.kt [S-09]
+        function pairKey(a, b) {
+          return a < b ? a + '|' + b : b + '|' + a;
+        }
 
         // LEER: solo la mía. Cuando el grupo está en REVEALED, todos los
         // miembros ven todas (lista completa del día del evento). [V-02]
@@ -553,7 +587,12 @@ service cloud.firestore {
           && request.resource.data.keys().hasOnly(['receiverId'])
           && request.resource.data.receiverId is string
           && request.resource.data.receiverId in groupBefore().members
-          && request.resource.data.receiverId != giverId;
+          && request.resource.data.receiverId != giverId
+          // Quien solo organiza no da ni recibe [S-10]
+          && giverId != groupAfter().get('organizerOnlyUid', '')
+          && request.resource.data.receiverId != groupAfter().get('organizerOnlyUid', '')
+          // Nadie le regala a alguien con quien tiene una exclusión [S-09]
+          && !(pairKey(giverId, request.resource.data.receiverId) in groupAfter().get('exclusions', []));
 
         // BORRAR: el admin, al disolver el sorteo (el grupo vuelve a READY/PENDING en
         // la misma operación) o al eliminar el grupo. Y cada quien la suya, al salir de

@@ -76,6 +76,7 @@ import com.jbncode.angelitord.ui.components.eventCountdownText
 import com.jbncode.angelitord.utils.daysUntilEvent
 import com.jbncode.angelitord.utils.missingMembers
 import com.jbncode.angelitord.utils.formatBudget
+import com.jbncode.angelitord.utils.isParticipant
 import com.jbncode.angelitord.ui.screens.AboutScreen
 import com.jbncode.angelitord.ui.screens.CreateGroupScreen
 import com.jbncode.angelitord.ui.screens.EditGroupScreen
@@ -853,7 +854,9 @@ fun GroupsList(
             SwipeToDeleteGroupCard(
                 group = group,
                 isAdmin = isAdmin,
-                hasUnseenDraw = group.toDrawState().hasUnseenDraw(seenDraws),
+                // Quien solo organiza no tiene angelito que ver [S-10]
+                hasUnseenDraw = group.isParticipant(currentUserId) &&
+                    group.toDrawState().hasUnseenDraw(seenDraws),
                 onClick = { onGroupClick(group.groupId) },
                 onDelete = { onDeleteGroup(group.groupId) }
             )

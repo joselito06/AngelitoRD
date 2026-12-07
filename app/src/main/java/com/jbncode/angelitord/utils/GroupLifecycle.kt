@@ -73,9 +73,16 @@ fun AngelitoGroup.isCompleted(now: Long = System.currentTimeMillis()): Boolean {
     return now > end
 }
 
-/** El estado que ve el usuario. [V-03] */
-fun AngelitoGroup.displayStatus(now: Long = System.currentTimeMillis()): GroupStatus =
-    if (isCompleted(now)) GroupStatus.COMPLETED else status
+/**
+ * El estado que ve el usuario. [V-03]
+ * READY guardado = 3 o más miembros; si el admin solo organiza y quedan menos de 3
+ * participantes, todavía no se puede sortear: se muestra como PENDING. [S-10]
+ */
+fun AngelitoGroup.displayStatus(now: Long = System.currentTimeMillis()): GroupStatus = when {
+    isCompleted(now) -> GroupStatus.COMPLETED
+    status == GroupStatus.READY && participants().size < MIN_GROUP_MEMBERS -> GroupStatus.PENDING
+    else -> status
+}
 
 /** El evento todavía no pasa (o no tiene fecha): se puede reclamar la administración. [M-10] */
 fun AngelitoGroup.isBeforeEvent(now: Long = System.currentTimeMillis()): Boolean =

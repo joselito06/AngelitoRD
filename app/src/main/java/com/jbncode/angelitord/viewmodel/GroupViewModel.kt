@@ -671,6 +671,26 @@ class GroupViewModel @Inject constructor(
         }
     }
 
+    /** "Solo organizo": el admin no participa en el sorteo. El grupo en vivo trae el cambio. [S-10] */
+    fun setOrganizerOnly(groupId: String, adminId: String, enabled: Boolean) {
+        viewModelScope.launch {
+            repository.angelitoRepository.setOrganizerOnly(groupId, adminId, enabled)
+                .onFailure { error ->
+                    _uiState.value = GroupUiState.Error(error.message ?: str(R.string.error_draw_settings))
+                }
+        }
+    }
+
+    /** Agregar o quitar una pareja que no puede tocarse. [S-09] */
+    fun setExclusion(groupId: String, adminId: String, a: String, b: String, excluded: Boolean) {
+        viewModelScope.launch {
+            repository.angelitoRepository.setExclusion(groupId, adminId, a, b, excluded)
+                .onFailure { error ->
+                    _uiState.value = GroupUiState.Error(error.message ?: str(R.string.error_draw_settings))
+                }
+        }
+    }
+
     /** Revelar quién le regaló a quién (solo admin, desde el día del evento). [V-02] */
     fun revealGroup(groupId: String, adminId: String) {
         viewModelScope.launch {

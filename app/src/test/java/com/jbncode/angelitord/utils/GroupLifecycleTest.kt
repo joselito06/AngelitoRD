@@ -47,7 +47,7 @@ class GroupLifecycleTest {
 
     @Test
     fun `sin sorteo no se completa`() {
-        val group = AngelitoGroup(status = GroupStatus.READY, eventDate = event)
+        val group = AngelitoGroup(status = GroupStatus.READY, eventDate = event, members = listOf("a", "b", "c"))
         assertEquals(GroupStatus.READY, group.displayStatus(event + days(30)))
     }
 

@@ -26,6 +26,12 @@ data class AngelitoGroup(
     val viewedBy: List<String> = emptyList(),
     // uid -> nombre de quienes no pueden volver a solicitar (bloqueados y expulsados). [E-10]
     val blocked: Map<String, String> = emptyMap(),
+    // Parejas que no pueden tocarse entre sí, como "uidA|uidB" (ordenados). Solo antes del
+    // sorteo. Las ven todos los miembros (no son secretas). [S-09]
+    val exclusions: List<String> = emptyList(),
+    // uid del admin que "solo organiza": no da ni recibe regalo. "" = todos participan. Es
+    // un uid y no un sí/no para que siga siendo correcto si después cambia el admin. [S-10]
+    val organizerOnlyUid: String = "",
     val status: GroupStatus = GroupStatus.PENDING,
     // Las asignaciones NO van aquí: están en angelito_groups/{id}/assignments/{giverId}
     // y cada miembro solo puede leer la suya. [S-03]

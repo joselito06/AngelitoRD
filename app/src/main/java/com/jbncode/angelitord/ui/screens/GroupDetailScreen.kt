@@ -46,6 +46,9 @@ import com.jbncode.angelitord.ui.components.ViewedByCard
 import com.jbncode.angelitord.ui.components.AdminRevealCard
 import com.jbncode.angelitord.ui.components.RevealedListCard
 import com.jbncode.angelitord.ui.components.GiftReveal
+import com.jbncode.angelitord.ui.components.DrawSettingsCard
+import com.jbncode.angelitord.utils.isParticipant
+import com.jbncode.angelitord.utils.participants
 import com.jbncode.angelitord.utils.formatBudget
 import com.jbncode.angelitord.utils.placeText
 import androidx.activity.compose.BackHandler
@@ -245,7 +248,9 @@ fun GroupDetailScreen(
     }
 
     val currentGroup = group
-    val showDrawButton = currentGroup?.adminId == currentUserId && currentGroup?.status == GroupStatus.READY
+    // displayStatus: con "solo organizo" y menos de 3 participantes todavía no se sortea [S-10]
+    val showDrawButton = currentGroup?.adminId == currentUserId && currentGroup?.displayStatus() == GroupStatus.READY
+    val isParticipant = currentGroup?.isParticipant(currentUserId) == true
 
     Scaffold(
         topBar = {
@@ -488,6 +493,20 @@ fun GroupDetailScreen(
                                 )
                                 Spacer(modifier = Modifier.height(16.dp))
                             }
+                            // Solo organizo y exclusiones, antes del sorteo [S-09, S-10]
+                            if (groupData.status == GroupStatus.PENDING || groupData.status == GroupStatus.READY) {
+                                item {
+                                    DrawSettingsCard(
+                                        group = groupData,
+                                        currentUserId = currentUserId,
+                                        onOrganizerOnlyChange = { viewModel.setOrganizerOnly(groupId, currentUserId, it) },
+                                        onExclusionChange = { a, b, excluded ->
+                                            viewModel.setExclusion(groupId, currentUserId, a, b, excluded)
+                                        }
+                                    )
+                                    Spacer(modifier = Modifier.height(16.dp))
+                                }
+                            }
                         }
 
                         // A-01: ver a quién le regalo con el sorteo hecho y también después de revelarlo
@@ -495,8 +514,9 @@ fun GroupDetailScreen(
                                     groupData.status == GroupStatus.REVEALED) &&
                             currentUserId != null
                         ) {
-                            // N-06: aviso hasta que el usuario vea su angelito de este sorteo
-                            if (groupData.toDrawState().hasUnseenDraw(seenDraws)) {
+                            // N-06: aviso hasta que el usuario vea su angelito de este sorteo.
+                            // Quien solo organiza no tiene angelito [S-10]
+                            if (isParticipant && groupData.toDrawState().hasUnseenDraw(seenDraws)) {
                                 item {
                                     DrawNoticeBanner(
                                         onClick = { viewModel.getMyAssignment(groupId, currentUserId) }
@@ -504,11 +524,13 @@ fun GroupDetailScreen(
                                     Spacer(modifier = Modifier.height(8.dp))
                                 }
                             }
-                            item {
-                                MyAssignmentCard(
-                                    onClick = { viewModel.getMyAssignment(groupId, currentUserId) }
-                                )
-                                Spacer(modifier = Modifier.height(16.dp))
+                            if (isParticipant) {
+                                item {
+                                    MyAssignmentCard(
+                                        onClick = { viewModel.getMyAssignment(groupId, currentUserId) }
+                                    )
+                                    Spacer(modifier = Modifier.height(16.dp))
+                                }
                             }
                             // Quiénes ya abrieron su angelito, sin ver a quién le tocó [M-14]
                             if (groupData.adminId == currentUserId) {
@@ -539,8 +561,8 @@ fun GroupDetailScreen(
                             }
                         }
 
-                        // Mi lista de deseos [A-02]
-                        if (currentUserId != null) {
+                        // Mi lista de deseos [A-02]. A quien solo organiza nadie le regala [S-10]
+                        if (currentUserId != null && isParticipant) {
                             item {
                                 MyWishlistCard(
                                     wishlist = groupData.wishlists[currentUserId].orEmpty(),
@@ -819,8 +841,8 @@ fun GroupDetailScreen(
 
     if (showDissolveDrawDialog && currentUserId != null && currentGroup != null) {
         DissolveDrawDialog(
-            viewedCount = currentGroup.viewedBy.count { it in currentGroup.members },
-            memberCount = currentGroup.members.size,
+            viewedCount = currentGroup.participants().count { it in currentGroup.viewedBy },
+            memberCount = currentGroup.participants().size,
             onDismiss = { showDissolveDrawDialog = false },
             onConfirm = {
                 viewModel.dissolveDraw(groupId, currentUserId)

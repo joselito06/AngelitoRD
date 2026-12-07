@@ -83,7 +83,9 @@ class GroupChangesWorker(
         )
         prefs.saveGroupSnapshot(userId, snapshot)
 
-        changes.forEach { change ->
+        // "Ya puedes ver a quién le regalas" no aplica a quien solo organiza [S-10]
+        val organizerOf = groups.filter { it.organizerOnlyUid == userId }.map { it.groupId }.toSet()
+        changes.filterNot { it.type == DrawChangeType.DRAWN && it.group.groupId in organizerOf }.forEach { change ->
             val (titleRes, bodyRes) = when (change.type) {
                 DrawChangeType.DRAWN ->
                     R.string.draw_notice_drawn_title to R.string.draw_notice_drawn_body

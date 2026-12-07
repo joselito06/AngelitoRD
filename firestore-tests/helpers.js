@@ -45,6 +45,8 @@ export function groupData({ adminId, members, status, ...extra }) {
     wishlists: {},
     viewedBy: [],
     blocked: {},
+    exclusions: [],
+    organizerOnlyUid: "",
     status: status ?? (members.length >= 3 ? "READY" : "PENDING"),
     drawnAt: null,
     budget: null,
@@ -123,6 +125,26 @@ export function isCompleted(g, now = Date.now()) {
 
 export const hasEventPassed = (eventDate, now = Date.now()) =>
   eventDate != null && now > eventDate + EVENT_DAY_MS;
+
+/** Copias de DrawSettings.kt. [S-09, S-10] */
+export const exclusionKey = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
+export const participants = (g) => g.members.filter((m) => m !== (g.organizerOnlyUid ?? ""));
+
+/**
+ * Copia simple de AngelitoAssigner: permutaciones al azar hasta una que cumpla todo.
+ * Suficiente para las pruebas (pocas personas); null = imposible.
+ */
+export function assign(people, exclusions = []) {
+  const forbidden = new Set(exclusions);
+  const ok = (g, r) => g !== r && !forbidden.has(exclusionKey(g, r));
+  for (let i = 0; i < 5000; i++) {
+    const receivers = shuffled(people);
+    if (people.every((g, j) => ok(g, receivers[j]))) {
+      return Object.fromEntries(people.map((g, j) => [g, receivers[j]]));
+    }
+  }
+  return null;
+}
 
 /** Copia de canReveal (GroupLifecycle.kt). [V-02] */
 export const canReveal = (eventDate, now = Date.now()) =>
@@ -411,8 +433,22 @@ export const app = {
     await runTransaction(fs, async (tx) => {
       const g = await getGroupAsAdmin(tx, fs, groupId, adminId);
       if (!adminCandidates(g).includes(newAdminId)) throw new Error("Esa persona ya no está en el grupo");
-      tx.update(groupRef(fs, groupId), "adminId", newAdminId);
+      // Antes del sorteo, "solo organizo" del admin anterior se apaga [S-10]
+      if (g.organizerOnlyUid === adminId && !isDrawn(g)) {
+        tx.update(groupRef(fs, groupId), { adminId: newAdminId, organizerOnlyUid: "" });
+      } else {
+        tx.update(groupRef(fs, groupId), "adminId", newAdminId);
+      }
     });
+  },
+
+  // ---- Opciones del sorteo [S-09, S-10] ----
+  async setOrganizerOnly(fs, groupId, adminId, enabled) {
+    await updateDoc(groupRef(fs, groupId), "organizerOnlyUid", enabled ? adminId : "");
+  },
+  async setExclusion(fs, groupId, a, b, excluded) {
+    const key = exclusionKey(a, b);
+    await updateDoc(groupRef(fs, groupId), "exclusions", excluded ? arrayUnion(key) : arrayRemove(key));
   },
   async claimAdmin(fs, groupId, uid) {
     const g = (await getDoc(groupRef(fs, groupId))).data();
@@ -474,10 +510,12 @@ export const app = {
       const g = (await tx.get(groupRef(fs, groupId))).data();
       if (!g) throw new Error("Grupo no encontrado");
       if (g.status !== "READY") throw new Error("El grupo no está listo para el sorteo");
-      if (g.members.length < 3) throw new Error("Se necesitan al menos 3 miembros");
-      const order = shuffled(g.members);
-      order.forEach((giver, i) => {
-        tx.set(assignmentRef(fs, groupId, giver), { receiverId: order[(i + 1) % order.length] });
+      const people = participants(g);
+      if (people.length < 3) throw new Error("Se necesitan al menos 3 participantes");
+      const pairs = assign(people, g.exclusions ?? []);
+      if (!pairs) throw new Error("No se puede sortear con estas exclusiones");
+      Object.entries(pairs).forEach(([giver, receiver]) => {
+        tx.set(assignmentRef(fs, groupId, giver), { receiverId: receiver });
       });
       (g.pendingRequests ?? []).forEach((uid) => tx.delete(requestRef(fs, groupId, uid)));
       tx.update(groupRef(fs, groupId), {

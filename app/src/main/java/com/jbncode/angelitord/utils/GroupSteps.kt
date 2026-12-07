@@ -50,6 +50,9 @@ enum class NextAction {
     /** Ya se reveló: ver la lista completa. [V-02] */
     SEE_REVEAL,
 
+    /** Admin que solo organiza, con el sorteo hecho: no tiene angelito. [S-10] */
+    ORGANIZER_ONLY,
+
     /** El intercambio terminó. */
     FINISHED
 }
@@ -69,6 +72,9 @@ fun AngelitoGroup.nextAction(
         GroupStatus.PENDING -> if (isAdmin) NextAction.INVITE_AS_ADMIN else NextAction.WAIT_FOR_MEMBERS
         GroupStatus.READY -> if (isAdmin) NextAction.DRAW_AS_ADMIN else NextAction.WAIT_FOR_DRAW
         GroupStatus.ASSIGNED -> when {
+            // Quien solo organiza no tiene angelito [S-10]; el día del evento revela igual
+            !isParticipant(userId) -> if (isAdmin && canReveal(eventDate, now)) NextAction.REVEAL_AS_ADMIN
+                else NextAction.ORGANIZER_ONLY
             // Primero su propio angelito; después, el día del evento, revelar [V-02]
             !hasViewed -> NextAction.SEE_ANGELITO
             isAdmin && canReveal(eventDate, now) -> NextAction.REVEAL_AS_ADMIN

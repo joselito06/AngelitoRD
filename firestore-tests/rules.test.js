@@ -5,11 +5,11 @@ import { after, before, beforeEach, describe, test } from "node:test";
 import assert from "node:assert/strict";
 import { assertFails, assertSucceeds } from "@firebase/rules-unit-testing";
 import {
-  arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, getDocs, query, runTransaction, setDoc,
-  Timestamp, updateDoc, where, writeBatch,
+  arrayRemove, arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, getDocs, query, runTransaction,
+  serverTimestamp, setDoc, Timestamp, updateDoc, where, writeBatch,
 } from "firebase/firestore";
 import {
-  app, count, createEnv, cycle, DAY, drawnGroupData, eventDateInDays, groupData, nameOf, read,
+  app, count, createEnv, cycle, DAY, drawnGroupData, eventDateInDays, exclusionKey, groupData, nameOf, read,
   seed, seedGroup,
 } from "./helpers.js";
 
@@ -641,6 +641,134 @@ describe("Revelar quién le regaló a quién [V-02]", () => {
     await drawnGroup([A, B, C], { eventDate: eventDateInDays(0), status: "REVEALED" });
     await assertSucceeds(updateDoc(gdoc(as(A)), { description: "Gracias a todos" }));
     await assertSucceeds(app.saveWishlist(as(B), G, B, "Un libro"));
+  });
+});
+
+// =====================================================================================
+describe("Opciones del sorteo: exclusiones y solo organizo [S-09, S-10]", () => {
+  /** Sorteo escrito a mano (sin AngelitoAssigner), para probar lo que las reglas frenan. */
+  function drawWith(fs, pairs, extraGroupUpdates = {}) {
+    return runTransaction(fs, async (tx) => {
+      for (const [giver, receiver] of Object.entries(pairs)) {
+        tx.set(doc(fs, "angelito_groups", G, "assignments", giver), { receiverId: receiver });
+      }
+      tx.update(gdoc(fs), {
+        status: "ASSIGNED", isLocked: true, pendingRequests: [], viewedBy: [],
+        drawnAt: serverTimestamp(), ...extraGroupUpdates,
+      });
+    });
+  }
+
+  test("✅ el admin activa 'solo organizo' y agrega y quita exclusiones antes del sorteo", async () => {
+    await openGroup([A, B, C, D]);
+    await assertSucceeds(app.setOrganizerOnly(as(A), G, A, true));
+    await assertSucceeds(app.setExclusion(as(A), G, C, B, true));
+    let g = await read(env, `angelito_groups/${G}`);
+    assert.equal(g.organizerOnlyUid, A);
+    assert.deepEqual(g.exclusions, [exclusionKey(B, C)]);
+    await assertSucceeds(app.setExclusion(as(A), G, B, C, false));
+    await assertSucceeds(app.setOrganizerOnly(as(A), G, A, false));
+    g = await read(env, `angelito_groups/${G}`);
+    assert.deepEqual(g.exclusions, []);
+    assert.equal(g.organizerOnlyUid, "");
+  });
+
+  test("❌ un miembro cambia las opciones, o marca a otra persona como 'solo organiza'", async () => {
+    await openGroup([A, B, C, D]);
+    await assertFails(app.setExclusion(as(B), G, B, C, true));
+    await assertFails(app.setOrganizerOnly(as(B), G, B, true));
+    await assertFails(updateDoc(gdoc(as(A)), { organizerOnlyUid: B }));
+  });
+
+  test("❌ cambiar las opciones con el grupo sorteado", async () => {
+    await drawnGroup([A, B, C, D]);
+    await assertFails(app.setExclusion(as(A), G, B, C, true));
+    await assertFails(app.setOrganizerOnly(as(A), G, A, true));
+  });
+
+  test("✅ 'solo organizo': el admin no da ni recibe y los demás sí", async () => {
+    await openGroup([A, B, C, D], { organizerOnlyUid: A });
+    await assertSucceeds(app.performDraw(as(A), G));
+    assert.equal(await count(env, `angelito_groups/${G}/assignments`), 3);
+    assert.equal(await read(env, `angelito_groups/${G}/assignments/${A}`), undefined);
+    for (const uid of [B, C, D]) {
+      const receiver = await assertSucceeds(app.getMyAssignment(as(uid), G, uid));
+      assert.ok([B, C, D].includes(receiver) && receiver !== uid);
+    }
+  });
+
+  // Control: sin esto, los ❌ de abajo podrían pasar porque drawWith falla por otra razón
+  test("✅ control: un sorteo escrito a mano y correcto sí se acepta", async () => {
+    await openGroup([A, B, C]);
+    await assertSucceeds(drawWith(as(A), { [A]: B, [B]: C, [C]: A }));
+  });
+
+  test("✅ control: a mano, con 'solo organizo' y una exclusión, cumpliendo las dos", async () => {
+    // A organiza; B y C no pueden tocarse: B→D→C→X→B no los junta
+    await openGroup([A, B, C, D, X], { organizerOnlyUid: A, exclusions: [exclusionKey(B, C)] });
+    await assertSucceeds(drawWith(as(A), { [B]: D, [D]: C, [C]: X, [X]: B }));
+  });
+
+  test("❌ 'solo organizo' con menos de 3 participantes (admin + 2)", async () => {
+    await openGroup([A, B, C], { organizerOnlyUid: A });
+    await assert.rejects(app.performDraw(as(A), G)); // la app lo frena
+    await assertFails(drawWith(as(A), { [B]: C, [C]: B })); // y las reglas también
+  });
+
+  test("❌ sortear con 2 miembros aunque el estado diga READY [S-01]", async () => {
+    await openGroup([A, B], { status: "READY" });
+    await assertFails(drawWith(as(A), { [A]: B, [B]: A }));
+  });
+
+  test("❌ darle (o asignarle) regalo a quien solo organiza", async () => {
+    await openGroup([A, B, C, D], { organizerOnlyUid: A });
+    await assertFails(drawWith(as(A), { [B]: C, [C]: D, [D]: A }));
+    await assertFails(drawWith(as(A), { [A]: B, [B]: C, [C]: D, [D]: A }));
+  });
+
+  test("✅ el sorteo respeta las exclusiones (100 sorteos con 6 personas)", async () => {
+    const people = [A, B, C, D, X, "fede"];
+    for (let i = 0; i < 100; i++) {
+      await env.clearFirestore();
+      await openGroup(people, { exclusions: [exclusionKey(A, B), exclusionKey(C, D)] });
+      await assertSucceeds(app.performDraw(as(A), G));
+      for (const [g, r] of [[A, B], [B, A], [C, D], [D, C]]) {
+        assert.notEqual((await read(env, `angelito_groups/${G}/assignments/${g}`)).receiverId, r);
+      }
+    }
+  });
+
+  test("❌ escribir a mano un sorteo que rompe una exclusión (en cualquier sentido)", async () => {
+    await openGroup([A, B, C], { exclusions: [exclusionKey(A, B)] });
+    await assertFails(drawWith(as(A), { [A]: B, [B]: C, [C]: A }));
+    await assertFails(drawWith(as(A), { [A]: C, [C]: B, [B]: A }));
+  });
+
+  test("❌ cambiar las opciones en la misma escritura del sorteo", async () => {
+    await openGroup([A, B, C], { exclusions: [exclusionKey(A, B)] });
+    await assertFails(drawWith(as(A), { [A]: B, [B]: C, [C]: A }, { exclusions: [] }));
+  });
+
+  test("✅ pasar la administración antes del sorteo apaga 'solo organizo'", async () => {
+    await openGroup([A, B, C, D], { organizerOnlyUid: A });
+    await assertSucceeds(app.transferAdmin(as(A), G, A, B));
+    const g = await read(env, `angelito_groups/${G}`);
+    assert.equal(g.adminId, B);
+    assert.equal(g.organizerOnlyUid, "");
+  });
+
+  test("❌ más de 100 exclusiones; ✅ quitar siempre se puede", async () => {
+    const many = Array.from({ length: 100 }, (_, i) => exclusionKey(`x${i}`, `y${i}`));
+    await openGroup([A, B, C], { exclusions: many });
+    await assertFails(app.setExclusion(as(A), G, A, B, true));
+    await assertSucceeds(updateDoc(gdoc(as(A)), { exclusions: arrayRemove(many[0]) }));
+  });
+
+  test("❌ crear un grupo con exclusiones o con otra persona como 'solo organiza'", async () => {
+    const col = collection(as(A), "angelito_groups");
+    await assertFails(setDoc(doc(col), groupData({ adminId: A, members: [A], exclusions: ["a|b"] })));
+    await assertFails(setDoc(doc(col), groupData({ adminId: A, members: [A], organizerOnlyUid: B })));
+    await assertSucceeds(setDoc(doc(col), groupData({ adminId: A, members: [A], organizerOnlyUid: A })));
   });
 });
 
