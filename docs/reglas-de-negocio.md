@@ -54,7 +54,15 @@ Leyenda: ✅ ya funciona así · 🔧 existe pero hay que corregirlo · 🆕 por
 5. ✅ Al aceptar, el admin agrega a la persona a `members` y recalcula el estado (`READY` si llega a 3). Se hace en una transacción y es la única forma de entrar. El solicitante recibe aviso (sección 11). [N-05]
 6. ✅ **Rechazar**: la persona puede volver a solicitar. **Rechazar y bloquear**: queda en la lista de bloqueados y no puede volver a solicitar, hasta que el admin la desbloquee. [E-10]
 7. ✅ Al **bloquear** el grupo o al **hacer el sorteo**, las solicitudes pendientes se cancelan. [E-12]
-8. 🆕 Opcional: interruptor de **aprobación automática** por grupo, apagado por defecto. [E-13]
+8. ⏸️ **Aprobación automática** por grupo: **no se implementa por ahora** (decisión del 2026-12-06). La entrada sigue siendo solo con aprobación del admin. [E-13]
+   - **Cómo sería sin servidor:** `autoApprove` y `autoApproveUntil` en el grupo (solo el admin, apagado por defecto). El invitado se agrega él mismo al final de `members`, con su nombre en `memberNames` y un `join_requests/{uid}` con el código usado. Las reglas lo permiten solo si `autoApprove` está activo y no venció, el código es el actual, el grupo está abierto, sin bloquear y con menos de 50, la persona no está bloqueada ni es miembro, y no cambia nada más.
+   - **Riesgos que llevaron a no hacerlo:**
+     - Cualquiera con el enlace reenviado entra sin revisión y ve nombres, listas de deseos, presupuesto, fecha y la **dirección con coordenadas** del evento.
+     - Sin servidor no hay límite de intentos: con cuentas falsas se puede llenar el grupo hasta 50.
+     - Adivinar un código daría acceso completo, no solo la vista previa.
+     - Un intruso que nadie revisó puede quedar en el sorteo con un angelito real.
+     - Sería una segunda forma de entrar a `members` en las reglas: más superficie para errores.
+   - **Si se retoma:** vencimiento de 7 días con la hora del servidor, apagado al bloquear o sortear, aviso al admin de cada entrada, y advertencia al activarlo.
 9. ✅ Una persona no puede estar dos veces en el mismo grupo. [E-17]
 
 ### 4.3 Bloqueo
