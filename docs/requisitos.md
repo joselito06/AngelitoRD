@@ -84,7 +84,7 @@ Al terminar un requisito, cambia su Estado aquí y en la hoja.
 | M-11 | Salida libre si la fecha del evento pasó hace más de 7 días | Nuevo | Funciona | Media | 2 | Invitado | Hecho: GroupLifecycle.kt en la app e isCompleted en las reglas |
 | M-12 | Salida libre si el grupo no tiene fecha y pasaron 60 días desde el sorteo | Nuevo | Funciona | Media | 2 | Invitado | Hecho junto con M-11. Sin drawnAt (sorteos viejos) cuenta desde el 1 de enero de 2027 |
 | M-13 | Ocultar un grupo completado de mi lista (solo cambia lo que yo veo) | Nuevo | Funciona | Baja | 2 | Usuario | Hecho: users/{uid}.hiddenGroups (sin lecturas extra), con "Ver grupos ocultos" al final de la lista |
-| M-14 | El admin ve quién ya abrió su angelito, sin ver a quién le tocó | Sugerido | No existe | Media | 3 | Admin | Los datos ya están en viewedBy del grupo (S-07); falta mostrar quiénes |
+| M-14 | El admin ve quién ya abrió su angelito, sin ver a quién le tocó | Sugerido | Funciona | Media | 3 | Admin | Hecho: ViewedByCard con "3 de 5 ya vieron su angelito", barra y lista plegable de quiénes; solo usa viewedBy (S-07), nunca las asignaciones |
 
 ## Sorteo
 
@@ -100,7 +100,7 @@ Al terminar un requisito, cambia su Estado aquí y en la hoja.
 | S-08 | No permitir disolver después de la fecha del evento | Sugerido | Funciona | Baja | 2 | Sistema | Hecho en la app y en las reglas (dissolveDateOk). El día del evento todavía se puede |
 | S-09 | Exclusiones: personas que no pueden tocarse entre sí (ej. parejas) | Sugerido | No existe | Media | 3 | Admin | Agregar restricción en AngelitoAssigner |
 | S-10 | Opción de admin "solo organizo" (no participa en el sorteo) | Sugerido | No existe | Baja | 3 | Admin | |
-| S-11 | Botón con texto "Realizar sorteo" en vez de solo un ícono | Sugerido | Parcial | Media | 3 | Admin | ExtendedFloatingActionButton |
+| S-11 | Botón con texto "Realizar sorteo" en vez de solo un ícono | Sugerido | Funciona | Media | 3 | Admin | Hecho: ExtendedFloatingActionButton con ícono y texto; la lista deja espacio al final para que no tape nada |
 | S-12 | Al disolver el sorteo, quitar del grupo a los usuarios anonimizados ("Usuario eliminado") | Nuevo | Funciona | Media | 2 | Sistema | Hecho: dissolveDraw los quita de members y recalcula el estado. Los IDs salen de los miembros ya cargados (sin lecturas extra). Regla isDissolvingAndShrinking: al disolver solo se pueden quitar miembros, nunca al admin |
 | S-13 | Al disolver el sorteo, el grupo sigue bloqueado | Nuevo | Funciona | Media | 2 | Admin | Decidido: sigue bloqueado. El admin ve "El grupo sigue bloqueado. Desbloquéalo si quieres que entren más personas" |
 
@@ -170,7 +170,7 @@ Al terminar un requisito, cambia su Estado aquí y en la hoja.
 | CF-05 | Versión de la app en inglés | Sugerido | No existe | Baja | 4 | Usuario | Requiere UI-07 |
 | U-01 | Elegir el lugar del evento en un mapa (OpenStreetMap) | Existente | Funciona | Media | — | Admin | OSMLocationPickerDialog |
 | U-02 | Abrir la ubicación en la app de mapas | Existente | Funciona | Media | — | Miembro | |
-| U-03 | Quitar la tarjeta de ubicación repetida en el detalle del grupo | Corrección | Con error | Baja | 3 | Miembro | Se muestran LocationCard y OSMEventLocationCard a la vez |
+| U-03 | Quitar la tarjeta de ubicación repetida en el detalle del grupo | Corrección | Funciona | Baja | 3 | Miembro | Hecho: el mapa si hay coordenadas; si no (grupos viejos con el lugar escrito), solo LocationCard con el texto. Nunca las dos |
 | AD-01 | Banner en la pantalla principal y en el detalle del grupo | Existente | Funciona | Media | — | Sistema | IDs de prueba en debug y reales en release |
 | AD-02 | Mover el anuncio de pantalla completa que sale justo antes del sorteo | Sugerido | Parcial | Media | 3 | Sistema | Ej. mostrarlo al salir del detalle o después de ver mi angelito |
 
@@ -180,7 +180,7 @@ Al terminar un requisito, cambia su Estado aquí y en la hoja.
 |---|---|---|---|---|---|---|---|
 | UI-01 | Paleta de marca navideña (rojo, verde, dorado) y dynamicColor = false | Sugerido | Funciona | Alta | 3 | Usuario | Hecho: ui/theme/Color.kt y Theme.kt, claro y oscuro, sin color dinámico. Primario #A8102A, secundario #1B6B3A, terciario #7A5900 (oscuro: #FFB3B6, #8AD79A, #F0C048). Todo texto ≥ 4.5:1 |
 | UI-02 | Barra de estado compatible con Android 15 (pantalla borde a borde) | Corrección | Funciona | Baja | 3 | Usuario | Hecho: sin window.statusBarColor; enableEdgeToEdge con íconos según el tema de la app; cada pantalla usa el padding de su Scaffold y los formularios imePadding |
-| UI-03 | Indicador de pasos en el detalle del grupo: Crear → Invitar → Sortear → Intercambio | Sugerido | No existe | Alta | 3 | Usuario | También funciona como tutorial (T-03) |
+| UI-03 | Indicador de pasos en el detalle del grupo: Crear → Invitar → Sortear → Intercambio | Sugerido | Funciona | Alta | 3 | Usuario | Hecho: GroupProgressCard con los 4 pasos (hechos con ✓, el actual resaltado); TalkBack lee "Paso 2 de 4: Invitar" |
 | UI-04 | Avatares con iniciales de colores en la lista de miembros | Sugerido | Funciona | Media | 3 | Usuario | Hecho: lista de miembros, menú de perfil y tarjeta del grupo (memberNames, 0 lecturas). Ver C-13 |
 | UI-05 | Tarjetas de la pantalla principal con miembros que faltan, días para el evento y presupuesto | Sugerido | Funciona | Media | 3 | Usuario | Hecho: avatares, estado, fecha con cuenta regresiva, presupuesto en RD$ y personas que faltan para llegar a 3; todo del grupo que ya se escucha |
 | UI-06 | Pantalla sin grupos con ilustración y botones "Crear grupo" y "Unirme" | Sugerido | Funciona | Media | 3 | Usuario | Hecho: regalo dibujado con Canvas y colores del tema, botones "Crear grupo" y "Unirme con un código"; el botón + se oculta en esta pantalla y sigue con su diálogo cuando hay grupos |
@@ -194,7 +194,7 @@ Al terminar un requisito, cambia su Estado aquí y en la hoja.
 |---|---|---|---|---|---|---|---|
 | T-01 | Introducción de 3 o 4 pantallas la primera vez que se abre la app | Sugerido | No existe | Alta | 3 | Usuario | Crea o únete → invita → sortea → regala. Guardar en PreferencesManager que ya se mostró |
 | T-02 | Consejos en contexto la primera vez que el admin entra a su grupo | Sugerido | No existe | Media | 3 | Admin | Invita → espera a 3 personas → sortea |
-| T-03 | Mensaje de "qué toca hacer ahora" según el estado del grupo | Sugerido | Parcial | Media | 3 | Usuario | Hoy existe GroupStatusCard; integrarlo con UI-03 |
+| T-03 | Mensaje de "qué toca hacer ahora" según el estado del grupo | Sugerido | Funciona | Media | 3 | Usuario | Hecho: debajo de los pasos, según estado, rol y si ya vio su angelito (utils/GroupSteps.kt, con pruebas). Reemplaza GroupStatusCard |
 | T-04 | Guía "Cómo funciona" dentro de la app | Sugerido | No existe | Media | 3 | Usuario | Hoy el botón de tutoriales solo abre YouTube |
 | T-05 | Actualizar Preguntas Frecuentes: rehacer sorteo, solicitudes, transferencia y grupo abandonado | Corrección | Con error | Media | 3 | Usuario | La FAQ dice que el sorteo no se puede rehacer, pero existe Disolver sorteo |
 | T-06 | Enlace al canal de YouTube | Existente | Funciona | Baja | — | Usuario | |

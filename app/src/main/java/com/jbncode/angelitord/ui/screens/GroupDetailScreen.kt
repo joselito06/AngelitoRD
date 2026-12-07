@@ -1,7 +1,6 @@
 package com.jbncode.angelitord.ui.screens
 
 import android.app.Activity
-import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -42,6 +41,8 @@ import com.jbncode.angelitord.ui.components.MyWishlistCard
 import com.jbncode.angelitord.ui.components.QrCode
 import com.jbncode.angelitord.ui.components.ReceiverWishlist
 import com.jbncode.angelitord.ui.components.UserAvatar
+import com.jbncode.angelitord.ui.components.GroupProgressCard
+import com.jbncode.angelitord.ui.components.ViewedByCard
 import com.jbncode.angelitord.ui.components.eventCountdownText
 import com.jbncode.angelitord.utils.daysUntilEvent
 import com.jbncode.angelitord.utils.AdManager
@@ -218,6 +219,7 @@ fun GroupDetailScreen(
     }
 
     val currentGroup = group
+    val showDrawButton = currentGroup?.adminId == currentUserId && currentGroup?.status == GroupStatus.READY
 
     Scaffold(
         topBar = {
@@ -382,8 +384,11 @@ fun GroupDetailScreen(
             )
         },
         floatingActionButton = {
-            if (currentGroup?.adminId == currentUserId && currentGroup?.status == GroupStatus.READY) {
-                FloatingActionButton(
+            if (showDrawButton) {
+                // Con texto: solo el ícono no decía qué hacía [S-11]
+                ExtendedFloatingActionButton(
+                    text = { Text(stringResource(R.string.detail_draw)) },
+                    icon = { Icon(Icons.Default.Shuffle, contentDescription = null) },
                     onClick = {
                         // Implementación Opción 2: Mostrar Intersticial antes del sorteo
                         if (activity != null) {
@@ -395,9 +400,7 @@ fun GroupDetailScreen(
                             viewModel.performDraw(groupId)
                         }
                     }
-                ) {
-                    Icon(Icons.Default.Shuffle, contentDescription = stringResource(R.string.detail_draw))
-                }
+                )
             }
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
@@ -413,7 +416,9 @@ fun GroupDetailScreen(
                     LazyColumn(
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(16.dp)
+                            .padding(16.dp),
+                        // Espacio al final para que el botón "Realizar sorteo" no tape nada
+                        contentPadding = PaddingValues(bottom = if (showDrawButton) 80.dp else 0.dp)
                     ) {
                         if (groupId in notices.newAdmin || groupId in notices.changed) {
                             item {
@@ -427,24 +432,13 @@ fun GroupDetailScreen(
                             Spacer(modifier = Modifier.height(16.dp))
                         }
 
-                        if (groupData.locationName.isNotBlank()) {
-                            item {
-                                LocationCard(
-                                    locationName = groupData.locationName,
-                                    latitude = groupData.locationLatitude,
-                                    longitude = groupData.locationLongitude,
-                                    onOpenMap = {
-                                        val uri = "geo:${groupData.locationLatitude},${groupData.locationLongitude}?q=${groupData.locationName}"
-                                        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(uri))
-                                        context.startActivity(intent)
-                                    }
-                                )
-                                Spacer(modifier = Modifier.height(16.dp))
-                            }
-                        }
-
+                        // Pasos y qué toca ahora [UI-03, T-03]
                         item {
-                            GroupStatusCard(groupData.copy(status = groupData.displayStatus()), members.size)
+                            GroupProgressCard(
+                                group = groupData,
+                                status = groupData.displayStatus(),
+                                currentUserId = currentUserId
+                            )
                             Spacer(modifier = Modifier.height(16.dp))
                         }
 
@@ -499,6 +493,13 @@ fun GroupDetailScreen(
                                 )
                                 Spacer(modifier = Modifier.height(16.dp))
                             }
+                            // Quiénes ya abrieron su angelito, sin ver a quién le tocó [M-14]
+                            if (groupData.adminId == currentUserId) {
+                                item {
+                                    ViewedByCard(group = groupData, members = members)
+                                    Spacer(modifier = Modifier.height(16.dp))
+                                }
+                            }
                         }
 
                         // Mi lista de deseos [A-02]
@@ -512,6 +513,8 @@ fun GroupDetailScreen(
                             }
                         }
 
+                        // Una sola tarjeta de ubicación [U-03]: el mapa si hay coordenadas; si no
+                        // (grupos viejos con el lugar escrito a mano), solo el texto.
                         if (groupData.locationLatitude != null && groupData.locationLongitude != null) {
                             val location = EventLocation(
                                 latitude = groupData.locationLatitude,
@@ -519,9 +522,21 @@ fun GroupDetailScreen(
                                 address = groupData.locationAddress,
                                 placeName = groupData.locationPlaceName
                             )
-                            item{
+                            item {
                                 OSMEventLocationCard(location = location)
                                 Spacer(modifier = Modifier.height(16.dp))
+                            }
+                        } else {
+                            val placeText = listOf(
+                                groupData.locationPlaceName,
+                                groupData.locationName,
+                                groupData.locationAddress
+                            ).firstOrNull { it.isNotBlank() }
+                            if (placeText != null) {
+                                item {
+                                    LocationCard(locationName = placeText)
+                                    Spacer(modifier = Modifier.height(16.dp))
+                                }
                             }
                         }
 
@@ -836,46 +851,7 @@ fun GroupInfoCard(group: AngelitoGroup) {
     }
 }
 
-@Composable
-fun GroupStatusCard(group: AngelitoGroup, memberCount: Int) {
-    val statusInfo = when (group.status) {
-        GroupStatus.PENDING -> stringResource(R.string.detail_status_pending) to
-                stringResource(R.string.detail_status_pending_body, memberCount)
-        GroupStatus.READY -> stringResource(R.string.detail_status_ready) to
-                stringResource(R.string.detail_status_ready_body)
-        GroupStatus.ASSIGNED -> stringResource(R.string.detail_status_assigned) to
-                stringResource(R.string.detail_status_assigned_body)
-        GroupStatus.REVEALED -> stringResource(R.string.detail_status_revealed) to
-                stringResource(R.string.detail_status_revealed_body)
-        GroupStatus.COMPLETED -> stringResource(R.string.detail_status_completed) to
-                stringResource(R.string.detail_status_completed_body)
-    }
-
-    Card(
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = when (group.status) {
-                GroupStatus.PENDING -> MaterialTheme.colorScheme.secondaryContainer
-                GroupStatus.READY -> MaterialTheme.colorScheme.tertiaryContainer
-                else -> MaterialTheme.colorScheme.surfaceVariant
-            }
-        )
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp)
-        ) {
-            Text(
-                text = statusInfo.first,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                text = statusInfo.second,
-                style = MaterialTheme.typography.bodyMedium
-            )
-        }
-    }
-}
+// GroupStatusCard se reemplazó por GroupProgressCard (pasos y qué toca ahora) [UI-03, T-03]
 
 @Composable
 fun AdminActionsCard(
@@ -1446,13 +1422,9 @@ fun DissolveDrawDialog(
     )
 }
 
+/** Lugar escrito a mano, sin coordenadas (grupos viejos). Con coordenadas se usa el mapa. [U-03] */
 @Composable
-fun LocationCard(
-    locationName: String,
-    latitude: Double?,
-    longitude: Double?,
-    onOpenMap: () -> Unit
-) {
+fun LocationCard(locationName: String) {
     Card(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
@@ -1484,21 +1456,6 @@ fun LocationCard(
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onTertiaryContainer
                     )
-                }
-            }
-
-            if (latitude != null && longitude != null) {
-                Spacer(modifier = Modifier.height(12.dp))
-                Button(
-                    onClick = onOpenMap,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.primary
-                    )
-                ) {
-                    Icon(Icons.Default.Map, contentDescription = null)
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(stringResource(R.string.detail_see_map))
                 }
             }
         }

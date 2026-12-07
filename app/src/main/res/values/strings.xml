@@ -373,16 +373,39 @@
     <string name="detail_locked_badge">Bloqueado</string>
     <string name="detail_admin_fallback">Admin</string>
     <string name="detail_budget_value">Presupuesto: RD$ %1$d</string>
-    <string name="detail_status_pending">⏳ Esperando más miembros</string>
-    <string name="detail_status_pending_body">Se necesitan al menos 3 personas. Actualmente: %1$d</string>
-    <string name="detail_status_ready">✅ Listo para sortear</string>
-    <string name="detail_status_ready_body">Ya hay suficientes personas. El administrador puede realizar el sorteo.</string>
-    <string name="detail_status_assigned">🎁 Angelitos asignados</string>
-    <string name="detail_status_assigned_body">El sorteo ya se realizó. ¡Revisa tu angelito!</string>
-    <string name="detail_status_revealed">👀 Angelitos revelados</string>
-    <string name="detail_status_revealed_body">Los angelitos se han revelado.</string>
-    <string name="detail_status_completed">✨ Evento completado</string>
-    <string name="detail_status_completed_body">El intercambio ha finalizado.</string>
+    <!-- Pasos del grupo y qué toca ahora [UI-03, T-03] -->
+    <string name="steps_create">Crear</string>
+    <string name="steps_invite">Invitar</string>
+    <string name="steps_draw">Sortear</string>
+    <string name="steps_exchange">Intercambio</string>
+    <string name="steps_description">Paso %1$d de %2$d: %3$s</string>
+    <string name="steps_all_done">Todos los pasos completados</string>
+    <string name="next_title">Qué toca ahora</string>
+    <plurals name="next_invite_admin">
+        <item quantity="one">Falta %d persona para poder sortear. Comparte el código o el QR desde “Invitar amigos”.</item>
+        <item quantity="other">Faltan %d personas para poder sortear. Comparte el código o el QR desde “Invitar amigos”.</item>
+    </plurals>
+    <string name="next_invite_admin_more">Invita a más personas desde “Invitar amigos”.</string>
+    <plurals name="next_wait_members">
+        <item quantity="one">Falta %d persona para el sorteo. Si conoces a alguien que quiera participar, pídele el código al organizador.</item>
+        <item quantity="other">Faltan %d personas para el sorteo. Si conoces a alguien que quiera participar, pídele el código al organizador.</item>
+    </plurals>
+    <plurals name="next_draw_admin">
+        <item quantity="one">Ya son %d. Cuando estén todos, toca “Realizar sorteo”. Después del sorteo nadie más puede entrar.</item>
+        <item quantity="other">Ya son %d. Cuando estén todos, toca “Realizar sorteo”. Después del sorteo nadie más puede entrar.</item>
+    </plurals>
+    <string name="next_wait_draw">Ya son suficientes. Espera a que el organizador haga el sorteo.</string>
+    <string name="next_see_angelito">¡Ya se hizo el sorteo! Toca “Ver mi angelito” para saber a quién le regalas y ver su lista de deseos.</string>
+    <string name="next_prepare_gift">Prepara tu regalo y recuerda: es un secreto.</string>
+    <string name="next_finished">¡El intercambio terminó! Este grupo ya está en Archivados, al final de tu lista.</string>
+
+    <!-- Quién ya vio su angelito, para el admin [M-14] -->
+    <string name="viewed_title">¿Quién ya vio su angelito?</string>
+    <string name="viewed_privacy">Solo ves quién lo abrió, nunca a quién le tocó.</string>
+    <string name="viewed_show">Ver quiénes</string>
+    <string name="viewed_hide">Ocultar la lista</string>
+    <string name="viewed_yes">Ya lo vio</string>
+    <string name="viewed_no">Todavía no</string>
     <string name="detail_admin_actions">Acciones de administrador</string>
     <string name="detail_copy_code">Copiar código</string>
     <string name="detail_invite">Invitar amigos</string>
@@ -413,7 +436,6 @@
     <string name="detail_dissolve_effects">• Se eliminarán todas las asignaciones actuales\n• El grupo volverá al estado “Listo para sortear”\n• Podrás realizar un nuevo sorteo después</string>
     <string name="detail_dissolve_warning">Los miembros perderán sus asignaciones actuales</string>
     <string name="detail_place_title">Lugar del evento</string>
-    <string name="detail_see_map">Ver en el mapa</string>
 
     <!-- Mapa del evento en el detalle [UI-07] -->
     <string name="event_map_title">Ubicación del evento</string>
