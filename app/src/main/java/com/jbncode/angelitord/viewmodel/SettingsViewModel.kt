@@ -30,6 +30,7 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import java.io.File
@@ -60,6 +61,13 @@ class SettingsViewModel @Inject constructor(
 
     init {
         loadSettings()
+        // El modo oscuro sale de PreferencesManager: si lo cambia otra instancia de este
+        // ViewModel, esta también se entera. [R-07]
+        viewModelScope.launch {
+            preferencesManager.darkThemeFlow.collect { dark ->
+                _settings.update { it.copy(darkThemeEnabled = dark) }
+            }
+        }
         //checkVersion()
     }
 
@@ -275,35 +283,13 @@ class SettingsViewModel @Inject constructor(
     fun updateDarkThemeSetting(enabled: Boolean) {
         Log.d("SettingsViewModel", "updateDarkThemeSetting called with: $enabled")
 
-        // 1. Actualizar SharedPreferences
+        // PreferencesManager avisa al tema de la app y a _settings (ver init). [R-07]
         preferencesManager.darkThemeEnabled = enabled
-
-        // 2. Actualizar estado local
-        _settings.value = _settings.value.copy(darkThemeEnabled = enabled)
-
-        // 3. Guardar en Firestore
-        //saveSettingsToFirestore()
 
         _uiState.value = SettingsUiState.Success(
             str(if (enabled) R.string.settings_dark_on else R.string.settings_dark_off)
         )
 
-        /*viewModelScope.launch {
-
-            // 1. Actualizar SharedPreferences
-            preferencesManager.darkThemeEnabled = enabled
-
-            // 2. Actualizar estado local
-            _settings.value = _settings.value.copy(darkThemeEnabled = enabled)
-
-            // 3. Guardar en Firestore
-            saveSettingsToFirestore()
-
-            _uiState.value = SettingsUiState.Success(
-                if (enabled) "Tema oscuro activado ✓"
-                else "Tema claro activado ✓"
-            )
-        }*/
     }
 
     /**

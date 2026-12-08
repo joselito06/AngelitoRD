@@ -69,6 +69,7 @@ import com.jbncode.angelitord.viewmodel.GroupViewModel
 import com.google.android.gms.ads.AdRequest
 import com.google.android.gms.ads.AdSize
 import com.google.android.gms.ads.AdView
+import com.jbncode.angelitord.ui.components.AdBannerBar
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.flow.first
 import com.jbncode.angelitord.R
@@ -445,7 +446,9 @@ fun GroupDetailScreen(
                 }
             }
         },
-        snackbarHost = { SnackbarHost(snackbarHostState) }
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+        // Anuncio en el bottomBar: el botón "Realizar sorteo" queda siempre arriba [R-16]
+        bottomBar = { AdBannerBar() }
     ) { padding ->
 
         Column(
@@ -692,8 +695,6 @@ fun GroupDetailScreen(
                     CircularProgressIndicator()
                 }
             }
-
-            AdBannerDetail(modifier = Modifier.padding(vertical = 1.dp))
         }
     }
 
@@ -878,20 +879,6 @@ fun GroupDetailScreen(
         )
     }
 
-}
-
-@Composable
-fun AdBannerDetail(modifier: Modifier = Modifier) {
-    AndroidView(
-        modifier = modifier.fillMaxWidth(),
-        factory = { context ->
-            AdView(context).apply {
-                setAdSize(AdSize.BANNER)
-                adUnitId = context.getString(R.string.ad_banner_id)
-                loadAd(AdRequest.Builder().build())
-            }
-        }
-    )
 }
 
 @Composable

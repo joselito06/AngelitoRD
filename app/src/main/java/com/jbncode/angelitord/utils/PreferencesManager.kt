@@ -3,6 +3,9 @@ package com.jbncode.angelitord.utils
 import android.content.Context
 import android.content.SharedPreferences
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONObject
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -270,10 +273,17 @@ class PreferencesManager @Inject constructor(
         get() = prefs.getBoolean(KEY_SOUND_ENABLED, true)
         set(value) = prefs.edit().putBoolean(KEY_SOUND_ENABLED, value).apply()
 
-    // Tema oscuro
+    // Tema oscuro. Única fuente de verdad: el tema de la app escucha darkThemeFlow, así el
+    // cambio se ve al instante sin importar qué SettingsViewModel lo hizo. [R-07]
+    private val _darkTheme = MutableStateFlow(prefs.getBoolean(KEY_DARK_THEME_ENABLED, false))
+    val darkThemeFlow: StateFlow<Boolean> = _darkTheme.asStateFlow()
+
     var darkThemeEnabled: Boolean
-        get() = prefs.getBoolean(KEY_DARK_THEME_ENABLED, false)
-        set(value) = prefs.edit().putBoolean(KEY_DARK_THEME_ENABLED, value).apply()
+        get() = _darkTheme.value
+        set(value) {
+            prefs.edit().putBoolean(KEY_DARK_THEME_ENABLED, value).apply()
+            _darkTheme.value = value
+        }
 
     // Analytics
     var analyticsEnabled: Boolean
@@ -303,5 +313,6 @@ class PreferencesManager @Inject constructor(
      */
     fun clearAll() {
         prefs.edit().clear().apply()
+        _darkTheme.value = false
     }
 }

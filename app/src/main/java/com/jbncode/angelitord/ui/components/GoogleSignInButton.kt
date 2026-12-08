@@ -1,13 +1,13 @@
 package com.jbncode.angelitord.ui.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
@@ -17,59 +17,61 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.jbncode.angelitord.R
 import com.jbncode.angelitord.utils.googleWebClientId
 import com.jbncode.angelitord.utils.requestGoogleIdToken
 import kotlinx.coroutines.launch
 
-/** "Continuar con Google". No aparece si el proyecto de Firebase no lo tiene configurado. [C-11] */
+/** true si el proyecto de Firebase tiene configurado el inicio con Google. [C-11] */
+@Composable
+fun rememberGoogleSignInAvailable(): Boolean {
+    val context = LocalContext.current
+    return remember { context.googleWebClientId() != null }
+}
+
+/**
+ * "Continuar con Google" / "Registrarme con Google" (diseño `Main` y `CrearCuenta`):
+ * 48 dp, píldora, borde 1 dp `outline`. No aparece si Google no está configurado. [C-11, R-01]
+ */
 @Composable
 fun GoogleSignInButton(
+    text: String,
     enabled: Boolean,
     onIdToken: (String) -> Unit,
-    onError: (String) -> Unit
+    onError: (String) -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    val context = LocalContext.current
-    val isAvailable = remember { context.googleWebClientId() != null }
-    if (!isAvailable) return
+    if (!rememberGoogleSignInAvailable()) return
 
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    Column {
-        OutlinedButton(
-            onClick = {
-                scope.launch {
-                    requestGoogleIdToken(context)
-                        .onSuccess { token -> token?.let(onIdToken) }
-                        .onFailure { onError(it.message.orEmpty()) }
-                }
-            },
-            enabled = enabled,
-            modifier = Modifier
-                .fillMaxWidth()
-                .heightIn(min = 56.dp) // crece con letra grande [UI-08]
-        ) {
-            Image(
-                painter = painterResource(R.drawable.ic_google),
-                contentDescription = null,
-                modifier = Modifier.size(20.dp)
-            )
-            Spacer(modifier = Modifier.width(12.dp))
-            Text(
-                text = stringResource(R.string.google_continue),
-                style = MaterialTheme.typography.titleMedium
-            )
-        }
-        Text(
-            text = stringResource(R.string.google_terms),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(top = 4.dp, bottom = 16.dp)
+    OutlinedButton(
+        onClick = {
+            scope.launch {
+                requestGoogleIdToken(context)
+                    .onSuccess { token -> token?.let(onIdToken) }
+                    .onFailure { onError(it.message.orEmpty()) }
+            }
+        },
+        enabled = enabled,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        colors = ButtonDefaults.outlinedButtonColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
+            contentColor = MaterialTheme.colorScheme.onSurface
+        ),
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp) // crece con letra grande [UI-08]
+    ) {
+        Image(
+            painter = painterResource(R.drawable.ic_google),
+            contentDescription = null,
+            modifier = Modifier.size(18.dp)
         )
+        Spacer(modifier = Modifier.width(10.dp))
+        Text(text = text, fontSize = 15.sp, fontWeight = FontWeight.Medium)
     }
 }

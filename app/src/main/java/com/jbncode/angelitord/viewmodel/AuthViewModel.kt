@@ -230,7 +230,7 @@ class AuthViewModel @Inject constructor(
     /**
      * Registrar nuevo usuario
      */
-    fun signUp(name: String, email: String, password: String, confirmPassword: String) {
+    fun signUp(name: String, email: String, password: String) {
         viewModelScope.launch {
             try {
                 _authState.value = AuthState.Loading
@@ -251,13 +251,9 @@ class AuthViewModel @Inject constructor(
                     return@launch
                 }
 
-                if (password.length < 6) {
+                // Diseño CrearCuenta: una sola contraseña, mínimo 8 caracteres [R-01]
+                if (password.length < MIN_PASSWORD_LENGTH) {
                     _authState.value = AuthState.Error(str(R.string.auth_password_too_short))
-                    return@launch
-                }
-
-                if (password != confirmPassword) {
-                    _authState.value = AuthState.Error(str(R.string.auth_passwords_mismatch))
                     return@launch
                 }
 
@@ -392,8 +388,10 @@ class AuthViewModel @Inject constructor(
         _authState.value = AuthState.Initial
     }
 
-    private companion object {
-        const val TAG = "AuthViewModel"
+    companion object {
+        private const val TAG = "AuthViewModel"
+        /** Cuentas nuevas con correo (la pantalla dice "Mínimo 8 caracteres") [R-01] */
+        const val MIN_PASSWORD_LENGTH = 8
     }
 }
 

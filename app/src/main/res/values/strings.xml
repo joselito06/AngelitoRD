@@ -111,7 +111,7 @@
 
     <!-- Google [C-11] -->
     <string name="google_continue">Continuar con Google</string>
-    <string name="google_terms">Al continuar con Google aceptas los Términos y Condiciones y la Política de Privacidad.</string>
+    <string name="google_sign_up">Registrarme con Google</string>
     <string name="delete_account_google_hint">Por seguridad, al eliminar te pediremos elegir tu cuenta de Google.</string>
 
     <!-- Lista de deseos [A-02] -->
@@ -179,7 +179,7 @@
 
     <!-- Disolver sorteo [S-12, S-13] -->
     <string name="dissolve_done">Sorteo disuelto. El grupo está listo para sortear de nuevo.</string>
-    <string name="dissolve_still_locked">Sorteo disuelto. El grupo sigue bloqueado. Desbloquéalo si quieres que entren más personas.</string>
+    <string name="dissolve_still_locked">Sorteo disuelto. El grupo sigue bloqueado, como antes del sorteo. Desbloquéalo si quieres que entren más personas.</string>
     <plurals name="dissolve_removed_anonymized">
         <item quantity="one">Se quitó a 1 usuario eliminado del grupo.</item>
         <item quantity="other">Se quitaron %d usuarios eliminados del grupo.</item>
@@ -215,13 +215,19 @@
     <string name="verify_error">No se pudo enviar el correo. Revisa tu conexión e inténtalo de nuevo.</string>
     <string name="verify_still_pending">Todavía no aparece verificado. Abre el enlace del correo y vuelve a intentarlo.</string>
 
-    <!-- Iniciar sesión [UI-07] -->
-    <string name="login_tagline">Intercambio de regalos fácil y divertido</string>
+    <!-- Entrar y Crear cuenta, una pantalla con pestañas (diseño Main y CrearCuenta) [R-01] -->
+    <string name="login_tagline">Tu intercambio de regalos, sin enredos</string>
+    <string name="signup_tagline">Crea tu cuenta en un minuto</string>
+    <string name="login_tab">Entrar</string>
     <string name="login_forgot_password">¿Olvidaste tu contraseña?</string>
-    <string name="login_button">Iniciar sesión</string>
-    <string name="login_or">O</string>
+    <string name="login_button">Entrar</string>
+    <string name="login_or_email">o con tu correo</string>
     <string name="login_create_account">Crear cuenta</string>
-    <string name="login_first_time">¿Primera vez? Crea una cuenta para organizar tu intercambio de regalos</string>
+    <string name="login_email">Correo electrónico</string>
+    <!-- %1$s = login_terms, %2$s = login_privacy (son enlaces) -->
+    <string name="login_terms_notice">Al continuar aceptas los %1$s y la %2$s</string>
+    <string name="login_terms">Términos</string>
+    <string name="login_privacy">Política de privacidad</string>
 
     <!-- Recuperar contraseña [UI-07] -->
     <string name="forgot_title">Recuperar contraseña</string>
@@ -238,7 +244,7 @@
     <string name="auth_google_no_account">No hay ninguna cuenta de Google en este teléfono</string>
     <string name="auth_google_connection">No se pudo conectar con Google. Inténtalo de nuevo</string>
     <string name="auth_name_too_short">El nombre debe tener al menos 3 caracteres</string>
-    <string name="auth_password_too_short">La contraseña debe tener al menos 6 caracteres</string>
+    <string name="auth_password_too_short">La contraseña debe tener al menos 8 caracteres</string>
     <string name="auth_passwords_mismatch">Las contraseñas no coinciden</string>
     <string name="auth_account_created">¡Cuenta creada exitosamente!</string>
     <string name="auth_sign_up_error">Error al crear cuenta</string>
@@ -249,24 +255,10 @@
     <string name="auth_reset_invalid_email">El correo electrónico no es válido</string>
     <string name="auth_reset_error">Error al enviar correo: %1$s</string>
 
-    <!-- Crear cuenta [UI-07] -->
-    <string name="signup_title">¡Únete a Angelito RD!</string>
-    <string name="signup_subtitle">Crea tu cuenta para organizar intercambios de regalos</string>
-    <string name="signup_name">Nombre completo</string>
-    <string name="signup_name_placeholder">Juan Pérez</string>
+    <!-- Crear cuenta [UI-07, R-01] -->
+    <string name="signup_name">Tu nombre</string>
     <string name="signup_confirm_password">Confirmar contraseña</string>
-    <string name="signup_confirm_password_placeholder">Repite tu contraseña</string>
-    <string name="signup_password_rules">Tu contraseña debe tener:</string>
-    <string name="signup_rule_met">Cumplido</string>
-    <string name="signup_rule_pending">Pendiente</string>
-    <!-- %1$s = signup_terms, %2$s = signup_privacy (se resaltan en la pantalla) -->
-    <string name="signup_accept">Acepto los %1$s y la %2$s</string>
-    <string name="signup_terms">Términos y Condiciones</string>
-    <string name="signup_privacy">Política de Privacidad</string>
-    <string name="signup_read_terms">Leer términos</string>
-    <string name="signup_read_privacy">Leer política</string>
-    <string name="signup_button">Registrarse</string>
-    <string name="signup_have_account">¿Ya tienes cuenta?</string>
+    <string name="signup_password_hint">Mínimo 8 caracteres</string>
 
     <!-- Pantalla principal [UI-07] -->
     <string name="home_fab_description">Crear o unirse a un grupo</string>
@@ -481,7 +473,7 @@
     <string name="detail_assignment_secret">Recuerda: es un secreto, ¡no se lo digas a nadie!</string>
     <string name="common_understood">Entendido</string>
     <string name="detail_dissolve_body">¿Estás seguro de que deseas disolver el sorteo actual?</string>
-    <string name="detail_dissolve_effects">• Se eliminarán todas las asignaciones actuales\n• El grupo volverá al estado “Listo para sortear”\n• Podrás realizar un nuevo sorteo después</string>
+    <string name="detail_dissolve_effects">• Se eliminarán todas las asignaciones actuales\n• El grupo volverá al estado “Listo para sortear”\n• El grupo quedará abierto o bloqueado, como estaba antes del sorteo\n• Podrás realizar un nuevo sorteo después</string>
     <string name="detail_dissolve_warning">Los miembros perderán sus asignaciones actuales</string>
     <string name="detail_place_title">Lugar del evento</string>
 

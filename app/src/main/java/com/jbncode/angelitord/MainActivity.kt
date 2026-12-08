@@ -90,7 +90,7 @@ import com.jbncode.angelitord.ui.screens.OnboardingScreen
 import com.jbncode.angelitord.ui.screens.PrivacyPolicyScreen
 import com.jbncode.angelitord.ui.screens.ProfileScreen
 import com.jbncode.angelitord.ui.screens.SettingsScreen
-import com.jbncode.angelitord.ui.screens.SignUpScreen
+import com.jbncode.angelitord.ui.screens.AuthTab
 import com.jbncode.angelitord.ui.screens.TermsAndConditionsScreen
 import com.jbncode.angelitord.ui.theme.AngelitoRDTheme
 import com.jbncode.angelitord.viewmodel.AuthViewModel
@@ -106,11 +106,16 @@ import com.google.firebase.BuildConfig
 import com.google.firebase.auth.FirebaseAuth
 import dagger.hilt.android.AndroidEntryPoint
 import org.osmdroid.config.Configuration
+import com.jbncode.angelitord.ui.components.AdBannerBar
+import com.jbncode.angelitord.utils.PreferencesManager
+import javax.inject.Inject
 import kotlin.getValue
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
     val settingsViewModel: SettingsViewModel by viewModels()
+    // El tema escucha directamente las preferencias (única fuente de verdad del modo oscuro) [R-07]
+    @Inject lateinit var preferencesManager: PreferencesManager
     // La misma instancia que usa AngelitoApp con hiltViewModel()
     private val authViewModel: AuthViewModel by viewModels()
     private val groupViewModel: GroupViewModel by viewModels()
@@ -165,8 +170,7 @@ class MainActivity : ComponentActivity() {
             val context = LocalContext.current
             val showUpdate by settingsViewModel.showForceUpdate.collectAsState()
 
-            val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
-            val darkTheme = settings.darkThemeEnabled
+            val darkTheme by preferencesManager.darkThemeFlow.collectAsStateWithLifecycle()
 
             // Íconos de las barras claros u oscuros según el tema de la app,
             // que puede ser distinto al del sistema
@@ -288,6 +292,7 @@ fun AngelitoApp(
             OnboardingScreen(onFinish = { navController.popBackStack() })
         }
 
+        // Entrar y Crear cuenta: una pantalla con pestañas [R-01]
         composable("login") {
             LoginScreen(
                 viewModel = authViewModel,
@@ -296,29 +301,22 @@ fun AngelitoApp(
                         popUpTo("login") { inclusive = true }
                     }
                 },
-                onNavigateToSignUp = {
-                    navController.navigate("signup")
-                }
+                onNavigateToTerms = { navController.navigate("terms") },
+                onNavigateToPrivacy = { navController.navigate("privacy") }
             )
         }
 
         composable("signup") {
-            SignUpScreen(
+            LoginScreen(
                 viewModel = authViewModel,
-                onSignUpSuccess = {
+                initialTab = AuthTab.SignUp,
+                onLoginSuccess = {
                     navController.navigate("home") {
-                        popUpTo("login") { inclusive = true }
+                        popUpTo(0) { inclusive = true }
                     }
                 },
-                onNavigateToLogin = {
-                    navController.popBackStack()
-                },
-                onNavigateToTerms = {
-                    navController.navigate("terms")
-                },
-                onNavigateToPrivacy = {
-                    navController.navigate("privacy")
-                }
+                onNavigateToTerms = { navController.navigate("terms") },
+                onNavigateToPrivacy = { navController.navigate("privacy") }
             )
         }
 
@@ -559,7 +557,9 @@ fun HomeScreenWithScaffold(
                     Icon(Icons.Default.Add, contentDescription = stringResource(R.string.home_fab_description))
                 }
             }
-        }
+        },
+        // Anuncio en el bottomBar: el botón flotante queda siempre arriba [R-16]
+        bottomBar = { AdBannerBar() }
     ) { padding ->
         HomeScreen(
             viewModel = groupViewModel,
@@ -800,25 +800,7 @@ fun HomeScreen(
                 )
             }
         }
-        
-        // Banner de AdMob al final de la pantalla
-        AdBanner(modifier = Modifier.padding(vertical = 8.dp))
     }
-}
-
-@Composable
-fun AdBanner(modifier: Modifier = Modifier) {
-    AndroidView(
-        modifier = modifier.fillMaxWidth(),
-        factory = { context ->
-            AdView(context).apply {
-                setAdSize(AdSize.BANNER)
-                // ID de prueba de Google
-                adUnitId = context.getString(R.string.ad_banner_id)
-                loadAd(AdRequest.Builder().build())
-            }
-        }
-    )
 }
 
 /** No hay nada que mostrar en la lista (ni grupos, ni solicitudes, ni avisos). [UI-06] */

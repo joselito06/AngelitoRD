@@ -718,6 +718,7 @@ class AngelitoRepository @Inject constructor(
      * - Cada asignación se guarda en assignments/{giverId}; las reglas solo dejan
      *   leer la propia. El mapa completo nunca se guarda en el grupo. [S-03]
      * - Al sortear, el grupo se bloquea automáticamente y se guarda drawnAt. [S-04, S-05]
+     * - Se guarda lockedBeforeDraw (el bloqueo de antes) para restaurarlo al disolver. [R-12]
      * - Las solicitudes pendientes se cancelan. [E-12]
      * - Todo en una transacción: o se guarda el sorteo completo o nada.
      *
@@ -775,6 +776,7 @@ class AngelitoRepository @Inject constructor(
                     groupRef,
                     mapOf(
                         "status" to GroupStatus.ASSIGNED,
+                        "lockedBeforeDraw" to group.isLocked,
                         "isLocked" to true,
                         "pendingRequests" to emptyList<String>(),
                         "viewedBy" to emptyList<String>(),
@@ -1004,7 +1006,8 @@ class AngelitoRepository @Inject constructor(
      * - Borra las asignaciones en la misma operación. [S-03]
      * - Quita de members a los usuarios anonimizados ("Usuario eliminado"): solo seguían en el
      *   grupo para no romper el ciclo, y sin sorteo ya no hacen falta. [S-12]
-     * - El grupo sigue bloqueado si lo estaba (decisión S-13).
+     * - El grupo vuelve al bloqueo que tenía antes del sorteo (lockedBeforeDraw). En sorteos
+     *   de versiones viejas, sin ese campo, el bloqueo no cambia. [R-12, reemplaza S-13]
      *
      * @param anonymizedMemberIds miembros con isAnonymized = true. Los pasa el ViewModel con los
      *   miembros que ya cargó, para no leer otra vez cada documento de users (cuidar lecturas).
@@ -1046,6 +1049,9 @@ class AngelitoRepository @Inject constructor(
             // Calcular nuevo status con los miembros que quedan
             val newStatus = if (remainingMembers.size >= 3) GroupStatus.READY else GroupStatus.PENDING
 
+            // R-12: el bloqueo de antes del sorteo
+            val restoredLock = group.lockedBeforeDraw ?: group.isLocked
+
             // Borrar las asignaciones y regresar el estado en la misma operación. [S-03]
             // No hace falta leerlas: los IDs son los de members (no cambian después del sorteo).
             val batch = firestore.batch()
@@ -1058,6 +1064,8 @@ class AngelitoRepository @Inject constructor(
                 "revealedAt" to null,
                 "drawnAt" to null,
                 "viewedBy" to emptyList<String>(),
+                "isLocked" to restoredLock,
+                "lockedBeforeDraw" to FieldValue.delete(),
                 // Borra el mapa de la versión anterior si el grupo lo tenía
                 "assignments" to FieldValue.delete()
             )
@@ -1069,7 +1077,7 @@ class AngelitoRepository @Inject constructor(
             Result.success(
                 DissolveDrawResult(
                     removedAnonymized = toRemove.size,
-                    stillLocked = group.isLocked
+                    stillLocked = restoredLock
                 )
             )
         } catch (e: Exception) {

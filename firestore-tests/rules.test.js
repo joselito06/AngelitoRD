@@ -502,8 +502,8 @@ describe("Sorteo [S-03, S-04, A-01, A-05]", () => {
 });
 
 // =====================================================================================
-describe("Disolver y eliminar [S-08, S-12, S-13]", () => {
-  test("✅ disolver: borra las asignaciones, vuelve a READY y sigue bloqueado", async () => {
+describe("Disolver y eliminar [S-08, S-12, R-12]", () => {
+  test("✅ sorteo de una versión vieja (sin lockedBeforeDraw): al disolver sigue bloqueado", async () => {
     await drawnGroup();
     const r = await assertSucceeds(app.dissolveDraw(as(A), G, A));
     assert.equal(r.stillLocked, true);
@@ -512,6 +512,99 @@ describe("Disolver y eliminar [S-08, S-12, S-13]", () => {
     assert.equal(g.isLocked, true);
     assert.equal(g.drawnAt, null);
     assert.equal(await count(env, `angelito_groups/${G}/assignments`), 0);
+  });
+
+  test("✅ grupo abierto: sortear lo bloquea y disolver lo vuelve a abrir [R-12]", async () => {
+    await openGroup();
+    await assertSucceeds(app.performDraw(as(A), G));
+    let g = await read(env, `angelito_groups/${G}`);
+    assert.equal(g.isLocked, true);
+    assert.equal(g.lockedBeforeDraw, false);
+    const r = await assertSucceeds(app.dissolveDraw(as(A), G, A));
+    assert.equal(r.stillLocked, false);
+    g = await read(env, `angelito_groups/${G}`);
+    assert.equal(g.isLocked, false);
+    assert.equal("lockedBeforeDraw" in g, false);
+  });
+
+  test("✅ grupo bloqueado antes de sortear: al disolver sigue bloqueado [R-12]", async () => {
+    await openGroup([A, B, C], { isLocked: true });
+    await assertSucceeds(app.performDraw(as(A), G));
+    assert.equal((await read(env, `angelito_groups/${G}`)).lockedBeforeDraw, true);
+    const r = await assertSucceeds(app.dissolveDraw(as(A), G, A));
+    assert.equal(r.stillLocked, true);
+    const g = await read(env, `angelito_groups/${G}`);
+    assert.equal(g.isLocked, true);
+    assert.equal("lockedBeforeDraw" in g, false);
+  });
+
+  /** Disolver escribiendo directo (sin la app), con el bloqueo y lockedBeforeDraw dados. */
+  function rawDissolve(fs, isLocked, lockedBeforeDraw = deleteField()) {
+    const batch = writeBatch(fs);
+    for (const m of [A, B, C]) batch.delete(doc(fs, "angelito_groups", G, "assignments", m));
+    batch.update(gdoc(fs), {
+      status: "READY", drawnAt: null, revealedAt: null, viewedBy: [], isLocked, lockedBeforeDraw,
+    });
+    return batch.commit();
+  }
+
+  test("✅ disolver escribiendo directo con el bloqueo correcto [R-12]", async () => {
+    await drawnGroup([A, B, C], { lockedBeforeDraw: false });
+    await assertSucceeds(rawDissolve(as(A), false));
+  });
+
+  test("❌ disolver dejando bloqueado un grupo que estaba abierto [R-12]", async () => {
+    await drawnGroup([A, B, C], { lockedBeforeDraw: false });
+    await assertFails(rawDissolve(as(A), true));
+  });
+
+  test("❌ disolver abriendo un grupo que estaba bloqueado [R-12]", async () => {
+    await drawnGroup([A, B, C], { lockedBeforeDraw: true });
+    await assertFails(rawDissolve(as(A), false));
+  });
+
+  test("❌ disolver sin borrar lockedBeforeDraw [R-12]", async () => {
+    await drawnGroup([A, B, C], { lockedBeforeDraw: false });
+    await assertFails(rawDissolve(as(A), false, false));
+  });
+
+  test("❌ sorteo de una versión vieja: disolver cambiando el bloqueo [R-12]", async () => {
+    await drawnGroup();
+    await assertFails(rawDissolve(as(A), false));
+  });
+
+  test("❌ el admin cambia lockedBeforeDraw con el grupo sorteado [R-12]", async () => {
+    await drawnGroup([A, B, C], { lockedBeforeDraw: true });
+    await assertFails(updateDoc(gdoc(as(A)), { lockedBeforeDraw: false }));
+  });
+
+  /** Sortear escribiendo directo, con el lockedBeforeDraw dado. */
+  function rawDraw(fs, lockedBeforeDraw) {
+    return runTransaction(fs, async (tx) => {
+      for (const [giver, receiverId] of Object.entries(cycle([A, B, C]))) {
+        tx.set(doc(fs, "angelito_groups", G, "assignments", giver), { receiverId });
+      }
+      tx.update(gdoc(fs), {
+        status: "ASSIGNED", isLocked: true, lockedBeforeDraw, pendingRequests: [], viewedBy: [],
+        drawnAt: serverTimestamp(),
+      });
+    });
+  }
+
+  test("✅ sortear escribiendo directo con el lockedBeforeDraw correcto [R-12]", async () => {
+    await openGroup();
+    await assertSucceeds(rawDraw(as(A), false));
+  });
+
+  test("❌ sortear guardando un lockedBeforeDraw falso [R-12]", async () => {
+    await openGroup();
+    await assertFails(rawDraw(as(A), true));
+  });
+
+  test("❌ crear un grupo con lockedBeforeDraw [R-12]", async () => {
+    const ok = groupData({ adminId: A, members: [A], status: "PENDING" });
+    await assertSucceeds(setDoc(gdoc(as(A), "g-ok"), ok));
+    await assertFails(setDoc(gdoc(as(A)), { ...ok, lockedBeforeDraw: false }));
   });
 
   test("✅ disolver quita al 'Usuario eliminado'", async () => {

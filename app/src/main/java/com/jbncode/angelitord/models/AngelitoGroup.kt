@@ -43,6 +43,9 @@ data class AngelitoGroup(
     val revealedAt: Long? = null, // Cuando se revelen los angelitos
     @get:PropertyName("isLocked") @set:PropertyName("isLocked")
     var isLocked: Boolean = false, // Si está bloqueado no pueden unirse más personas [M-01, SD-02]
+    // isLocked que tenía el grupo antes del sorteo; al disolver se restaura y se borra.
+    // null = sin sorteo, o sorteo de una versión vieja (al disolver no cambia isLocked). [R-12]
+    val lockedBeforeDraw: Boolean? = null,
     val locationName: String = "", // Nombre del lugar (ej: "Casa de Juan")
     val locationLatitude: Double? = null, // Latitud para el mapa
     val locationLongitude: Double? = null, // Longitud para el mapa

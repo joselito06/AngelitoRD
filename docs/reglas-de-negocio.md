@@ -68,7 +68,7 @@ Leyenda: ✅ ya funciona así · 🔧 existe pero hay que corregirlo · 🆕 por
 ### 4.3 Bloqueo
 1. ✅ Solo el admin bloquea y desbloquea el grupo. Bloqueado = no se aceptan solicitudes nuevas. [M-01]
 2. ✅ Al hacer el sorteo, el grupo se bloquea automáticamente. [S-04]
-3. ✅ Al disolver el sorteo, el grupo **sigue bloqueado**. El admin ve "El grupo sigue bloqueado. Desbloquéalo si quieres que entren más personas" y lo desbloquea a mano si quiere. [S-13]
+3. ✅ Al disolver el sorteo, el grupo **vuelve al bloqueo que tenía antes de sortear**: si estaba abierto, se abre; si el admin lo había bloqueado, sigue bloqueado y la app avisa "El grupo sigue bloqueado, como antes del sorteo. Desbloquéalo si quieres que entren más personas". [R-12, reemplaza S-13]
 
 ## 5. Salir y expulsar
 
@@ -120,6 +120,7 @@ Las tres condiciones se validan en `firestore.rules` con la hora del servidor (`
    - ⚠️ **Riesgo aceptado:** el teléfono del admin genera el sorteo completo. La app no se lo muestra ni lo guarda en el grupo, pero con una app modificada el admin podría verlo o arreglarlo. Las reglas no pueden revisar el sorteo completo (que todos den y reciban una vez); eso lo garantiza `AngelitoAssigner`. Para cerrar el riesgo haría falta una Cloud Function (plan Blaze).
 4. Al sortear: [S-04, S-05, N-06]
    - ✅ se guarda `drawnAt` y el grupo se bloquea;
+   - ✅ se guarda `lockedBeforeDraw` = el `isLocked` que tenía justo antes del sorteo [R-12];
    - ✅ se cancelan las solicitudes pendientes [E-12];
    - ✅ los miembros se enteran con el aviso "¡Ya se hizo el sorteo! Mira tu angelito" en la tarjeta y en el detalle del grupo (hasta que ven su angelito de ese sorteo) y con la revisión periódica en el teléfono (sección 11).
 5. ✅ El admin puede **disolver** el sorteo y volver a sortear cuando quiera. Se borran las asignaciones en la misma operación. [S-06]
@@ -127,7 +128,10 @@ Las tres condiciones se validan en `firestore.rules` con la hora del servidor (`
    - ✅ Los miembros se enteran con la revisión periódica en el teléfono (sección 11). [N-06]
    - ✅ No se puede disolver después de la fecha del evento. El día termina a la medianoche de República Dominicana. [S-08]
    - ✅ Al disolver, se quitan del grupo los usuarios anonimizados ("Usuario eliminado"): solo seguían ahí para no romper el ciclo. Si quedan menos de 3, el grupo vuelve a `PENDING`. Las reglas solo dejan **quitar** miembros al disolver, nunca agregar. [S-12]
-   - ✅ El grupo **sigue bloqueado** al disolver; la app se lo avisa al admin (sección 4.3). [S-13]
+   - ✅ Al disolver, `isLocked` vuelve al valor de `lockedBeforeDraw` y ese campo se borra en la misma operación (sección 4.3). [R-12, reemplaza S-13]
+     - Las reglas exigen que, al sortear, `lockedBeforeDraw` sea el bloqueo real de antes; al disolver, que `isLocked` sea ese valor y el campo desaparezca; y que nadie lo cambie en otro momento ni al crear el grupo.
+     - Sorteos hechos con una versión vieja (sin `lockedBeforeDraw`): al disolver el bloqueo **no cambia** (queda bloqueado, como con S-13). Las apps viejas pueden seguir sorteando sin el campo.
+     - ⚠️ Una app vieja no puede disolver un sorteo hecho con la versión nueva si el grupo estaba abierto (no restaura el bloqueo). Por eso se publica primero la app y se sube `min_version_required`.
    - ✅ Después de **revelar** ya no se puede disolver: el secreto ya se contó. [V-02]
 6. ✅ **Exclusiones:** el admin marca parejas que no pueden tocarse (por ejemplo, parejas o personas que viven juntas). Ninguna de las dos le regala a la otra. [S-09]
    - Se guardan en el grupo como `exclusions: ["uidA|uidB"]` (los dos uid ordenados), hasta 100. Solo el admin las cambia y solo antes del sorteo.

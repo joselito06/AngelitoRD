@@ -55,6 +55,7 @@ export function groupData({ adminId, members, status, ...extra }) {
     createdAt: Date.now(),
     revealedAt: null,
     isLocked: false,
+    lockedBeforeDraw: null, // [R-12]
     locationName: "",
     locationLatitude: null,
     locationLongitude: null,
@@ -520,6 +521,7 @@ export const app = {
       (g.pendingRequests ?? []).forEach((uid) => tx.delete(requestRef(fs, groupId, uid)));
       tx.update(groupRef(fs, groupId), {
         status: "ASSIGNED",
+        lockedBeforeDraw: g.isLocked ?? false, // [R-12]
         isLocked: true,
         pendingRequests: [],
         viewedBy: [],
@@ -565,6 +567,7 @@ export const app = {
     if (hasEventPassed(g.eventDate)) throw new Error("No se puede disolver después de la fecha del evento");
     const toRemove = anonymized.filter((m) => g.members.includes(m) && m !== g.adminId);
     const remaining = g.members.filter((m) => !toRemove.includes(m));
+    const restoredLock = g.lockedBeforeDraw ?? g.isLocked ?? false; // [R-12]
     const batch = writeBatch(fs);
     g.members.forEach((m) => batch.delete(assignmentRef(fs, groupId, m)));
     const updates = {
@@ -573,11 +576,13 @@ export const app = {
       revealedAt: null,
       drawnAt: null,
       viewedBy: [],
+      isLocked: restoredLock,
+      lockedBeforeDraw: deleteField(),
       assignments: deleteField(),
     };
     toRemove.forEach((m) => { updates[`memberNames.${m}`] = deleteField(); });
     batch.update(groupRef(fs, groupId), updates);
     await batch.commit();
-    return { removed: toRemove.length, stillLocked: g.isLocked };
+    return { removed: toRemove.length, stillLocked: restoredLock };
   },
 };
