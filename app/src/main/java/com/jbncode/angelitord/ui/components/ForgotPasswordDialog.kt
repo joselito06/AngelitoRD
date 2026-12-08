@@ -46,27 +46,16 @@ fun ForgotPasswordDialog(
 
                 Spacer(modifier = Modifier.height(16.dp))
 
-                OutlinedTextField(
+                AngelitoEmailField(
                     value = email,
                     onValueChange = {
-                        email = it.trim()
+                        email = it
                         isEmailValid = android.util.Patterns.EMAIL_ADDRESS.matcher(it).matches()
                     },
-                    label = { Text(stringResource(R.string.common_email)) },
-                    placeholder = { Text(stringResource(R.string.common_email_placeholder)) },
-                    leadingIcon = {
-                        Icon(Icons.Default.Email, contentDescription = null)
-                    },
-                    isError = email.isNotEmpty() && !isEmailValid,
-                    supportingText = {
-                        if (email.isNotEmpty() && !isEmailValid) {
-                            Text(
-                                text = stringResource(R.string.common_email_invalid),
-                                color = MaterialTheme.colorScheme.error
-                            )
-                        }
-                    },
-                    singleLine = true,
+                    errorText = if (email.isNotEmpty() && !isEmailValid) {
+                        stringResource(R.string.common_email_invalid)
+                    } else null,
+                    imeAction = androidx.compose.ui.text.input.ImeAction.Done,
                     modifier = Modifier.fillMaxWidth()
                 )
 

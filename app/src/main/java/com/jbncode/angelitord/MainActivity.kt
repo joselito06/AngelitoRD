@@ -91,6 +91,9 @@ import com.jbncode.angelitord.ui.screens.PrivacyPolicyScreen
 import com.jbncode.angelitord.ui.screens.ProfileScreen
 import com.jbncode.angelitord.ui.screens.SettingsScreen
 import com.jbncode.angelitord.ui.screens.AuthTab
+import com.jbncode.angelitord.ui.screens.AppearanceScreen
+import com.jbncode.angelitord.ui.theme.ThemeMode
+import androidx.compose.foundation.isSystemInDarkTheme
 import com.jbncode.angelitord.ui.screens.TermsAndConditionsScreen
 import com.jbncode.angelitord.ui.theme.AngelitoRDTheme
 import com.jbncode.angelitord.viewmodel.AuthViewModel
@@ -170,7 +173,14 @@ class MainActivity : ComponentActivity() {
             val context = LocalContext.current
             val showUpdate by settingsViewModel.showForceUpdate.collectAsState()
 
-            val darkTheme by preferencesManager.darkThemeFlow.collectAsStateWithLifecycle()
+            // Modo y tema de color: solo en el teléfono, se aplican al instante [R-07, R-08, R-09]
+            val themeMode by preferencesManager.themeModeFlow.collectAsStateWithLifecycle()
+            val colorTheme by preferencesManager.colorThemeFlow.collectAsStateWithLifecycle()
+            val darkTheme = when (themeMode) {
+                ThemeMode.LIGHT -> false
+                ThemeMode.DARK -> true
+                ThemeMode.SYSTEM -> isSystemInDarkTheme()
+            }
 
             // Íconos de las barras claros u oscuros según el tema de la app,
             // que puede ser distinto al del sistema
@@ -188,7 +198,7 @@ class MainActivity : ComponentActivity() {
                 onDispose {}
             }
 
-            AngelitoRDTheme(darkTheme = darkTheme) {
+            AngelitoRDTheme(darkTheme = darkTheme, colorTheme = colorTheme) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
@@ -432,7 +442,18 @@ fun AngelitoApp(
                 },
                 onNavigateToHelp = {
                     navController.navigate("help")
+                },
+                onNavigateToAppearance = {
+                    navController.navigate("appearance")
                 }
+            )
+        }
+
+        // Modo y tema de color [R-08, R-09]
+        composable("appearance") {
+            AppearanceScreen(
+                viewModel = settingsViewModel,
+                onNavigateBack = { navController.popBackStack() }
             )
         }
 

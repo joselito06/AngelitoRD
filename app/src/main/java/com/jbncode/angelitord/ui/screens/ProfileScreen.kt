@@ -15,9 +15,14 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import com.jbncode.angelitord.R
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import com.jbncode.angelitord.repository.MAX_USER_NAME
+import com.jbncode.angelitord.ui.components.AngelitoPasswordField
+import com.jbncode.angelitord.ui.components.AngelitoTextField
 import com.jbncode.angelitord.ui.components.AppTopBar
 import com.jbncode.angelitord.viewmodel.ProfileUiState
 import com.jbncode.angelitord.viewmodel.ProfileViewModel
@@ -364,12 +369,14 @@ fun EditNameDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.profile_edit_name)) },
         text = {
-            OutlinedTextField(
+            AngelitoTextField(
                 value = name,
                 onValueChange = { name = it },
-                label = { Text(stringResource(R.string.profile_name)) },
-                singleLine = true,
+                label = stringResource(R.string.profile_name),
+                leadingIcon = Icons.Outlined.Person,
+                maxLength = MAX_USER_NAME,
                 enabled = !isLoading,
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Words),
                 modifier = Modifier.fillMaxWidth()
             )
         },
@@ -408,86 +415,38 @@ fun ChangePasswordDialog(
     var currentPassword by remember { mutableStateOf("") }
     var newPassword by remember { mutableStateOf("") }
     var confirmPassword by remember { mutableStateOf("") }
-    var currentPasswordVisible by remember { mutableStateOf(false) }
-    var newPasswordVisible by remember { mutableStateOf(false) }
-    var confirmPasswordVisible by remember { mutableStateOf(false) }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.profile_change_password)) },
         text = {
-            Column {
-                OutlinedTextField(
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                AngelitoPasswordField(
                     value = currentPassword,
                     onValueChange = { currentPassword = it },
-                    label = { Text(stringResource(R.string.profile_current_password)) },
-                    visualTransformation = if (currentPasswordVisible)
-                        VisualTransformation.None
-                    else
-                        PasswordVisualTransformation(),
-                    trailingIcon = {
-                        IconButton(onClick = { currentPasswordVisible = !currentPasswordVisible }) {
-                            Icon(
-                                if (currentPasswordVisible) Icons.Default.Visibility
-                                else Icons.Default.VisibilityOff,
-                                contentDescription = stringResource(
-                                    if (currentPasswordVisible) R.string.common_password_hide
-                                    else R.string.common_password_show
-                                )
-                            )
-                        }
-                    },
-                    singleLine = true,
+                    label = stringResource(R.string.profile_current_password),
                     enabled = !isLoading,
+                    imeAction = ImeAction.Next,
                     modifier = Modifier.fillMaxWidth()
                 )
-                Spacer(modifier = Modifier.height(8.dp))
-                OutlinedTextField(
+                AngelitoPasswordField(
                     value = newPassword,
                     onValueChange = { newPassword = it },
-                    label = { Text(stringResource(R.string.profile_new_password)) },
-                    visualTransformation = if (newPasswordVisible)
-                        VisualTransformation.None
-                    else
-                        PasswordVisualTransformation(),
-                    trailingIcon = {
-                        IconButton(onClick = { newPasswordVisible = !newPasswordVisible }) {
-                            Icon(
-                                if (newPasswordVisible) Icons.Default.Visibility
-                                else Icons.Default.VisibilityOff,
-                                contentDescription = stringResource(
-                                    if (newPasswordVisible) R.string.common_password_hide
-                                    else R.string.common_password_show
-                                )
-                            )
-                        }
-                    },
-                    singleLine = true,
+                    label = stringResource(R.string.profile_new_password),
                     enabled = !isLoading,
+                    imeAction = ImeAction.Next,
                     modifier = Modifier.fillMaxWidth()
                 )
-                Spacer(modifier = Modifier.height(8.dp))
-                OutlinedTextField(
+                AngelitoPasswordField(
                     value = confirmPassword,
                     onValueChange = { confirmPassword = it },
-                    label = { Text(stringResource(R.string.signup_confirm_password)) },
-                    visualTransformation = if (confirmPasswordVisible)
-                        VisualTransformation.None
-                    else
-                        PasswordVisualTransformation(),
-                    trailingIcon = {
-                        IconButton(onClick = { confirmPasswordVisible = !confirmPasswordVisible }) {
-                            Icon(
-                                if (confirmPasswordVisible) Icons.Default.Visibility
-                                else Icons.Default.VisibilityOff,
-                                contentDescription = stringResource(
-                                    if (confirmPasswordVisible) R.string.common_password_hide
-                                    else R.string.common_password_show
-                                )
-                            )
-                        }
-                    },
-                    singleLine = true,
+                    label = stringResource(R.string.signup_confirm_password),
+                    errorText = if (confirmPassword.isNotEmpty() && confirmPassword != newPassword) {
+                        stringResource(R.string.auth_passwords_mismatch)
+                    } else null,
                     enabled = !isLoading,
                     modifier = Modifier.fillMaxWidth()
                 )

@@ -121,7 +121,7 @@
     <string name="wishlist_write">Escribir</string>
     <string name="wishlist_save">Guardar</string>
     <string name="wishlist_receiver">Su lista de deseos</string>
-    <string name="wishlist_counter">%1$d/%2$d</string>
+    <string name="wishlist_label">Qué te gustaría recibir</string>
     <string name="wishlist_receiver_empty">Todavía no ha escrito su lista. Vuelve a mirar más adelante.</string>
 
     <!-- Cuántos vieron su angelito, al disolver [S-07] -->
@@ -255,6 +255,13 @@
     <string name="auth_reset_invalid_email">El correo electrónico no es válido</string>
     <string name="auth_reset_error">Error al enviar correo: %1$s</string>
 
+    <!-- Campos de texto, AngelitoTextField [R-05, R-06] -->
+    <string name="field_counter">%1$d / %2$d</string>
+    <string name="field_currency">RD$</string>
+    <string name="field_date">Fecha del intercambio</string>
+    <string name="field_date_placeholder">Elegir fecha</string>
+    <string name="field_date_past">La fecha ya pasó: elige una futura</string>
+
     <!-- Crear cuenta [UI-07, R-01] -->
     <string name="signup_name">Tu nombre</string>
     <string name="signup_confirm_password">Confirmar contraseña</string>
@@ -329,13 +336,10 @@
     <string name="edit_heading">Modificar información</string>
     <string name="group_form_name">Nombre del grupo</string>
     <string name="group_form_name_placeholder">Ej: Angelito Navidad 2025</string>
-    <string name="group_form_budget">Presupuesto (opcional)</string>
-    <string name="group_form_budget_placeholder">Ej: 1000</string>
-    <string name="group_form_currency_prefix">"RD$ "</string>
-    <string name="group_form_pick_date">Seleccionar fecha del evento</string>
+    <string name="group_form_budget">Presupuesto</string>
+    <string name="group_form_date">Fecha</string>
     <string name="group_form_description">Descripción (opcional)</string>
     <string name="group_form_description_placeholder">Ej: Intercambio de regalos navideños</string>
-    <string name="group_form_description_placeholder_edit">Detalles adicionales del evento</string>
     <string name="group_form_location">Ubicación del evento</string>
     <string name="group_form_remove_location">Quitar ubicación</string>
     <string name="create_button">Crear grupo</string>
@@ -559,8 +563,31 @@
     <string name="settings_sound">Sonido</string>
     <string name="settings_sound_hint">Reproducir sonido en notificaciones</string>
     <string name="settings_appearance">Apariencia</string>
-    <string name="settings_dark_theme">Tema oscuro</string>
-    <string name="settings_dark_theme_hint">Usar tema oscuro en la aplicación</string>
+    <string name="settings_theme_row">Tema y colores</string>
+    <!-- %1$s = nombre del tema, %2$s = appearance_summary_* -->
+    <string name="settings_theme_summary">%1$s · %2$s</string>
+    <string name="appearance_summary_light">modo claro</string>
+    <string name="appearance_summary_dark">modo oscuro</string>
+    <string name="appearance_summary_system">según el teléfono</string>
+
+    <!-- Apariencia (diseño Temas) [R-08, R-09] -->
+    <string name="appearance_title">Apariencia</string>
+    <string name="appearance_mode">MODO</string>
+    <string name="appearance_mode_light">Claro</string>
+    <string name="appearance_mode_dark">Oscuro</string>
+    <string name="appearance_mode_system">Sistema</string>
+    <string name="appearance_mode_note">Se aplica al instante, sin cerrar la app.</string>
+    <string name="appearance_color">TEMA DE COLOR</string>
+    <string name="theme_classic">Navidad clásica</string>
+    <string name="theme_classic_note">Rojo, verde y dorado</string>
+    <string name="theme_pine">Pino y nieve</string>
+    <string name="theme_pine_note">Verde pino y azul hielo</string>
+    <string name="theme_gold">Dorado de noche</string>
+    <string name="theme_gold_note">Elegante y oscuro</string>
+    <string name="theme_device">Colores del teléfono</string>
+    <string name="theme_device_note">Android 12 o más nuevo</string>
+    <string name="appearance_storage_title">Cómo se guarda</string>
+    <string name="appearance_storage_body">Solo en este teléfono. No usa lecturas de Firebase ni cuesta nada.</string>
     <string name="settings_storage">Almacenamiento</string>
     <string name="settings_clear_cache">Limpiar caché</string>
     <string name="settings_clear_cache_hint">Liberar espacio eliminando archivos temporales</string>
@@ -589,8 +616,6 @@
     <string name="settings_vibration_off">Vibración desactivada</string>
     <string name="settings_sound_on">Sonido activado ✓</string>
     <string name="settings_sound_off">Sonido desactivado</string>
-    <string name="settings_dark_on">Tema oscuro activado ✓</string>
-    <string name="settings_dark_off">Tema claro activado ✓</string>
     <string name="settings_analytics_on">Análisis activado ✓</string>
     <string name="settings_analytics_off">Análisis desactivado</string>
     <string name="settings_test_disabled">Las notificaciones están desactivadas. Por favor, actívalas primero.</string>

@@ -7,7 +7,6 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -53,13 +52,12 @@ fun MyWishlistCard(wishlist: String, onSave: (String) -> Unit) {
             onDismissRequest = { isEditing = false },
             title = { Text(stringResource(R.string.wishlist_mine)) },
             text = {
-                OutlinedTextField(
+                AngelitoLongTextField(
                     value = text,
-                    onValueChange = { text = it.take(MAX_WISHLIST) },
+                    onValueChange = { text = it },
+                    label = stringResource(R.string.wishlist_label),
+                    maxLength = MAX_WISHLIST,
                     minLines = 4,
-                    supportingText = {
-                        Text(stringResource(R.string.wishlist_counter, text.length, MAX_WISHLIST))
-                    },
                     modifier = Modifier.fillMaxWidth()
                 )
             },

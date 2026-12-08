@@ -136,30 +136,26 @@ fun OSMLocationPickerDialog(
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp)
                 ) {
-                    OutlinedTextField(
+                    AngelitoTextField(
                         value = placeName,
                         onValueChange = { placeName = it },
-                        label = { Text(stringResource(R.string.location_place_name)) },
-                        placeholder = { Text(stringResource(R.string.location_place_name_placeholder)) },
-                        leadingIcon = {
-                            Icon(Icons.Default.LocationOn, contentDescription = null)
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        singleLine = true
+                        label = stringResource(R.string.location_place_name),
+                        placeholder = stringResource(R.string.location_place_name_placeholder),
+                        leadingIcon = Icons.Default.LocationOn,
+                        modifier = Modifier.fillMaxWidth()
                     )
 
                     Spacer(modifier = Modifier.height(8.dp))
 
-                    OutlinedTextField(
+                    AngelitoTextField(
                         value = address,
                         onValueChange = { address = it },
-                        label = { Text(stringResource(R.string.location_address)) },
-                        placeholder = { Text(stringResource(R.string.location_address_placeholder)) },
-                        leadingIcon = {
-                            Icon(Icons.Default.Home, contentDescription = null)
-                        },
-                        modifier = Modifier.fillMaxWidth(),
-                        maxLines = 2
+                        label = stringResource(R.string.location_address),
+                        placeholder = stringResource(R.string.location_address_placeholder),
+                        leadingIcon = Icons.Default.Home,
+                        singleLine = false,
+                        maxLines = 2,
+                        modifier = Modifier.fillMaxWidth()
                     )
 
                     // Coordenadas actuales

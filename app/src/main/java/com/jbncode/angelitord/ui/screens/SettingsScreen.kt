@@ -19,11 +19,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jbncode.angelitord.R
+import com.jbncode.angelitord.ui.components.AngelitoPasswordField
 import com.jbncode.angelitord.ui.components.AppTopBar
 import com.jbncode.angelitord.ui.components.needsNotificationPermission
 import com.jbncode.angelitord.ui.components.openAppNotificationSettings
@@ -44,6 +43,7 @@ fun SettingsScreen(
     onNavigateToTerms: () -> Unit,
     onNavigateToPrivacy: () -> Unit,
     onNavigateToHelp: () -> Unit,
+    onNavigateToAppearance: () -> Unit,
 ) {
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsState()
@@ -179,12 +179,18 @@ fun SettingsScreen(
                 title = stringResource(R.string.settings_appearance)
             )
 
-            SettingsSwitchItem(
-                icon = Icons.Default.DarkMode,
-                title = stringResource(R.string.settings_dark_theme),
-                subtitle = stringResource(R.string.settings_dark_theme_hint),
-                checked = settings.darkThemeEnabled,
-                onCheckedChange = { viewModel.updateDarkThemeSetting(it) }
+            // Modo y tema de color en su propia pantalla [R-08, R-09]
+            val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
+            val colorTheme by viewModel.colorTheme.collectAsStateWithLifecycle()
+            SettingsClickableItem(
+                icon = Icons.Default.Palette,
+                title = stringResource(R.string.settings_theme_row),
+                subtitle = stringResource(
+                    R.string.settings_theme_summary,
+                    stringResource(colorTheme.labelRes()),
+                    stringResource(themeMode.summaryRes())
+                ),
+                onClick = onNavigateToAppearance
             )
 
             Spacer(modifier = Modifier.height(24.dp))
@@ -617,16 +623,12 @@ fun DeleteAccountDialog(
                 )
                 Spacer(modifier = Modifier.height(8.dp))
                 if (usesPassword) {
-                    OutlinedTextField(
+                    AngelitoPasswordField(
                         value = password,
                         onValueChange = { password = it },
-                        label = { Text(stringResource(R.string.delete_account_password_label)) },
-                        singleLine = true,
+                        label = stringResource(R.string.delete_account_password_label),
                         enabled = !isDeleting,
-                        isError = errorMessage != null,
-                        supportingText = errorMessage?.let { { Text(it) } },
-                        visualTransformation = PasswordVisualTransformation(),
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
+                        errorText = errorMessage,
                         modifier = Modifier.fillMaxWidth()
                     )
                 } else if (errorMessage != null) {

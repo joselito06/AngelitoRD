@@ -6,6 +6,8 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import com.jbncode.angelitord.ui.theme.ColorTheme
+import com.jbncode.angelitord.ui.theme.ThemeMode
 import org.json.JSONObject
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -41,6 +43,8 @@ class PreferencesManager @Inject constructor(
     private const val KEY_ONBOARDING_SEEN = "onboarding_seen"
     private const val KEY_TIP_INVITE_SEEN = "tip_invite_seen"
     private const val KEY_TIP_DRAW_SEEN = "tip_draw_seen"
+    private const val KEY_THEME_MODE = "theme_mode"
+    private const val KEY_COLOR_THEME = "color_theme"
     }
 
     /** Ya se quitaron el correo y el token del perfil público (una sola vez). [SD-05] */
@@ -273,17 +277,45 @@ class PreferencesManager @Inject constructor(
         get() = prefs.getBoolean(KEY_SOUND_ENABLED, true)
         set(value) = prefs.edit().putBoolean(KEY_SOUND_ENABLED, value).apply()
 
-    // Tema oscuro. Única fuente de verdad: el tema de la app escucha darkThemeFlow, así el
-    // cambio se ve al instante sin importar qué SettingsViewModel lo hizo. [R-07]
-    private val _darkTheme = MutableStateFlow(prefs.getBoolean(KEY_DARK_THEME_ENABLED, false))
-    val darkThemeFlow: StateFlow<Boolean> = _darkTheme.asStateFlow()
+    // ---- Apariencia: solo en este teléfono, nunca en Firestore [R-07, R-08, R-09] ----
+    // Única fuente de verdad: el tema de la app escucha estos Flow, así el cambio se ve al
+    // instante sin importar qué pantalla lo hizo.
 
-    var darkThemeEnabled: Boolean
-        get() = _darkTheme.value
+    private val _themeMode = MutableStateFlow(readThemeMode())
+    val themeModeFlow: StateFlow<ThemeMode> = _themeMode.asStateFlow()
+
+    var themeMode: ThemeMode
+        get() = _themeMode.value
         set(value) {
-            prefs.edit().putBoolean(KEY_DARK_THEME_ENABLED, value).apply()
-            _darkTheme.value = value
+            prefs.edit().putString(KEY_THEME_MODE, value.name).apply()
+            _themeMode.value = value
         }
+
+    private val _colorTheme = MutableStateFlow(readColorTheme())
+    val colorThemeFlow: StateFlow<ColorTheme> = _colorTheme.asStateFlow()
+
+    var colorTheme: ColorTheme
+        get() = _colorTheme.value
+        set(value) {
+            prefs.edit().putString(KEY_COLOR_THEME, value.name).apply()
+            _colorTheme.value = value
+        }
+
+    /** Quien usaba el interruptor viejo de modo oscuro conserva su elección; si no, Sistema. */
+    private fun readThemeMode(): ThemeMode {
+        prefs.getString(KEY_THEME_MODE, null)
+            ?.let { saved -> ThemeMode.entries.firstOrNull { it.name == saved } }
+            ?.let { return it }
+        if (!prefs.contains(KEY_DARK_THEME_ENABLED)) return ThemeMode.SYSTEM
+        return if (prefs.getBoolean(KEY_DARK_THEME_ENABLED, false)) ThemeMode.DARK else ThemeMode.LIGHT
+    }
+
+    private fun readColorTheme(): ColorTheme {
+        val saved = prefs.getString(KEY_COLOR_THEME, null)
+        val theme = ColorTheme.entries.firstOrNull { it.name == saved } ?: ColorTheme.CLASSIC
+        // Copia de seguridad restaurada en un teléfono sin color dinámico
+        return if (theme == ColorTheme.DEVICE && !ColorTheme.deviceColorsAvailable) ColorTheme.CLASSIC else theme
+    }
 
     // Analytics
     var analyticsEnabled: Boolean
@@ -303,7 +335,6 @@ class PreferencesManager @Inject constructor(
             KEY_NOTIFICATIONS_ENABLED to notificationsEnabled,
             KEY_VIBRATION_ENABLED to vibrationEnabled,
             KEY_SOUND_ENABLED to soundEnabled,
-            KEY_DARK_THEME_ENABLED to darkThemeEnabled,
             KEY_ANALYTICS_ENABLED to analyticsEnabled
         )
     }
@@ -312,7 +343,11 @@ class PreferencesManager @Inject constructor(
      * Limpiar todas las preferencias
      */
     fun clearAll() {
+        // La apariencia es del teléfono, no de la cuenta: se conserva
+        val mode = themeMode
+        val theme = colorTheme
         prefs.edit().clear().apply()
-        _darkTheme.value = false
+        themeMode = mode
+        colorTheme = theme
     }
 }

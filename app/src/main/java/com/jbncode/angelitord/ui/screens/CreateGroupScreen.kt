@@ -26,7 +26,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
@@ -56,9 +55,7 @@ import com.jbncode.angelitord.ui.components.OSMLocationPickerDialog
 import com.jbncode.angelitord.viewmodel.GroupUiState
 import com.jbncode.angelitord.viewmodel.GroupViewModel
 import com.google.firebase.auth.FirebaseAuth
-import com.jbncode.angelitord.ui.components.EventDates
-import com.jbncode.angelitord.utils.MAX_GROUP_NAME
-import com.jbncode.angelitord.utils.formatEventDate
+import com.jbncode.angelitord.ui.components.GroupFormFields
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -72,14 +69,12 @@ fun CreateGroupScreen(
     var budget by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
     var eventDate by remember { mutableStateOf<Long?>(null) }
-    var showDatePicker by remember { mutableStateOf(false) }
 
     // ✅ Estado para ubicación con OSM
     var eventLocation by remember { mutableStateOf<EventLocation?>(null) }
     var showLocationPicker by remember { mutableStateOf(false) }
 
     val scrollState = rememberScrollState()
-    val datePickerState = rememberDatePickerState(selectableDates = EventDates)
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
 
@@ -128,64 +123,18 @@ fun CreateGroupScreen(
             //verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
 
-            // Nombre del grupo
-            OutlinedTextField(
-                value = groupName,
-                onValueChange = { groupName = it.take(MAX_GROUP_NAME) },
-                label = { Text(stringResource(R.string.group_form_name)) },
-                placeholder = { Text(stringResource(R.string.group_form_name_placeholder)) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 16.dp),
-                singleLine = true,
-                enabled = uiState !is GroupUiState.Loading
-            )
-
-            // Presupuesto (opcional)
-            OutlinedTextField(
-                value = budget,
-                onValueChange = { budget = it.filter { char -> char.isDigit() } },
-                label = { Text(stringResource(R.string.group_form_budget)) },
-                placeholder = { Text(stringResource(R.string.group_form_budget_placeholder)) },
-                prefix = { Text(stringResource(R.string.group_form_currency_prefix)) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 16.dp),
-                singleLine = true,
-                enabled = uiState !is GroupUiState.Loading
-            )
-
-            // Fecha del evento
-            OutlinedButton(
-                onClick = { showDatePicker = true },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 16.dp),
-                enabled = uiState !is GroupUiState.Loading
-            ) {
-                Icon(
-                    imageVector = Icons.Default.CalendarToday,
-                    contentDescription = null,
-                    modifier = Modifier.padding(end = 8.dp)
-                )
-                Text(
-                    text = eventDate?.let { formatEventDate(it) }
-                        ?: stringResource(R.string.group_form_pick_date)
-                )
-            }
-
-            // Descripción
-            OutlinedTextField(
-                value = description,
-                onValueChange = { description = it },
-                label = { Text(stringResource(R.string.group_form_description)) },
-                placeholder = { Text(stringResource(R.string.group_form_description_placeholder)) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .heightIn(min = 120.dp) // crece con letra grande [UI-08]
-                    .padding(bottom = 24.dp),
-                maxLines = 4,
-                enabled = uiState !is GroupUiState.Loading
+            // Campos estilo A, en el orden del diseño CrearGrupo [R-05, R-06]
+            GroupFormFields(
+                groupName = groupName,
+                onGroupNameChange = { groupName = it },
+                description = description,
+                onDescriptionChange = { description = it },
+                budget = budget,
+                onBudgetChange = { budget = it },
+                eventDate = eventDate,
+                onEventDateChange = { eventDate = it },
+                enabled = uiState !is GroupUiState.Loading,
+                modifier = Modifier.padding(bottom = 16.dp)
             )
 
             // ✅ UBICACIÓN CON OSM
@@ -280,38 +229,6 @@ fun CreateGroupScreen(
                         style = MaterialTheme.typography.bodyMedium
                     )
                 }
-            }
-        }
-
-        // Date Picker Dialog
-        if (showDatePicker) {
-            DatePickerDialog(
-                onDismissRequest = { showDatePicker = false },
-                confirmButton = {
-                    TextButton(
-                        onClick = {
-                            eventDate = datePickerState.selectedDateMillis
-                            showDatePicker = false
-                        }
-                    ) {
-                        Text(stringResource(R.string.common_accept))
-                    }
-                },
-                dismissButton = {
-                    TextButton(onClick = { showDatePicker = false }) {
-                        Text(stringResource(R.string.common_cancel))
-                    }
-                }
-            ) {
-                DatePicker(
-                    state = datePickerState,
-                    title = {
-                        Text(
-                            text = stringResource(R.string.group_form_pick_date),
-                            modifier = Modifier.padding(16.dp)
-                        )
-                    }
-                )
             }
         }
 

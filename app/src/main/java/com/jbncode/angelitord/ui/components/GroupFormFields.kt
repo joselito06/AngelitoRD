@@ -1,0 +1,78 @@
+package com.jbncode.angelitord.ui.components
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.dp
+import com.jbncode.angelitord.R
+import com.jbncode.angelitord.utils.MAX_GROUP_NAME
+import com.jbncode.angelitord.utils.hasEventPassed
+
+/**
+ * Campos de Crear y Editar grupo, en el orden del diseño `CrearGrupo`: nombre (con contador),
+ * descripción, y presupuesto + fecha lado a lado. [R-05, R-06]
+ */
+@Composable
+fun GroupFormFields(
+    groupName: String,
+    onGroupNameChange: (String) -> Unit,
+    description: String,
+    onDescriptionChange: (String) -> Unit,
+    budget: String,
+    onBudgetChange: (String) -> Unit,
+    eventDate: Long?,
+    onEventDateChange: (Long?) -> Unit,
+    enabled: Boolean,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        AngelitoTextField(
+            value = groupName,
+            onValueChange = onGroupNameChange,
+            label = stringResource(R.string.group_form_name),
+            placeholder = stringResource(R.string.group_form_name_placeholder),
+            maxLength = MAX_GROUP_NAME,
+            enabled = enabled,
+            keyboardOptions = KeyboardOptions(
+                capitalization = KeyboardCapitalization.Sentences,
+                imeAction = ImeAction.Next
+            ),
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        AngelitoLongTextField(
+            value = description,
+            onValueChange = onDescriptionChange,
+            label = stringResource(R.string.group_form_description),
+            placeholder = stringResource(R.string.group_form_description_placeholder),
+            minLines = 2,
+            enabled = enabled,
+            modifier = Modifier.fillMaxWidth()
+        )
+
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            AngelitoBudgetField(
+                value = budget,
+                onValueChange = onBudgetChange,
+                enabled = enabled,
+                modifier = Modifier.weight(1f)
+            )
+            AngelitoDateField(
+                dateMillis = eventDate,
+                onDateChange = onEventDateChange,
+                label = stringResource(R.string.group_form_date),
+                // Al editar un grupo viejo la fecha puede haber pasado [G-03]
+                errorText = if (hasEventPassed(eventDate)) stringResource(R.string.field_date_past) else null,
+                enabled = enabled,
+                modifier = Modifier.weight(1f)
+            )
+        }
+    }
+}

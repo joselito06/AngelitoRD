@@ -30,7 +30,8 @@ import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.update
+import com.jbncode.angelitord.ui.theme.ColorTheme
+import com.jbncode.angelitord.ui.theme.ThemeMode
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import java.io.File
@@ -59,16 +60,20 @@ class SettingsViewModel @Inject constructor(
     private val _settings = MutableStateFlow(AppSettings())
     val settings: StateFlow<AppSettings> = _settings.asStateFlow()
 
+    /** Modo y tema de color: salen de PreferencesManager, solo en el teléfono. [R-07, R-08, R-09] */
+    val themeMode: StateFlow<ThemeMode> = preferencesManager.themeModeFlow
+    val colorTheme: StateFlow<ColorTheme> = preferencesManager.colorThemeFlow
+
+    fun setThemeMode(mode: ThemeMode) {
+        preferencesManager.themeMode = mode
+    }
+
+    fun setColorTheme(theme: ColorTheme) {
+        preferencesManager.colorTheme = theme
+    }
+
     init {
         loadSettings()
-        // El modo oscuro sale de PreferencesManager: si lo cambia otra instancia de este
-        // ViewModel, esta también se entera. [R-07]
-        viewModelScope.launch {
-            preferencesManager.darkThemeFlow.collect { dark ->
-                _settings.update { it.copy(darkThemeEnabled = dark) }
-            }
-        }
-        //checkVersion()
     }
 
     fun checkVersion(currentVersion: String) {
@@ -96,7 +101,6 @@ class SettingsViewModel @Inject constructor(
                     notificationsEnabled = preferencesManager.notificationsEnabled,
                     vibrationEnabled = preferencesManager.vibrationEnabled,
                     soundEnabled = preferencesManager.soundEnabled,
-                    darkThemeEnabled = preferencesManager.darkThemeEnabled,
                     analyticsEnabled = preferencesManager.analyticsEnabled,
                     debugModeEnabled = false
                 )
@@ -118,8 +122,6 @@ class SettingsViewModel @Inject constructor(
                             ?: preferencesManager.vibrationEnabled,
                         soundEnabled = doc.getBoolean("soundEnabled")
                             ?: preferencesManager.soundEnabled,
-                        darkThemeEnabled = doc.getBoolean("darkThemeEnabled")
-                            ?: preferencesManager.darkThemeEnabled,
                         analyticsEnabled = doc.getBoolean("analyticsEnabled")
                             ?: preferencesManager.analyticsEnabled,
                         debugModeEnabled = false
@@ -129,7 +131,6 @@ class SettingsViewModel @Inject constructor(
                     preferencesManager.notificationsEnabled = firestoreSettings.notificationsEnabled
                     preferencesManager.vibrationEnabled = firestoreSettings.vibrationEnabled
                     preferencesManager.soundEnabled = firestoreSettings.soundEnabled
-                    preferencesManager.darkThemeEnabled = firestoreSettings.darkThemeEnabled
                     preferencesManager.analyticsEnabled = firestoreSettings.analyticsEnabled
 
                     _settings.value = firestoreSettings
@@ -156,7 +157,6 @@ class SettingsViewModel @Inject constructor(
                     "notificationsEnabled" to _settings.value.notificationsEnabled,
                     "vibrationEnabled" to _settings.value.vibrationEnabled,
                     "soundEnabled" to _settings.value.soundEnabled,
-                    "darkThemeEnabled" to _settings.value.darkThemeEnabled,
                     "analyticsEnabled" to _settings.value.analyticsEnabled,
                     "lastUpdated" to System.currentTimeMillis()
                 )
@@ -275,21 +275,6 @@ class SettingsViewModel @Inject constructor(
                 str(if (enabled) R.string.settings_sound_on else R.string.settings_sound_off)
             )
         }
-    }
-
-    /**
-     * Actualizar tema oscuro
-     */
-    fun updateDarkThemeSetting(enabled: Boolean) {
-        Log.d("SettingsViewModel", "updateDarkThemeSetting called with: $enabled")
-
-        // PreferencesManager avisa al tema de la app y a _settings (ver init). [R-07]
-        preferencesManager.darkThemeEnabled = enabled
-
-        _uiState.value = SettingsUiState.Success(
-            str(if (enabled) R.string.settings_dark_on else R.string.settings_dark_off)
-        )
-
     }
 
     /**
