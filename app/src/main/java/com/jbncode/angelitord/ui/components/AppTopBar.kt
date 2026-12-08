@@ -8,6 +8,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import com.jbncode.angelitord.R
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.sp
 
 /**
  * TopAppBar personalizado para Angelito RD con logo estilizado
@@ -28,9 +29,13 @@ fun AppTopBar(
             if (useStyledTitle) {
                 StyledTitle(text = title)
             } else {
+                // Título de la barra del rediseño: 20 sp / 500
                 Text(
                     text = title,
-                    style = MaterialTheme.typography.titleLarge
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                 )
             }
         },

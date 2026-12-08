@@ -101,7 +101,7 @@ fun RevealedListCard(
     val deletedName = stringResource(R.string.member_deleted)
     fun nameOf(uid: String) = group.memberNames[uid]?.ifEmpty { deletedName } ?: deletedName
 
-    Card(modifier = modifier.fillMaxWidth()) {
+    AngelitoCard(modifier = modifier) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
                 text = stringResource(R.string.revealed_title),

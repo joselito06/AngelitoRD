@@ -290,7 +290,7 @@ fun ViewedByCard(
     val total = participants.size
     val viewed = participants.count { it in group.viewedBy }
 
-    Card(modifier = modifier.fillMaxWidth()) {
+    AngelitoCard(modifier = modifier) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(

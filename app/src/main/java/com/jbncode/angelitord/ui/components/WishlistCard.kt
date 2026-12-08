@@ -29,7 +29,7 @@ private const val MAX_WISHLIST = 500
 fun MyWishlistCard(wishlist: String, onSave: (String) -> Unit) {
     var isEditing by rememberSaveable { mutableStateOf(false) }
 
-    Card(modifier = Modifier.fillMaxWidth()) {
+    AngelitoCard {
         Column(modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 4.dp)) {
             Text(
                 text = stringResource(R.string.wishlist_mine),

@@ -481,6 +481,80 @@
     <string name="detail_dissolve_warning">Los miembros perderán sus asignaciones actuales</string>
     <string name="detail_place_title">Lugar del evento</string>
 
+    <!-- Detalle del grupo rediseñado (Grupo, Etapa1 a Etapa6) [R-13, R-14, R-17, R-18] -->
+    <string name="next_step_label">SIGUIENTE PASO</string>
+    <string name="step_invite_progress">%1$d de %2$d miembros mínimos</string>
+    <string name="step_invite_code">Código del grupo</string>
+    <string name="step_invite_whatsapp">Compartir por WhatsApp</string>
+    <string name="step_invite_more">Mostrar código QR y más opciones</string>
+    <string name="step_locked_title">El grupo está bloqueado</string>
+    <string name="step_locked_body">Nadie puede pedir entrar. Desbloquéalo para invitar a más personas.</string>
+    <string name="step_wait_members_title">Esperando a más personas</string>
+    <string name="step_draw_title">Todo listo para sortear</string>
+    <plurals name="step_draw_body">
+        <item quantity="one">Ya son %d miembros. Cada uno verá solo a quién le regala, y nadie más entra mientras dure el sorteo.</item>
+        <item quantity="other">Ya son %d miembros. Cada uno verá solo a quién le regala, y nadie más entra mientras dure el sorteo.</item>
+    </plurals>
+    <string name="step_invite_more_people">Invitar a más personas</string>
+    <string name="step_wait_draw_title">Esperando el sorteo</string>
+    <string name="step_new_draw_title">¡Ya se hizo el sorteo!</string>
+    <string name="step_see_title">Descubre a quién le regalas</string>
+    <string name="step_see_body">Nadie más lo puede ver.</string>
+    <!-- %1$s = cuenta regresiva ("Faltan 12 días") -->
+    <string name="step_see_body_countdown">Nadie más lo puede ver. %1$s</string>
+    <string name="step_gift_title">Prepara tu regalo</string>
+    <string name="step_gift_body">Es un secreto: no se lo digas a nadie.</string>
+    <string name="step_gift_body_countdown">Es un secreto: no se lo digas a nadie. %1$s</string>
+    <string name="step_admin_label">SOLO PARA TI (ADMIN)</string>
+    <string name="step_reveal_title">Llegó el día del intercambio</string>
+    <string name="step_reveal_button">Revelar quién le regaló a quién</string>
+    <string name="step_organizer_title">El sorteo está hecho</string>
+    <string name="step_revealed_title">¡Se reveló el sorteo!</string>
+    <string name="step_revealed_body">Ya todos pueden ver quién le regaló a quién.</string>
+    <string name="step_revealed_button">Ver quién le regaló a quién</string>
+    <string name="completed_chip">Completado</string>
+    <string name="completed_title">El intercambio terminó</string>
+    <string name="completed_body">El grupo pasó a Archivados y ya no admite cambios.</string>
+    <string name="completed_body_date">Fue el %1$s. El grupo pasó a Archivados y ya no admite cambios.</string>
+    <string name="completed_members">miembros</string>
+    <string name="completed_viewed">vieron su angelito</string>
+    <string name="completed_budget">RD$ c/u</string>
+    <string name="completed_see_pairs">Ver quién le regaló a quién</string>
+    <string name="members_header">Miembros · %1$d</string>
+    <string name="member_me">%1$s (tú)</string>
+    <string name="member_admin_chip">Admin</string>
+    <string name="requests_header">Solicitudes · %1$d</string>
+    <string name="requests_header_count">Solicitudes: %1$d</string>
+    <string name="request_reject_person">Rechazar a %1$s</string>
+    <string name="request_accept_person">Aceptar a %1$s</string>
+    <string name="blocked_header">Bloqueados · %1$d</string>
+    <string name="info_date">Fecha</string>
+    <string name="info_budget">Presupuesto</string>
+    <string name="info_budget_value">RD$%1$s</string>
+    <string name="info_google_maps">Google Maps</string>
+    <string name="info_waze">Waze</string>
+    <string name="map_credit_osm">© OpenStreetMap</string>
+
+    <!-- Hoja de confirmación del sorteo (Etapa3-ConfirmarSorteo) [R-26] -->
+    <string name="draw_sheet_title">¿Realizar el sorteo?</string>
+    <!-- %1$s = nombre del grupo, %2$s = draw_sheet_participants -->
+    <string name="draw_sheet_subtitle">%1$s · %2$s</string>
+    <plurals name="draw_sheet_participants">
+        <item quantity="one">%d participante</item>
+        <item quantity="other">%d participantes</item>
+    </plurals>
+    <string name="draw_sheet_exclusions">No pueden tocarse</string>
+    <string name="draw_sheet_exclusions_none">Ninguna pareja</string>
+    <plurals name="draw_sheet_exclusions_summary">
+        <item quantity="one">%1$d pareja: %2$s</item>
+        <item quantity="other">%1$d parejas: %2$s</item>
+    </plurals>
+    <string name="draw_sheet_organizer_hint">No doy ni recibo regalo</string>
+    <string name="draw_sheet_point_secret">Cada uno verá solo a quién le regala. Tú tampoco verás el sorteo.</string>
+    <string name="draw_sheet_point_locked">Nadie más entra mientras dure el sorteo.</string>
+    <string name="draw_sheet_point_undo">Si hace falta, puedes deshacerlo y volver a sortear.</string>
+    <string name="draw_sheet_confirm">Sortear ahora</string>
+
     <!-- Mapa del evento en el detalle [UI-07] -->
     <string name="event_map_title">Ubicación del evento</string>
     <string name="event_map_open">Abrir en una app de mapas</string>

@@ -75,7 +75,7 @@ fun DrawSettingsCard(
         else AngelitoAssigner.assign(participants, group.activeExclusions(), Random(0)) as? DrawResult.Impossible
     }
 
-    Card(modifier = modifier.fillMaxWidth()) {
+    AngelitoCard(modifier = modifier) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
                 text = stringResource(R.string.draw_settings_title),

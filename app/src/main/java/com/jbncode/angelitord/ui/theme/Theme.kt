@@ -199,17 +199,39 @@ val GoldNightDark = darkColorScheme(
     surfaceContainerHighest = Color(0xFF3C372F),
 )
 
-/** Colores que Material 3 no trae: borde de tarjetas tonales y separadores de lista. [R-13, R-14] */
+/**
+ * Colores que Material 3 no trae [R-13, R-14, R-17]:
+ * - cardBorder: borde de 1 dp de las tarjetas tonales;
+ * - divider: separadores de las listas dentro de tarjetas;
+ * - primaryContainerAccent: etiqueta "SIGUIENTE PASO" y acción secundaria sobre primaryContainer.
+ */
 @Immutable
-data class AngelitoExtraColors(val cardBorder: Color, val divider: Color)
+data class AngelitoExtraColors(
+    val cardBorder: Color,
+    val divider: Color,
+    val primaryContainerAccent: Color
+)
 
-private val ClassicLightExtra = AngelitoExtraColors(cardBorder = Color(0xFFEBD6D5), divider = Color(0xFFE3CECD))
-private val ClassicDarkExtra = AngelitoExtraColors(cardBorder = Color(0xFF3A2C2C), divider = OutlineVariantDark)
+private val ClassicLightExtra = AngelitoExtraColors(
+    cardBorder = Color(0xFFEBD6D5),
+    divider = Color(0xFFE3CECD),
+    primaryContainerAccent = Color(0xFF8C0A22) // 7.1:1 sobre #FFDADB
+)
 
-/** Para los otros temas: el borde y el separador salen del esquema, como en Navidad clásica. */
+// En oscuro el separador es igual al borde, como en GrupoOscuro.png
+private val ClassicDarkExtra = AngelitoExtraColors(
+    cardBorder = Color(0xFF3A2C2C),
+    divider = Color(0xFF3A2C2C),
+    primaryContainerAccent = OnRedContainerDark
+)
+
+/** Para los otros temas: salen del esquema, igual que en Navidad clásica. */
 private fun derivedExtra(scheme: ColorScheme, dark: Boolean) = AngelitoExtraColors(
     cardBorder = lerp(scheme.outlineVariant, scheme.surface, if (dark) 0.45f else 0.4f),
-    divider = if (dark) scheme.outlineVariant else lerp(scheme.outlineVariant, scheme.surface, 0.25f)
+    divider = if (dark) lerp(scheme.outlineVariant, scheme.surface, 0.45f)
+    else lerp(scheme.outlineVariant, scheme.surface, 0.25f),
+    primaryContainerAccent = if (dark) scheme.onPrimaryContainer
+    else lerp(scheme.primary, scheme.onPrimaryContainer, 0.35f)
 )
 
 private val LocalAngelitoExtraColors = staticCompositionLocalOf { ClassicLightExtra }
@@ -221,6 +243,10 @@ val ColorScheme.cardBorder: Color
 /** Separador de las listas dentro de tarjetas. Se usa como `MaterialTheme.colorScheme.divider`. */
 val ColorScheme.divider: Color
     @Composable @ReadOnlyComposable get() = LocalAngelitoExtraColors.current.divider
+
+/** Etiqueta y acción secundaria sobre `primaryContainer` (tarjeta "Siguiente paso"). */
+val ColorScheme.primaryContainerAccent: Color
+    @Composable @ReadOnlyComposable get() = LocalAngelitoExtraColors.current.primaryContainerAccent
 
 /** Esquema de un tema y modo. "Colores del teléfono" en Android 11 o menos usa Navidad clásica. */
 fun colorSchemeFor(theme: ColorTheme, dark: Boolean, context: Context): ColorScheme = when (theme) {
