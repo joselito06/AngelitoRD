@@ -261,6 +261,9 @@
     <string name="field_date">Fecha del intercambio</string>
     <string name="field_date_placeholder">Elegir fecha</string>
     <string name="field_date_past">La fecha ya pasó: elige una futura</string>
+    <string name="field_time">Hora (opcional)</string>
+    <string name="field_time_placeholder">Elegir hora</string>
+    <string name="field_time_clear">Quitar</string>
 
     <!-- Crear cuenta [UI-07, R-01] -->
     <string name="signup_name">Tu nombre</string>
@@ -445,6 +448,11 @@
 
     <!-- Quién ya vio su angelito, para el admin [M-14] -->
     <string name="viewed_title">¿Quién ya vio su angelito?</string>
+    <string name="viewed_title_short">Ya vieron su angelito</string>
+    <string name="viewed_count">%1$d de %2$d</string>
+    <string name="viewed_all">Todos ya lo vieron</string>
+    <string name="viewed_missing">Faltan: %1$s</string>
+    <string name="list_and">y</string>
     <string name="viewed_privacy">Solo ves quién lo abrió, nunca a quién le tocó.</string>
     <string name="viewed_show">Ver quiénes</string>
     <string name="viewed_hide">Ocultar la lista</string>
@@ -520,6 +528,61 @@
     <string name="completed_viewed">vieron su angelito</string>
     <string name="completed_budget">RD$ c/u</string>
     <string name="completed_see_pairs">Ver quién le regaló a quién</string>
+
+    <!-- Sorteado, revelado y completado (Angelito, Etapa5, Etapa6) [R-11, R-15] -->
+    <string name="angelito_label">TU ANGELITO</string>
+    <string name="angelito_label_new">¡YA SE HIZO EL SORTEO!</string>
+    <string name="angelito_body">Toca para descubrir a quién le regalas. Nadie más lo puede ver.</string>
+    <string name="angelito_body_seen">Ya sabes a quién le regalas. Ábrelo cuando quieras para ver su lista de deseos.</string>
+    <string name="admin_day_title_today">El intercambio es hoy</string>
+    <!-- %1$s = "Sáb 20 dic" -->
+    <string name="admin_day_title_past">El intercambio fue el %1$s</string>
+    <string name="admin_day_body">¿Ya se entregaron los regalos? Al completarlo pasa a Archivados y cada quien puede salir del grupo.</string>
+    <string name="complete_button">Marcar como completado</string>
+    <string name="complete_revealed_body">¿Ya se entregaron todos los regalos? Complétalo para archivarlo.</string>
+    <string name="complete_confirm_title">¿Marcar como completado?</string>
+    <string name="complete_confirm_body">El grupo pasa a Archivados y cada quien puede salir. No se puede deshacer.</string>
+    <string name="complete_confirm">Completar</string>
+    <string name="complete_done">¡Listo! El grupo pasó a Archivados.</string>
+    <string name="revealed_banner_label">¡SE REVELÓ EL SORTEO!</string>
+    <string name="revealed_banner_giver">Tu angelito fue</string>
+    <string name="repeat_title">Repetir el próximo año</string>
+    <!-- %1$d = año -->
+    <string name="repeat_hint">Solo el admin · mismo grupo para %1$d</string>
+    <string name="repeat_confirm_title">¿Repetir el próximo año?</string>
+    <string name="repeat_confirm_body">Se crea un grupo nuevo para %1$d con el mismo nombre, presupuesto, hora y lugar. Los miembros vuelven a entrar con el código nuevo: compártelo desde el grupo.</string>
+    <string name="repeat_confirm">Crear grupo</string>
+
+    <!-- Mis grupos (Inicio y Etapa2-Solicitud) [R-13] -->
+    <string name="home_title">Mis grupos</string>
+    <string name="home_new_group">Nuevo grupo</string>
+    <string name="home_section_active">ACTIVOS · %1$d</string>
+    <string name="home_section_requests">SOLICITUDES ENVIADAS · %1$d</string>
+    <string name="home_archived">Archivados · %1$d</string>
+    <string name="home_next_draw">Siguiente paso: realizar el sorteo</string>
+    <string name="home_see_angelito">Mira quién es tu angelito</string>
+    <string name="home_tomorrow">mañana</string>
+    <string name="home_today">hoy</string>
+    <plurals name="home_in_days">
+        <item quantity="one">en %d día</item>
+        <item quantity="other">en %d días</item>
+    </plurals>
+    <plurals name="home_missing_short">
+        <item quantity="one">Falta %d</item>
+        <item quantity="other">Faltan %d</item>
+    </plurals>
+    <plurals name="home_requests_to_review">
+        <item quantity="one">Tienes %d solicitud por revisar</item>
+        <item quantity="other">Tienes %d solicitudes por revisar</item>
+    </plurals>
+    <string name="chip_pending">Esperando</string>
+    <string name="chip_ready">Listo para sortear</string>
+    <string name="chip_assigned">Sorteado</string>
+    <string name="chip_revealed">Revelado</string>
+    <string name="chip_request_waiting">Esperando aprobación</string>
+    <string name="chip_request_rejected">Rechazada</string>
+    <string name="chip_request_cancelled">Cancelada</string>
+    <string name="home_request_waiting_body">El organizador revisará tu solicitud. Te avisaremos aquí cuando te acepte.</string>
     <string name="members_header">Miembros · %1$d</string>
     <string name="member_me">%1$s (tú)</string>
     <string name="member_admin_chip">Admin</string>
@@ -915,6 +978,10 @@
     <string name="repo_no_draw_to_reveal">No hay sorteo para revelar</string>
     <string name="repo_reveal_needs_date">Para revelar, primero pon la fecha del evento</string>
     <string name="repo_reveal_too_soon">Podrás revelar desde el día del evento (%1$s)</string>
+    <string name="repo_only_admin_complete">Solo el administrador puede marcarlo como completado</string>
+    <string name="repo_no_draw_to_complete">Solo se completa un grupo ya sorteado</string>
+    <string name="repo_complete_needs_date">Para completarlo, primero pon la fecha del evento</string>
+    <string name="repo_complete_too_soon">Podrás marcarlo como completado desde el día del evento (%1$s)</string>
     <string name="repo_dissolve_revealed">Ya se reveló quién le regaló a quién: el sorteo no se puede disolver</string>
     <string name="error_draw_settings">No se pudieron cambiar las opciones del sorteo</string>
 
@@ -935,5 +1002,6 @@
     <string name="next_organizer_only">Tú solo organizas: no tienes angelito. Más abajo ves quién ya vio el suyo.</string>
     <string name="error_update_group">Error al actualizar grupo</string>
     <string name="error_reveal">No se pudo revelar</string>
+    <string name="error_complete">No se pudo marcar como completado</string>
     <string name="error_load_reveal">No se pudo cargar la lista</string>
 </resources>

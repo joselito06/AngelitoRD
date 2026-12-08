@@ -678,6 +678,103 @@ describe("Disolver y eliminar [S-08, S-12, R-12]", () => {
 });
 
 // =====================================================================================
+describe("Marcar como completado [R-11]", () => {
+  const HOUR = 60 * 60 * 1000;
+  // Desde la medianoche de RD del día del evento (eventDate es la medianoche UTC: + 4 h)
+  const eventToday = () => Date.now() - 4 * HOUR - 60_000;
+
+  test("✅ el admin completa un grupo sorteado el día del evento", async () => {
+    await drawnGroup([A, B, C], { eventDate: eventToday() });
+    await assertSucceeds(app.markCompleted(as(A), G, A));
+    const g = await read(env, `angelito_groups/${G}`);
+    assert.equal(g.status, "COMPLETED");
+    assert.equal(g.wasRevealed, false);
+    assert.ok(g.completedAt);
+  });
+
+  test("✅ completado después de revelar: todos siguen viendo la lista", async () => {
+    await drawnGroup([A, B, C], { status: "REVEALED", eventDate: eventToday() });
+    await assertSucceeds(app.markCompleted(as(A), G, A));
+    assert.equal((await read(env, `angelito_groups/${G}`)).wasRevealed, true);
+    const list = await assertSucceeds(app.getRevealedAssignments(as(B), G));
+    assert.deepEqual(list, cycle([A, B, C]));
+  });
+
+  test("❌ completado sin revelar: nadie ve las asignaciones de otros", async () => {
+    await drawnGroup([A, B, C], { eventDate: eventToday() });
+    await app.markCompleted(as(A), G, A);
+    await assertFails(getDocs(collection(as(A), "angelito_groups", G, "assignments")));
+    await assertFails(getDoc(doc(as(A), "angelito_groups", G, "assignments", B)));
+    // La propia sí
+    await assertSucceeds(getDoc(doc(as(B), "angelito_groups", G, "assignments", B)));
+  });
+
+  test("❌ completar diciendo que ya estaba revelado (para ver el sorteo completo)", async () => {
+    await drawnGroup([A, B, C], { eventDate: eventToday() });
+    await assertFails(updateDoc(gdoc(as(A)), { status: "COMPLETED", wasRevealed: true, completedAt: serverTimestamp() }));
+  });
+
+  test("❌ completar antes del día del evento", async () => {
+    await drawnGroup([A, B, C], { eventDate: eventDateInDays(2) });
+    await assertFails(updateDoc(gdoc(as(A)), { status: "COMPLETED", wasRevealed: false, completedAt: serverTimestamp() }));
+  });
+
+  test("❌ completar un grupo sin fecha", async () => {
+    await drawnGroup([A, B, C], { eventDate: null });
+    await assertFails(updateDoc(gdoc(as(A)), { status: "COMPLETED", wasRevealed: false, completedAt: serverTimestamp() }));
+  });
+
+  test("❌ un miembro lo completa", async () => {
+    await drawnGroup([A, B, C], { eventDate: eventToday() });
+    await assertFails(updateDoc(gdoc(as(B)), { status: "COMPLETED", wasRevealed: false, completedAt: serverTimestamp() }));
+  });
+
+  test("❌ completar un grupo sin sorteo", async () => {
+    await openGroup([A, B, C], { eventDate: eventToday() });
+    await assertFails(updateDoc(gdoc(as(A)), { status: "COMPLETED", wasRevealed: false, completedAt: serverTimestamp() }));
+  });
+
+  test("❌ completado no vuelve atrás ni cambia wasRevealed", async () => {
+    await drawnGroup([A, B, C], { eventDate: eventToday() });
+    await app.markCompleted(as(A), G, A);
+    await assertFails(updateDoc(gdoc(as(A)), { status: "ASSIGNED" }));
+    await assertFails(updateDoc(gdoc(as(A)), { status: "REVEALED" }));
+    await assertFails(updateDoc(gdoc(as(A)), { wasRevealed: true }));
+  });
+
+  test("✅ con el grupo completado cualquier miembro puede salir", async () => {
+    await drawnGroup([A, B, C], { eventDate: eventToday() });
+    await app.markCompleted(as(A), G, A);
+    await assertSucceeds(app.removeMemberFromGroup(as(B), G, B, B));
+    assert.deepEqual((await read(env, `angelito_groups/${G}`)).members, [A, C]);
+  });
+
+  test("❌ crear un grupo ya completado o con wasRevealed", async () => {
+    const ok = groupData({ adminId: A, members: [A], status: "PENDING" });
+    await assertFails(setDoc(gdoc(as(A)), { ...ok, wasRevealed: true }));
+    await assertFails(setDoc(gdoc(as(A)), { ...ok, completedAt: Timestamp.now() }));
+  });
+});
+
+// =====================================================================================
+describe("Hora del evento", () => {
+  test("✅ crear y editar con hora (7:00 p. m. = 1140)", async () => {
+    const data = groupData({ adminId: A, members: [A], status: "PENDING", eventTime: 1140 });
+    await assertSucceeds(setDoc(gdoc(as(A)), data));
+    await assertSucceeds(updateDoc(gdoc(as(A)), { eventTime: 600 }));
+    await assertSucceeds(updateDoc(gdoc(as(A)), { eventTime: null }));
+  });
+
+  test("❌ hora fuera de rango o que no es un número", async () => {
+    const data = groupData({ adminId: A, members: [A], status: "PENDING" });
+    await assertFails(setDoc(gdoc(as(A)), { ...data, eventTime: 1440 }));
+    await seedGroup(env, G, data);
+    await assertFails(updateDoc(gdoc(as(A)), { eventTime: -1 }));
+    await assertFails(updateDoc(gdoc(as(A)), { eventTime: "7pm" }));
+  });
+});
+
+// =====================================================================================
 describe("Revelar quién le regaló a quién [V-02]", () => {
   const HOUR = 60 * 60 * 1000;
 

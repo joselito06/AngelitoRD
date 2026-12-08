@@ -15,6 +15,7 @@ import com.jbncode.angelitord.utils.PreferencesManager
 import com.jbncode.angelitord.utils.ADMIN_INACTIVE_DAYS
 import com.jbncode.angelitord.utils.MAX_GROUP_MEMBERS
 import com.jbncode.angelitord.utils.MAX_GROUP_NAME
+import com.jbncode.angelitord.utils.EVENT_TIME_MAX
 import com.jbncode.angelitord.utils.groupDetailsError
 import com.jbncode.angelitord.utils.hasEventPassed
 import com.jbncode.angelitord.utils.canReveal
@@ -463,6 +464,7 @@ class AngelitoRepository @Inject constructor(
         adminId: String,
         budget: Double? = null,
         eventDate: Long? = null,
+        eventTime: Int? = null,
         description: String = "",
         locationName: String = "", // Nombre del lugar (ej: "Casa de Juan")
         locationLatitude: Double? = null, // Latitud para el mapa
@@ -481,6 +483,7 @@ class AngelitoRepository @Inject constructor(
             status = GroupStatus.PENDING,
             budget = budget,
             eventDate = eventDate,
+            eventTime = eventTime?.takeIf { it in 0..EVENT_TIME_MAX },
             description = description,
             isLocked = false,
             locationName = locationName,
@@ -909,6 +912,38 @@ class AngelitoRepository @Inject constructor(
     }
 
     /**
+     * Marcar como completado [R-11]: solo el admin, con el sorteo hecho y desde el día del
+     * evento (como revelar). Pasa a Archivados y cada quien puede salir. Guarda si ya estaba
+     * revelado para que la lista siga visible. firestore.rules (isMarkingCompleted) exige lo
+     * mismo con la hora del servidor.
+     */
+    suspend fun markCompleted(groupId: String, adminId: String): Result<Unit> = try {
+        val groupRef = groupsCollection.document(groupId)
+        val group = groupRef.get(Source.SERVER).await().toObject<AngelitoGroup>()
+            ?: throw Exception(str(R.string.repo_group_not_found))
+        val eventDate = group.eventDate
+        when {
+            group.adminId != adminId -> throw Exception(str(R.string.repo_only_admin_complete))
+            group.status == GroupStatus.COMPLETED -> Unit // ya estaba: nada que hacer
+            group.status != GroupStatus.ASSIGNED && group.status != GroupStatus.REVEALED ->
+                throw Exception(str(R.string.repo_no_draw_to_complete))
+            eventDate == null -> throw Exception(str(R.string.repo_complete_needs_date))
+            !canReveal(eventDate) ->
+                throw Exception(str(R.string.repo_complete_too_soon, formatEventDate(eventDate)))
+            else -> groupRef.update(
+                mapOf(
+                    "status" to GroupStatus.COMPLETED.name,
+                    "wasRevealed" to (group.status == GroupStatus.REVEALED),
+                    "completedAt" to FieldValue.serverTimestamp()
+                )
+            ).await()
+        }
+        Result.success(Unit)
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    /**
      * La lista completa, giverId -> receiverId, solo con el grupo revelado. [V-02]
      * 1 lectura por miembro: se pide solo cuando alguien toca "Ver la lista completa".
      */
@@ -1094,6 +1129,7 @@ class AngelitoRepository @Inject constructor(
         groupName: String,
         budget: Double?,
         eventDate: Long?,
+        eventTime: Int?,
         description: String,
         locationName: String,
         locationLatitude: Double?,
@@ -1123,6 +1159,8 @@ class AngelitoRepository @Inject constructor(
             // Solo actualizar si no son null o si se quiere limpiar
             if (budget != null) updates["budget"] = budget
             if (eventDate != null) updates["eventDate"] = eventDate
+            // La hora se puede quitar: null la borra
+            updates["eventTime"] = eventTime?.takeIf { it in 0..EVENT_TIME_MAX }
             if (locationLatitude != null) updates["locationLatitude"] = locationLatitude
             if (locationLongitude != null) updates["locationLongitude"] = locationLongitude
             if (locationAddress.isNotBlank()) updates["locationAddress"] = locationAddress

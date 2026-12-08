@@ -69,6 +69,7 @@ fun CreateGroupScreen(
     var budget by remember { mutableStateOf("") }
     var description by remember { mutableStateOf("") }
     var eventDate by remember { mutableStateOf<Long?>(null) }
+    var eventTime by remember { mutableStateOf<Int?>(null) }
 
     // ✅ Estado para ubicación con OSM
     var eventLocation by remember { mutableStateOf<EventLocation?>(null) }
@@ -133,6 +134,8 @@ fun CreateGroupScreen(
                 onBudgetChange = { budget = it },
                 eventDate = eventDate,
                 onEventDateChange = { eventDate = it },
+                eventTime = eventTime,
+                onEventTimeChange = { eventTime = it },
                 enabled = uiState !is GroupUiState.Loading,
                 modifier = Modifier.padding(bottom = 16.dp)
             )
@@ -178,6 +181,7 @@ fun CreateGroupScreen(
                             adminId = currentUserId,
                             budget = budget.toDoubleOrNull(),
                             eventDate = eventDate,
+                            eventTime = eventTime,
                             description = description,
                             locationName = eventLocation?.placeId ?: "",
                             locationLatitude = eventLocation?.latitude,

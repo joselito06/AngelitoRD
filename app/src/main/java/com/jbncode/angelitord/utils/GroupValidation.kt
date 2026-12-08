@@ -8,6 +8,9 @@ import com.jbncode.angelitord.models.AngelitoGroup
 const val MAX_GROUP_NAME = 50
 const val MAX_GROUP_MEMBERS = 50
 
+/** Hora del evento: minutos desde la medianoche (0 a 1439). Igual en firestore.rules (isEventTimeOk). */
+const val EVENT_TIME_MAX = 23 * 60 + 59
+
 /** Mínimo para sortear. Igual en firestore.rules y en el repositorio. */
 const val MIN_GROUP_MEMBERS = 3
 

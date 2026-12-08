@@ -22,6 +22,7 @@ import com.jbncode.angelitord.utils.GroupNotices
 import com.jbncode.angelitord.utils.GroupNoticeTracker
 import com.jbncode.angelitord.utils.NotificationManagerHelper
 import com.jbncode.angelitord.utils.PreferencesManager
+import com.jbncode.angelitord.utils.nextYearCopy
 import com.jbncode.angelitord.utils.detectDrawChanges
 import com.jbncode.angelitord.utils.drawKey
 import com.jbncode.angelitord.utils.toDrawState
@@ -493,22 +494,28 @@ class GroupViewModel @Inject constructor(
         adminId: String,
         budget: Double? = null,
         eventDate: Long? = null,
+        eventTime: Int? = null,
         description: String = "",
         locationName: String = "", // Nombre del lugar (ej: "Casa de Juan")
         locationLatitude: Double? = null, // Latitud para el mapa
         locationLongitude: Double? = null, // Longitud para el mapa
         locationAddress: String = "", // Dirección exacta del lugar
         locationPlaceName: String = "", // URL de la imagen del lugar
+        isRepeat: Boolean = false,
     ) {
         viewModelScope.launch {
             _uiState.value = GroupUiState.Loading
 
-            repository.angelitoRepository.createGroup(groupName, adminId, budget, eventDate, description, locationName, locationLatitude, locationLongitude, locationAddress, locationPlaceName)
+            repository.angelitoRepository.createGroup(
+                groupName, adminId, budget, eventDate, eventTime, description, locationName,
+                locationLatitude, locationLongitude, locationAddress, locationPlaceName
+            )
                 .onSuccess { groupId ->
                     notificationManager.subscribeToGroup(groupId)
                     // Código de invitación desde el principio [E-02]; si falla, se crea al abrir el grupo
                     repository.angelitoRepository.createOrRotateInviteCode(groupId, adminId, rotate = false)
-                    _uiState.value = GroupUiState.GroupCreated(groupId)
+                    _uiState.value = if (isRepeat) GroupUiState.GroupRepeated(groupId)
+                    else GroupUiState.GroupCreated(groupId)
                     loadUserGroups(adminId)
                 }
                 .onFailure { error ->
@@ -718,6 +725,42 @@ class GroupViewModel @Inject constructor(
         }
     }
 
+    /** Marcar como completado desde el día del evento [R-11]. El grupo en vivo trae el cambio. */
+    fun markCompleted(groupId: String, adminId: String) {
+        viewModelScope.launch {
+            _uiState.value = GroupUiState.Loading
+            repository.angelitoRepository.markCompleted(groupId, adminId)
+                .onSuccess { _uiState.value = GroupUiState.GroupCompleted }
+                .onFailure { error ->
+                    _uiState.value = GroupUiState.Error(error.message ?: str(R.string.error_complete))
+                }
+        }
+    }
+
+    /**
+     * "Repetir el próximo año" (diseño Etapa6): un grupo nuevo con el mismo nombre (con el
+     * año siguiente si lo tenía), presupuesto, hora, descripción y lugar, y la fecha un año
+     * después. Los miembros vuelven a entrar con el código nuevo: nadie se agrega a un
+     * grupo sin pedirlo (E-07).
+     */
+    fun repeatNextYear(group: AngelitoGroup, adminId: String) {
+        val next = nextYearCopy(group)
+        createGroup(
+            groupName = next.groupName,
+            adminId = adminId,
+            budget = next.budget,
+            eventDate = next.eventDate,
+            eventTime = next.eventTime,
+            description = next.description,
+            locationName = next.locationName,
+            locationLatitude = next.locationLatitude,
+            locationLongitude = next.locationLongitude,
+            locationAddress = next.locationAddress,
+            locationPlaceName = next.locationPlaceName,
+            isRepeat = true
+        )
+    }
+
     private val _revealedList = MutableStateFlow<RevealedList?>(null)
 
     /** Lista completa de un grupo revelado; null hasta que alguien la pide. [V-02] */
@@ -825,6 +868,7 @@ class GroupViewModel @Inject constructor(
         groupName: String,
         budget: Double?,
         eventDate: Long?,
+        eventTime: Int?,
         description: String,
         locationName: String,
         locationLatitude: Double?,
@@ -836,7 +880,7 @@ class GroupViewModel @Inject constructor(
             _uiState.value = GroupUiState.Loading
 
             repository.angelitoRepository.updateGroup(
-                groupId, adminId, groupName, budget, eventDate,
+                groupId, adminId, groupName, budget, eventDate, eventTime,
                 description, locationName, locationLatitude, locationLongitude, locationAddress, locationPlaceName
             )
                 .onSuccess {
@@ -884,6 +928,9 @@ sealed class GroupUiState {
     /** @param isFirstView primera vez que lo abre en este sorteo: con animación [A-04] */
     data class AssignmentRetrieved(val receiver: User?, val isFirstView: Boolean = false) : GroupUiState()
     object GroupRevealed : GroupUiState()
+    object GroupCompleted : GroupUiState()
+    /** Se creó el grupo del próximo año desde un grupo completado. */
+    data class GroupRepeated(val groupId: String) : GroupUiState()
     object GroupDeleted : GroupUiState()
     data class Error(val message: String) : GroupUiState()
 }

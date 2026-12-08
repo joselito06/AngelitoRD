@@ -3,6 +3,7 @@ package com.jbncode.angelitord.ui.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
@@ -29,6 +30,8 @@ fun GroupFormFields(
     onBudgetChange: (String) -> Unit,
     eventDate: Long?,
     onEventDateChange: (Long?) -> Unit,
+    eventTime: Int?,
+    onEventTimeChange: (Int?) -> Unit,
     enabled: Boolean,
     modifier: Modifier = Modifier
 ) {
@@ -70,6 +73,17 @@ fun GroupFormFields(
                 label = stringResource(R.string.group_form_date),
                 // Al editar un grupo viejo la fecha puede haber pasado [G-03]
                 errorText = if (hasEventPassed(eventDate)) stringResource(R.string.field_date_past) else null,
+                enabled = enabled,
+                modifier = Modifier.weight(1f)
+            )
+        }
+
+        // Hora del intercambio, opcional: se ve en el detalle como "Mié 24 dic · 7:00 p. m."
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Spacer(Modifier.weight(1f))
+            AngelitoTimeField(
+                minutes = eventTime,
+                onTimeChange = onEventTimeChange,
                 enabled = enabled,
                 modifier = Modifier.weight(1f)
             )

@@ -23,9 +23,19 @@ Leyenda: ✅ ya funciona así · 🔧 existe pero hay que corregirlo · 🆕 por
 | `READY` | Listo para sortear (3 o más) | Automático al llegar a 3 miembros |
 | `ASSIGNED` | Sorteo hecho | El admin realiza el sorteo |
 | `REVEALED` | Se reveló quién le regaló a quién | ✅ El admin lo activa desde el día del evento (sección 9.4) [V-02] |
-| `COMPLETED` | Evento terminado | ✅ Automático en grupos sorteados (sección 7, A y B). Lo calcula la app; no se guarda en Firestore [V-03] |
+| `COMPLETED` | Evento terminado | ✅ Automático en grupos sorteados (sección 7, A y B): lo calcula la app, no se guarda [V-03]. ✅ O lo marca el admin con "Marcar como completado" desde el día del evento: entonces sí se guarda [R-11] |
 
 "Grupo abierto" = estado `PENDING` o `READY` **y** no bloqueado.
+
+**Marcar como completado** [R-11]:
+1. ✅ Solo el admin, con el grupo `ASSIGNED` o `REVEALED`, con fecha del evento y desde la medianoche de RD de ese día (igual que revelar). Las reglas lo revisan con la hora del servidor (`isMarkingCompleted`).
+2. ✅ Se guarda `status: COMPLETED`, `completedAt` (hora del servidor) y `wasRevealed` (si ya estaba revelado). No cambia nada más en la misma escritura.
+3. ✅ No se puede deshacer: un grupo `COMPLETED` no vuelve a otro estado, y nadie cambia `wasRevealed` ni `completedAt` después (`completedOk`). Al crear un grupo los dos van vacíos.
+4. ✅ Pasa a Archivados y cualquier miembro puede salir, igual que con los 7 días (sección 7).
+5. ✅ Si se completó después de revelar (`wasRevealed: true`), todos siguen viendo quién le regaló a quién. Si se completó sin revelar, cada uno sigue viendo solo su propia asignación: las reglas no dejan decir `wasRevealed: true` si no estaba revelado.
+6. ✅ **Repetir el próximo año** (solo el admin, grupo completado): crea un grupo nuevo con el mismo nombre (con el año siguiente si lo tenía), presupuesto, hora, descripción y lugar, y la fecha un año después. **Sin miembros:** cada uno vuelve a entrar con el código nuevo y el admin acepta (E-07); nadie se agrega a un grupo sin pedirlo.
+
+**Hora del evento:** `eventTime` = minutos desde la medianoche, hora de RD (0 a 1439), opcional. Va aparte de `eventDate` (que sigue siendo la medianoche UTC del día). Las reglas solo aceptan un número entero en ese rango o nada (`isEventTimeOk`).
 
 ## 3. Crear, editar y eliminar el grupo
 

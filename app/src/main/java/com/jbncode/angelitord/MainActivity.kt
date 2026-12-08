@@ -109,6 +109,13 @@ import com.google.firebase.BuildConfig
 import com.google.firebase.auth.FirebaseAuth
 import dagger.hilt.android.AndroidEntryPoint
 import org.osmdroid.config.Configuration
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.semantics.contentDescription
+import com.jbncode.angelitord.ui.components.HomeGroupCard
+import com.jbncode.angelitord.ui.components.HomeSectionHeader
+import com.jbncode.angelitord.ui.components.MyRequestTonalCard
+import com.jbncode.angelitord.ui.components.ArchivedToggle
 import com.jbncode.angelitord.ui.components.AdBannerBar
 import com.jbncode.angelitord.utils.PreferencesManager
 import javax.inject.Inject
@@ -406,6 +413,10 @@ fun AngelitoApp(
                 },
                 onNavigateToEdit = {
                     navController.navigate("edit_group/$groupId")
+                },
+                // Repetir el próximo año: abre el grupo nuevo en lugar del completado
+                onOpenGroup = { newGroupId ->
+                    navController.navigate("group_detail/$newGroupId") { popUpTo("home") }
                 }
             )
         }
@@ -552,10 +563,21 @@ fun HomeScreenWithScaffold(
     val myRequests by groupViewModel.myJoinRequests.collectAsStateWithLifecycle()
     val notices by groupViewModel.groupNotices.collectAsStateWithLifecycle()
     val showEmpty = isHomeEmpty(groupsState, myRequests, notices)
+    val fabDescription = stringResource(R.string.home_fab_description)
 
     Scaffold(
         topBar = {
-            AppTopBarWithLogo(
+            // "Mis grupos" a la izquierda y el avatar con el menú a la derecha (diseño Inicio)
+            TopAppBar(
+                title = {
+                    Text(
+                        stringResource(R.string.home_title),
+                        fontSize = 22.sp,
+                        fontWeight = FontWeight.Medium,
+                        modifier = Modifier.semantics { heading() }
+                    )
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
                 actions = {
                     UserProfileMenu(
                         user = userInfo,
@@ -572,11 +594,16 @@ fun HomeScreenWithScaffold(
         },
         floatingActionButton = {
             if (!showEmpty) {
-                FloatingActionButton(
-                    onClick = { showOptionsDialog = true }
-                ) {
-                    Icon(Icons.Default.Add, contentDescription = stringResource(R.string.home_fab_description))
-                }
+                // "Nuevo grupo": abre crear o unirse (diseño Inicio)
+                ExtendedFloatingActionButton(
+                    onClick = { showOptionsDialog = true },
+                    containerColor = MaterialTheme.colorScheme.primaryContainer,
+                    contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                    shape = RoundedCornerShape(16.dp),
+                    icon = { Icon(Icons.Default.Add, contentDescription = null) },
+                    text = { Text(stringResource(R.string.home_new_group), fontSize = 15.sp, fontWeight = FontWeight.Medium) },
+                    modifier = Modifier.semantics { contentDescription = fabDescription }
+                )
             }
         },
         // Anuncio en el bottomBar: el botón flotante queda siempre arriba [R-16]
@@ -942,15 +969,25 @@ fun GroupsList(
             )
         }
 
-        // Mis solicitudes: esperando, rechazadas o canceladas [E-08]
+        // Mis solicitudes: esperando, rechazadas o canceladas (diseño Etapa2) [E-08]
+        if (myRequests.isNotEmpty()) {
+            item(key = "requests_header") {
+                HomeSectionHeader(stringResource(R.string.home_section_requests, myRequests.size))
+            }
+        }
         items(
             count = myRequests.size,
             key = { index -> "request_${myRequests[index].groupId}" }
         ) { index ->
             val request = myRequests[index]
-            MyRequestCard(request = request, onRemove = { onRemoveRequest(request.groupId) })
+            MyRequestTonalCard(request = request, onRemove = { onRemoveRequest(request.groupId) })
         }
 
+        if (active.isNotEmpty()) {
+            item(key = "active_header") {
+                HomeSectionHeader(stringResource(R.string.home_section_active, active.size))
+            }
+        }
         items(count = active.size, key = { index -> active[index].groupId }) { index ->
             groupItem(active[index])
         }
@@ -958,7 +995,7 @@ fun GroupsList(
         // Archivados: plegable y cerrado al empezar [V-04]
         if (archived.isNotEmpty()) {
             item(key = "archived_header") {
-                ArchivedHeader(
+                ArchivedToggle(
                     count = archived.size,
                     expanded = showArchived,
                     onToggle = { showArchived = !showArchived }
@@ -988,42 +1025,6 @@ fun GroupsList(
                 }
             }
         }
-    }
-}
-
-/** Encabezado plegable de "Archivados". TalkBack lo lee como título y dice si está abierto. [V-04, UI-08] */
-@Composable
-private fun ArchivedHeader(count: Int, expanded: Boolean, onToggle: () -> Unit) {
-    val state = stringResource(if (expanded) R.string.groups_archived_expanded else R.string.groups_archived_collapsed)
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .heightIn(min = 48.dp)
-            .clickable(onClick = onToggle)
-            .semantics {
-                heading()
-                stateDescription = state
-            }
-            .padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            Icons.Default.Archive,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-        Spacer(modifier = Modifier.width(12.dp))
-        Text(
-            text = stringResource(R.string.groups_archived, count),
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.weight(1f)
-        )
-        Icon(
-            if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.onSurfaceVariant
-        )
     }
 }
 
@@ -1077,175 +1078,7 @@ fun SwipeToDeleteGroupCard(
             }
         }
     ) {
-        GroupCard(group = group, onClick = onClick, isAdmin = isAdmin, hasUnseenDraw = hasUnseenDraw)
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-fun GroupCard(
-    group: AngelitoGroup,
-    onClick: () -> Unit,
-    isAdmin: Boolean = false,
-    hasUnseenDraw: Boolean = false
-) {
-    Card(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth(),
-        colors = CardDefaults.cardColors(
-            containerColor = when (group.status) {
-                GroupStatus.ASSIGNED -> MaterialTheme.colorScheme.tertiaryContainer
-                GroupStatus.READY -> MaterialTheme.colorScheme.primaryContainer
-                else -> MaterialTheme.colorScheme.surfaceVariant
-            }
-        )
-    ) {
-        Column(
-            modifier = Modifier.padding(16.dp)
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = group.groupName,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = androidx.compose.ui.text.font.FontWeight.Bold,
-                    modifier = Modifier.weight(1f)
-                )
-
-                if (isAdmin) {
-                    Surface(
-                        color = MaterialTheme.colorScheme.primary,
-                        shape = MaterialTheme.shapes.small
-                    ) {
-                        Text(
-                            text = stringResource(R.string.group_card_admin),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Avatares de los primeros miembros y cuántos son [UI-04, UI-05]
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                MemberAvatarStack(group = group)
-                Spacer(modifier = Modifier.width(8.dp))
-                Text(
-                    text = pluralStringResource(
-                        R.plurals.join_preview_members,
-                        group.members.size,
-                        group.members.size
-                    ),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
-
-            Spacer(modifier = Modifier.height(8.dp))
-
-            // Estado, cuenta regresiva, presupuesto y miembros que faltan [UI-05, V-05].
-            // Todo sale del grupo que ya se escucha: 0 lecturas. FlowRow: con letra grande
-            // las pastillas bajan de línea en vez de cortarse [UI-08].
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                InfoPill(
-                    text = stringResource(
-                        when (group.status) {
-                            GroupStatus.PENDING -> R.string.group_status_pending
-                            GroupStatus.READY -> R.string.group_status_ready
-                            GroupStatus.ASSIGNED -> R.string.group_status_assigned
-                            GroupStatus.REVEALED -> R.string.group_status_revealed
-                            GroupStatus.COMPLETED -> R.string.group_status_completed
-                        }
-                    )
-                )
-                group.eventDate?.let { date ->
-                    InfoPill(
-                        text = if (daysUntilEvent(date) < 0) eventCountdownText(date)
-                        else stringResource(R.string.card_date_countdown, formatEventDate(date), eventCountdownText(date)),
-                        icon = Icons.Default.Event
-                    )
-                }
-                group.budget?.let { budget ->
-                    InfoPill(
-                        text = stringResource(R.string.card_budget, formatBudget(budget)),
-                        icon = Icons.Default.Payments
-                    )
-                }
-                if (group.status == GroupStatus.PENDING && group.missingMembers() > 0) {
-                    InfoPill(
-                        text = pluralStringResource(
-                            R.plurals.card_missing_members,
-                            group.missingMembers(),
-                            group.missingMembers()
-                        ),
-                        icon = Icons.Default.PersonAdd,
-                        highlighted = true
-                    )
-                }
-            }
-
-            // Contador de solicitudes para el admin, sin lecturas extra [E-09, N-04]
-            if (isAdmin && group.pendingRequests.isNotEmpty()) {
-                Spacer(modifier = Modifier.height(8.dp))
-                Surface(
-                    color = MaterialTheme.colorScheme.error,
-                    shape = MaterialTheme.shapes.small
-                ) {
-                    Text(
-                        text = pluralStringResource(
-                            R.plurals.requests_pending,
-                            group.pendingRequests.size,
-                            group.pendingRequests.size
-                        ),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = MaterialTheme.colorScheme.onError,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                    )
-                }
-            }
-
-            // N-06: "¡Ya se hizo el sorteo! Mira tu angelito" (tocar la tarjeta abre el grupo)
-            if (hasUnseenDraw) {
-                Spacer(modifier = Modifier.height(8.dp))
-                DrawNoticeBanner()
-            }
-        }
-    }
-}
-
-/** Dato corto de la tarjeta del grupo. El ícono es decorativo: el texto ya lo dice. [UI-05] */
-@Composable
-private fun InfoPill(
-    text: String,
-    icon: ImageVector? = null,
-    highlighted: Boolean = false
-) {
-    Surface(
-        color = if (highlighted) MaterialTheme.colorScheme.secondaryContainer
-        else MaterialTheme.colorScheme.surface,
-        contentColor = if (highlighted) MaterialTheme.colorScheme.onSecondaryContainer
-        else MaterialTheme.colorScheme.onSurface,
-        shape = MaterialTheme.shapes.small
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            if (icon != null) {
-                Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp))
-                Spacer(modifier = Modifier.width(4.dp))
-            }
-            Text(text = text, style = MaterialTheme.typography.labelLarge)
-        }
+        HomeGroupCard(group = group, isAdmin = isAdmin, hasUnseenDraw = hasUnseenDraw, onClick = onClick)
     }
 }
 

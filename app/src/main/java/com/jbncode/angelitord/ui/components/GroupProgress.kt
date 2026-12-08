@@ -45,6 +45,8 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.shape.RoundedCornerShape
 import com.jbncode.angelitord.R
 import com.jbncode.angelitord.models.AngelitoGroup
 import com.jbncode.angelitord.models.GroupStatus
@@ -290,41 +292,66 @@ fun ViewedByCard(
     val total = participants.size
     val viewed = participants.count { it in group.viewedBy }
 
+    val colors = MaterialTheme.colorScheme
+    val deletedName = stringResource(R.string.member_deleted)
+    // "Faltan: Luis y Carmen" (primer nombre, en el orden de la lista)
+    val missing = participants.filter { it !in group.viewedBy }
+        .map { uid -> group.memberNames[uid]?.ifEmpty { deletedName }?.substringBefore(' ') ?: deletedName }
+
+    // Diseño `Angelito`: título y conteo, barra verde de 6 dp y quiénes faltan
     AngelitoCard(modifier = modifier) {
-        Column(modifier = Modifier.padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(
-                    Icons.Default.Visibility,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary
-                )
-                Spacer(modifier = Modifier.width(8.dp))
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.semantics(mergeDescendants = true) {}
+            ) {
                 Text(
-                    text = stringResource(R.string.viewed_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    modifier = Modifier.semantics { heading() }
+                    text = stringResource(R.string.viewed_title_short),
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium,
+                    color = colors.onSurface,
+                    modifier = Modifier
+                        .weight(1f)
+                        .semantics { heading() }
+                )
+                Text(
+                    text = stringResource(R.string.viewed_count, viewed, total),
+                    fontSize = 14.sp,
+                    color = colors.onSurfaceVariant
                 )
             }
-            Spacer(modifier = Modifier.height(8.dp))
-            Text(
-                text = if (viewed == 0) stringResource(R.string.dissolve_viewed_none)
-                else pluralStringResource(R.plurals.dissolve_viewed, viewed, viewed, total),
-                style = MaterialTheme.typography.bodyLarge
-            )
-            Spacer(modifier = Modifier.height(8.dp))
             // El texto de arriba ya dice el número: la barra es solo visual
-            LinearProgressIndicator(
-                progress = { if (total == 0) 0f else viewed.toFloat() / total },
-                modifier = Modifier
+            Box(
+                Modifier
                     .fillMaxWidth()
+                    .height(6.dp)
+                    .clip(RoundedCornerShape(3.dp))
+                    .background(colors.surfaceContainerHighest)
                     .clearAndSetSemantics {}
+            ) {
+                Box(
+                    Modifier
+                        .fillMaxWidth(if (total == 0) 0f else viewed.toFloat() / total)
+                        .height(6.dp)
+                        .background(colors.secondary)
+                )
+            }
+            Text(
+                text = when {
+                    missing.isEmpty() -> stringResource(R.string.viewed_all)
+                    else -> stringResource(R.string.viewed_missing, joinNames(missing, stringResource(R.string.list_and)))
+                },
+                fontSize = 13.sp,
+                color = colors.onSurfaceVariant
             )
-            Spacer(modifier = Modifier.height(8.dp))
+            // Solo ves quién lo abrió, nunca a quién le tocó [S-07]
             Text(
                 text = stringResource(R.string.viewed_privacy),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
+                fontSize = 12.sp,
+                color = colors.onSurfaceVariant
             )
 
             TextButton(
@@ -343,6 +370,13 @@ fun ViewedByCard(
             }
         }
     }
+}
+
+/** "Luis, Carmen y Ana". */
+internal fun joinNames(names: List<String>, and: String): String = when (names.size) {
+    0 -> ""
+    1 -> names[0]
+    else -> names.dropLast(1).joinToString(", ") + " $and " + names.last()
 }
 
 @androidx.compose.ui.tooling.preview.Preview(heightDp = 900)

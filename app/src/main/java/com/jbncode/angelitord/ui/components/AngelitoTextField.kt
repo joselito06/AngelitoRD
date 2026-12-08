@@ -20,6 +20,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material.icons.outlined.Schedule
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TimePicker
+import androidx.compose.material3.rememberTimePickerState
+import com.jbncode.angelitord.utils.formatEventTime
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
 import androidx.compose.material3.DatePicker
@@ -400,6 +405,63 @@ fun AngelitoDateField(
         ) {
             DatePicker(state = state)
         }
+    }
+}
+
+/**
+ * Hora: muestra [minutes] ("7:00 p. m.") y abre el reloj de Material 3 al tocar. Con
+ * [minutes] null queda vacía; el botón "Quitar" del reloj la borra. [G-03]
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AngelitoTimeField(
+    minutes: Int?,
+    onTimeChange: (Int?) -> Unit,
+    modifier: Modifier = Modifier,
+    label: String = stringResource(R.string.field_time),
+    enabled: Boolean = true,
+) {
+    var showPicker by rememberSaveable { mutableStateOf(false) }
+
+    AngelitoTextField(
+        value = minutes?.let { formatEventTime(it) }.orEmpty(),
+        onValueChange = {},
+        label = label,
+        placeholder = stringResource(R.string.field_time_placeholder),
+        leadingIcon = Icons.Outlined.Schedule,
+        enabled = enabled,
+        onClick = { showPicker = true },
+        modifier = modifier
+    )
+
+    if (showPicker) {
+        val state = rememberTimePickerState(
+            initialHour = (minutes ?: (19 * 60)) / 60,
+            initialMinute = (minutes ?: 0) % 60,
+            is24Hour = false
+        )
+        AlertDialog(
+            onDismissRequest = { showPicker = false },
+            title = { Text(label) },
+            text = { TimePicker(state = state) },
+            confirmButton = {
+                TextButton(onClick = {
+                    onTimeChange(state.hour * 60 + state.minute)
+                    showPicker = false
+                }) { Text(stringResource(R.string.common_accept)) }
+            },
+            dismissButton = {
+                Row {
+                    if (minutes != null) {
+                        TextButton(onClick = {
+                            onTimeChange(null)
+                            showPicker = false
+                        }) { Text(stringResource(R.string.field_time_clear)) }
+                    }
+                    TextButton(onClick = { showPicker = false }) { Text(stringResource(R.string.common_cancel)) }
+                }
+            }
+        )
     }
 }
 

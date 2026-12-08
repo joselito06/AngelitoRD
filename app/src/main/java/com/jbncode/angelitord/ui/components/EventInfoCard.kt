@@ -36,7 +36,8 @@ import com.jbncode.angelitord.models.AngelitoGroup
 import com.jbncode.angelitord.ui.theme.cardBorder
 import com.jbncode.angelitord.utils.daysUntilEvent
 import com.jbncode.angelitord.utils.formatBudget
-import com.jbncode.angelitord.utils.formatEventDate
+import com.jbncode.angelitord.utils.formatEventDay
+import com.jbncode.angelitord.utils.formatEventTime
 import com.jbncode.angelitord.utils.placeText
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
 import org.osmdroid.util.GeoPoint
@@ -70,7 +71,7 @@ fun EventInfoCard(group: AngelitoGroup, modifier: Modifier = Modifier) {
                         group.eventDate?.let { date ->
                             Fact(
                                 label = stringResource(R.string.info_date),
-                                value = formatEventDate(date),
+                                value = eventDayAndTime(date, group.eventTime),
                                 // Cuenta regresiva antes del evento [V-05]
                                 note = if (daysUntilEvent(date) >= 0) eventCountdownText(date) else null,
                                 modifier = Modifier.weight(1f)
@@ -160,6 +161,10 @@ fun EventInfoCard(group: AngelitoGroup, modifier: Modifier = Modifier) {
         }
     }
 }
+
+/** "Mié 24 dic · 7:00 p. m.", o solo el día si no hay hora. */
+fun eventDayAndTime(eventDate: Long, eventTime: Int?): String =
+    eventTime?.let { "${formatEventDay(eventDate)} · ${formatEventTime(it)}" } ?: formatEventDay(eventDate)
 
 @Composable
 private fun Fact(label: String, value: String, modifier: Modifier = Modifier, note: String? = null) {

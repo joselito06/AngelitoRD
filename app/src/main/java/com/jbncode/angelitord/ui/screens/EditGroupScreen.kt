@@ -37,6 +37,7 @@ fun EditGroupScreen(
     var budget by remember { mutableStateOf(group.budget?.toInt()?.toString() ?: "") }
     var description by remember { mutableStateOf(group.description) }
     var eventDate by remember { mutableStateOf(group.eventDate) }
+    var eventTime by remember { mutableStateOf(group.eventTime) }
 
     // ✅ Estado para ubicación con OSM
     // Empieza con la del grupo: si empezaba vacía, guardar cualquier cambio la borraba
@@ -117,6 +118,8 @@ fun EditGroupScreen(
                 onBudgetChange = { budget = it },
                 eventDate = eventDate,
                 onEventDateChange = { eventDate = it },
+                eventTime = eventTime,
+                onEventTimeChange = { eventTime = it },
                 enabled = uiState !is GroupUiState.Loading,
                 modifier = Modifier.padding(bottom = 24.dp)
             )
@@ -161,6 +164,7 @@ fun EditGroupScreen(
                         groupName = groupName,
                         budget = budget.toDoubleOrNull(),
                         eventDate = eventDate,
+                        eventTime = eventTime,
                         description = description,
                         locationName = eventLocation?.placeId ?: "",
                         locationLatitude = eventLocation?.latitude,

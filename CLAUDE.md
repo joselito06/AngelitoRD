@@ -44,9 +44,9 @@ Entrar a un grupo: la persona crea `join_requests/{uid}` (subcolección del grup
 
 La lista de grupos y el detalle son **en vivo** (`observeUserGroups` / `observeGroup` + `stateIn(WhileSubscribed)`); en las pantallas usar `collectAsStateWithLifecycle` para que las escuchas solo existan con la pantalla visible. Para mostrar miembros usar `memberNames`, no leer `users/`.
 
-`COMPLETED` no se guarda: se calcula en `utils/GroupLifecycle.kt` (para mostrar) y en `firestore.rules` (para permitir). Si cambia un plazo, cambiarlo en los dos. Lo mismo con las validaciones de `utils/GroupValidation.kt`.
+`COMPLETED` se calcula (7 días después del evento o 60 del sorteo) en `utils/GroupLifecycle.kt` (para mostrar) y en `firestore.rules` (para permitir), o lo guarda el admin con "Marcar como completado" desde el día del evento (R-11, con `wasRevealed` y `completedAt`). Si cambia un plazo, cambiarlo en los dos. Lo mismo con las validaciones de `utils/GroupValidation.kt`.
 
-`eventDate` es la medianoche **UTC** del día elegido: mostrarla siempre con `formatEventDate` y compararla con `hasEventPassed`.
+`eventDate` es la medianoche **UTC** del día elegido: mostrarla siempre con `formatEventDate` (campos) o `formatEventDay` (tarjetas, "Mié 24 dic") y compararla con `hasEventPassed`. La hora va aparte en `eventTime` (minutos desde la medianoche, hora de RD; `formatEventTime`).
 
 ## Comandos
 

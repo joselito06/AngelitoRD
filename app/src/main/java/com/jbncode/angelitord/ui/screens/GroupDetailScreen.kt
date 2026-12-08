@@ -18,6 +18,10 @@ import com.jbncode.angelitord.ui.components.JoinRequestsListCard
 import com.jbncode.angelitord.ui.components.BlockedListCard
 import com.jbncode.angelitord.ui.components.DrawConfirmSheet
 import com.jbncode.angelitord.utils.currentStep
+import com.jbncode.angelitord.utils.canMarkCompleted
+import com.jbncode.angelitord.utils.isRevealed
+import com.jbncode.angelitord.utils.nextEditionYear
+import com.jbncode.angelitord.ui.components.CompleteRevealedCard
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -98,6 +102,7 @@ fun GroupDetailScreen(
     onHiddenChange: (Boolean) -> Unit,
     onNavigateBack: () -> Unit,
     onNavigateToEdit: () -> Unit,
+    onOpenGroup: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -249,6 +254,15 @@ fun GroupDetailScreen(
                 showAssignmentDialog = true
                 viewModel.resetState()
             }
+            is GroupUiState.GroupCompleted -> {
+                snackbarHostState.showSnackbar(context.getString(R.string.complete_done))
+                viewModel.resetState()
+            }
+            is GroupUiState.GroupRepeated -> {
+                val newGroupId = (uiState as GroupUiState.GroupRepeated).groupId
+                viewModel.resetState()
+                onOpenGroup(newGroupId)
+            }
             is GroupUiState.GroupRevealed -> {
                 snackbarHostState.showSnackbar(context.getString(R.string.reveal_done))
                 viewModel.resetState()
@@ -272,6 +286,8 @@ fun GroupDetailScreen(
     val isCompleted = currentGroup?.isCompleted() == true
     // Hoja de confirmación del sorteo [R-26]
     var showDrawSheet by rememberSaveable { mutableStateOf(false) }
+    var showCompleteDialog by rememberSaveable { mutableStateOf(false) }
+    var showRepeatDialog by rememberSaveable { mutableStateOf(false) }
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
 
@@ -549,6 +565,8 @@ fun GroupDetailScreen(
                             onSeeAngelito = { currentUserId?.let { viewModel.getMyAssignment(groupId, it) } },
                             onReveal = { showRevealDialog = true },
                             onLoadRevealed = { viewModel.loadRevealedList(groupId) },
+                            onComplete = { showCompleteDialog = true },
+                            revealedPairs = revealedPairs,
                             modifier = card
                         )
                     }
@@ -559,6 +577,8 @@ fun GroupDetailScreen(
                         CompletedActionsCard(
                             group = groupData,
                             isHidden = isHidden,
+                            isAdmin = isAdmin,
+                            onRepeat = { showRepeatDialog = true },
                             onSeePairs = {
                                 viewModel.loadRevealedList(groupId)
                                 scope.launch { listState.animateScrollToItem(listState.layoutInfo.totalItemsCount - 1) }
@@ -642,8 +662,8 @@ fun GroupDetailScreen(
                     }
                 }
 
-                // Ya revelado: la lista completa para todos [V-02]
-                if (groupData.status == GroupStatus.REVEALED) {
+                // Ya revelado: la lista completa para todos [V-02]; sigue al completarlo [R-11]
+                if (groupData.isRevealed()) {
                     item(key = "revealed") {
                         RevealedListCard(
                             group = groupData,
@@ -655,8 +675,51 @@ fun GroupDetailScreen(
                         )
                     }
                 }
+
+                // Revelado: el admin lo completa para archivarlo (Etapa5) [R-11]
+                if (isAdmin && groupData.status == GroupStatus.REVEALED && groupData.canMarkCompleted()) {
+                    item(key = "complete") {
+                        CompleteRevealedCard(onComplete = { showCompleteDialog = true }, modifier = card)
+                    }
+                }
             }
         }
+    }
+
+    // Marcar como completado: no se puede deshacer [R-11]
+    if (showCompleteDialog && currentUserId != null) {
+        AlertDialog(
+            onDismissRequest = { showCompleteDialog = false },
+            title = { Text(stringResource(R.string.complete_confirm_title)) },
+            text = { Text(stringResource(R.string.complete_confirm_body)) },
+            confirmButton = {
+                Button(onClick = {
+                    showCompleteDialog = false
+                    viewModel.markCompleted(groupId, currentUserId)
+                }) { Text(stringResource(R.string.complete_confirm)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showCompleteDialog = false }) { Text(stringResource(R.string.common_cancel)) }
+            }
+        )
+    }
+
+    // Repetir el próximo año (Etapa6): grupo nuevo sin miembros
+    if (showRepeatDialog && currentUserId != null && currentGroup != null) {
+        AlertDialog(
+            onDismissRequest = { showRepeatDialog = false },
+            title = { Text(stringResource(R.string.repeat_confirm_title)) },
+            text = { Text(stringResource(R.string.repeat_confirm_body, currentGroup.nextEditionYear())) },
+            confirmButton = {
+                Button(onClick = {
+                    showRepeatDialog = false
+                    viewModel.repeatNextYear(currentGroup, currentUserId)
+                }) { Text(stringResource(R.string.repeat_confirm)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { showRepeatDialog = false }) { Text(stringResource(R.string.common_cancel)) }
+            }
+        )
     }
 
     // Confirmar el sorteo [R-26]

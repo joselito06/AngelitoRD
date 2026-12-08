@@ -38,9 +38,16 @@ data class AngelitoGroup(
     val drawnAt: Timestamp? = null, // Cuándo se hizo el sorteo [S-05]
     val budget: Double? = null,
     val eventDate: Long? = null,
+    // Hora del evento: minutos desde la medianoche, hora de RD (0 a 1439). null = sin hora.
+    // Va aparte de eventDate, que sigue siendo la medianoche UTC del día. [G-03]
+    val eventTime: Int? = null,
     val description: String = "",
     val createdAt: Long = System.currentTimeMillis(),
     val revealedAt: Long? = null, // Cuando se revelen los angelitos
+    // El admin lo marcó como completado (status COMPLETED guardado) [R-11]
+    val completedAt: Timestamp? = null,
+    // Ya estaba revelado al completarlo: la lista de quién le regaló a quién sigue visible [R-11]
+    val wasRevealed: Boolean = false,
     @get:PropertyName("isLocked") @set:PropertyName("isLocked")
     var isLocked: Boolean = false, // Si está bloqueado no pueden unirse más personas [M-01, SD-02]
     // isLocked que tenía el grupo antes del sorteo; al disolver se restaura y se borra.

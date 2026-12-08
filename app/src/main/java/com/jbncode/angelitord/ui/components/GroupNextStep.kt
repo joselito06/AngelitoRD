@@ -1,6 +1,25 @@
 package com.jbncode.angelitord.ui.components
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.material.icons.filled.Autorenew
+import androidx.compose.material.icons.outlined.CardGiftcard
+import androidx.compose.material.icons.outlined.StarOutline
+import androidx.compose.material3.Button
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
+import com.jbncode.angelitord.ui.theme.cardBorder
+import com.jbncode.angelitord.ui.theme.divider
+import com.jbncode.angelitord.utils.canMarkCompleted
+import com.jbncode.angelitord.utils.formatEventDay
+import com.jbncode.angelitord.utils.isRevealed
+import com.jbncode.angelitord.utils.nextEditionYear
+import com.jbncode.angelitord.utils.placeText
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -83,11 +102,57 @@ fun GroupNextStep(
     onSeeAngelito: () -> Unit,
     onReveal: () -> Unit,
     onLoadRevealed: () -> Unit,
+    onComplete: () -> Unit,
+    revealedPairs: Map<String, String>?,
     modifier: Modifier = Modifier
 ) {
     val status = group.displayStatus()
     val action = group.nextAction(status, currentUserId)
     val countdown = group.eventDate?.takeIf { daysUntilEvent(it) >= 0 }?.let { eventCountdownText(it) }
+    val isParticipant = currentUserId != null && currentUserId in group.participants()
+    val isAdmin = currentUserId != null && currentUserId == group.adminId
+
+    // Sorteado (diseño Angelito): "TU ANGELITO" para quien participa y, desde el día del
+    // evento, la tarjeta verde del admin para completar o revelar [R-11, R-15, R-18]
+    if (status == GroupStatus.ASSIGNED) {
+        val adminDay = isAdmin && group.canMarkCompleted()
+        Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            if (isParticipant) {
+                MyAngelitoCard(
+                    group = group,
+                    hasUnseenDraw = hasUnseenDraw,
+                    hasViewed = currentUserId in group.viewedBy,
+                    onSeeAngelito = onSeeAngelito
+                )
+            }
+            if (adminDay) {
+                AdminEventDayCard(group = group, onComplete = onComplete, onReveal = onReveal)
+            } else if (!isParticipant) {
+                NextStepCard(
+                    title = stringResource(R.string.step_organizer_title),
+                    body = buildString {
+                        append(stringResource(R.string.next_organizer_only))
+                        // Cuándo podrá revelar y completar [V-02, R-11]
+                        group.eventDate?.let {
+                            append("\n\n").append(stringResource(R.string.reveal_from_date, formatEventDate(it)))
+                        }
+                    }
+                )
+            }
+        }
+        return
+    }
+
+    // Revelado (diseño Etapa5): quién fue mi angelito, en verde
+    if (status == GroupStatus.REVEALED) {
+        val myGiver = revealedPairs?.entries?.firstOrNull { it.value == currentUserId }?.key
+        RevealedBanner(
+            giverName = myGiver?.let { group.memberNames[it]?.ifEmpty { null } ?: stringResource(R.string.member_deleted) },
+            onLoad = onLoadRevealed.takeIf { !revealedLoaded },
+            modifier = modifier
+        )
+        return
+    }
 
     when (action) {
         NextAction.INVITE_AS_ADMIN, NextAction.DRAW_AS_ADMIN -> if (group.isLocked) {
@@ -199,6 +264,192 @@ fun GroupNextStep(
         )
 
         NextAction.FINISHED -> Unit // CompletedSummaryCard
+    }
+}
+
+/**
+ * "TU ANGELITO" (diseño `Angelito`) [R-15]: tarjeta tonal con el regalo, el botón de 52 dp
+ * "Ver mi angelito" y, abajo, presupuesto, día y lugar. 0 lecturas: abrir el angelito lee
+ * solo la asignación propia.
+ */
+@Composable
+fun MyAngelitoCard(
+    group: AngelitoGroup,
+    hasUnseenDraw: Boolean,
+    hasViewed: Boolean,
+    onSeeAngelito: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val colors = MaterialTheme.colorScheme
+    val shape = RoundedCornerShape(20.dp)
+    val facts = listOfNotNull(
+        group.budget?.let { stringResource(R.string.info_budget_value, formatBudget(it)) },
+        group.eventDate?.let { formatEventDay(it) },
+        group.placeText()
+    )
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(colors.surfaceContainerLow)
+            .border(1.dp, colors.cardBorder, shape)
+            .padding(start = 16.dp, end = 16.dp, top = 20.dp, bottom = 16.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text(
+            // N-06: hasta que vea su angelito de este sorteo
+            text = stringResource(if (hasUnseenDraw) R.string.angelito_label_new else R.string.angelito_label),
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            letterSpacing = 0.6.sp,
+            color = if (hasUnseenDraw) colors.primary else colors.onSurfaceVariant,
+            modifier = Modifier.semantics { heading() }
+        )
+        Box(
+            modifier = Modifier
+                .size(72.dp)
+                .clip(RoundedCornerShape(22.dp))
+                .background(colors.tertiaryContainer),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(Icons.Outlined.CardGiftcard, null, tint = colors.tertiary, modifier = Modifier.size(40.dp))
+        }
+        Text(
+            text = stringResource(if (hasViewed) R.string.angelito_body_seen else R.string.angelito_body),
+            fontSize = 15.sp,
+            lineHeight = 21.sp,
+            color = colors.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+        Button(
+            onClick = onSeeAngelito,
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 52.dp)
+        ) {
+            Text(stringResource(R.string.detail_see_angelito), fontSize = 16.sp, fontWeight = FontWeight.Medium)
+        }
+        if (facts.isNotEmpty()) {
+            HorizontalDivider(color = colors.divider, modifier = Modifier.padding(top = 4.dp))
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 2.dp),
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                facts.forEach { Text(it, fontSize = 13.sp, color = colors.onSurfaceVariant, maxLines = 1) }
+            }
+        }
+    }
+}
+
+/**
+ * Solo para el admin, desde el día del evento (diseño `Angelito`): marcar como completado
+ * [R-11] y, si todavía no se reveló, revelar [V-02].
+ */
+@Composable
+fun AdminEventDayCard(group: AngelitoGroup, onComplete: () -> Unit, onReveal: () -> Unit, modifier: Modifier = Modifier) {
+    val days = group.eventDate?.let { daysUntilEvent(it) } ?: 0
+    NextStepCard(
+        label = stringResource(R.string.step_admin_label),
+        title = if (days >= 0) stringResource(R.string.admin_day_title_today)
+        else stringResource(R.string.admin_day_title_past, group.eventDate?.let { formatEventDay(it) }.orEmpty()),
+        body = stringResource(R.string.admin_day_body),
+        tone = NextStepTone.Secondary,
+        primary = NextStepAction(stringResource(R.string.complete_button), onComplete),
+        secondary = NextStepAction(stringResource(R.string.step_reveal_button), onReveal)
+            .takeIf { group.status == GroupStatus.ASSIGNED },
+        secondaryOutlined = true,
+        modifier = modifier
+    )
+}
+
+/** "¡SE REVELÓ EL SORTEO! Tu angelito fue …" (diseño `Etapa5-Revelado`). */
+@Composable
+fun RevealedBanner(giverName: String?, onLoad: (() -> Unit)?, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(colors.secondaryContainer)
+            .padding(horizontal = 16.dp, vertical = 18.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            modifier = Modifier
+                .size(56.dp)
+                .clip(RoundedCornerShape(18.dp))
+                .background(colors.secondary),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(Icons.Outlined.StarOutline, null, tint = colors.onSecondary, modifier = Modifier.size(30.dp))
+        }
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                text = stringResource(R.string.revealed_banner_label),
+                fontSize = 12.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.6.sp,
+                color = colors.secondary,
+                modifier = Modifier.semantics { heading() }
+            )
+            if (giverName != null) {
+                Text(
+                    text = buildAnnotatedString {
+                        append(stringResource(R.string.revealed_banner_giver))
+                        append(" ")
+                        withStyle(SpanStyle(fontWeight = FontWeight.Bold)) { append(giverName) }
+                    },
+                    fontSize = 17.sp,
+                    lineHeight = 23.sp,
+                    color = colors.onSecondaryContainer
+                )
+            } else {
+                Text(
+                    text = stringResource(R.string.step_revealed_body),
+                    fontSize = 15.sp,
+                    lineHeight = 21.sp,
+                    color = colors.onSecondaryContainer
+                )
+                onLoad?.let {
+                    TextButton(
+                        onClick = it,
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
+                        colors = androidx.compose.material3.ButtonDefaults.textButtonColors(contentColor = colors.secondary)
+                    ) {
+                        Text(stringResource(R.string.step_revealed_button), fontWeight = FontWeight.Medium)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Admin, con el sorteo revelado (diseño `Etapa5-Revelado`): completar para archivarlo. [R-11] */
+@Composable
+fun CompleteRevealedCard(onComplete: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    AngelitoCard(
+        modifier = modifier,
+        contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Text(stringResource(R.string.complete_revealed_body), fontSize = 14.sp, lineHeight = 20.sp, color = colors.onSurfaceVariant)
+        Button(
+            onClick = onComplete,
+            colors = androidx.compose.material3.ButtonDefaults.buttonColors(
+                containerColor = colors.secondary,
+                contentColor = colors.onSecondary
+            ),
+            modifier = Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+        ) {
+            Text(stringResource(R.string.complete_button), fontSize = 15.sp, fontWeight = FontWeight.Medium)
+        }
     }
 }
 
@@ -356,15 +607,27 @@ private fun Stat(value: String, label: String, modifier: Modifier) {
 fun CompletedActionsCard(
     group: AngelitoGroup,
     isHidden: Boolean,
+    isAdmin: Boolean,
     onSeePairs: () -> Unit,
+    onRepeat: () -> Unit,
     onHiddenChange: (Boolean) -> Unit,
     onLeave: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val colors = MaterialTheme.colorScheme
     AngelitoCard(modifier = modifier) {
-        if (group.status == GroupStatus.REVEALED) {
+        if (group.isRevealed()) {
             ActionRow(Icons.AutoMirrored.Filled.ArrowForward, stringResource(R.string.completed_see_pairs), onSeePairs, chevron = true)
+            ListDivider(start = 0.dp)
+        }
+        // Repetir el próximo año: solo el admin [Etapa6]
+        if (isAdmin) {
+            ActionRow(
+                Icons.Default.Autorenew,
+                stringResource(R.string.repeat_title),
+                onRepeat,
+                subtitle = stringResource(R.string.repeat_hint, group.nextEditionYear())
+            )
             ListDivider(start = 0.dp)
         }
         ActionRow(
@@ -383,7 +646,8 @@ private fun ActionRow(
     text: String,
     onClick: () -> Unit,
     chevron: Boolean = false,
-    color: Color = MaterialTheme.colorScheme.onSurface
+    color: Color = MaterialTheme.colorScheme.onSurface,
+    subtitle: String? = null
 ) {
     val iconTint = if (color == MaterialTheme.colorScheme.onSurface) MaterialTheme.colorScheme.onSurfaceVariant else color
     Row(
@@ -396,13 +660,19 @@ private fun ActionRow(
     ) {
         Icon(icon, contentDescription = null, tint = iconTint, modifier = Modifier.size(22.dp))
         Spacer(Modifier.width(14.dp))
-        Text(
-            text = text,
-            fontSize = 15.sp,
-            fontWeight = if (color != MaterialTheme.colorScheme.onSurface) FontWeight.Medium else FontWeight.Normal,
-            color = color,
-            modifier = Modifier.weight(1f)
-        )
+        Column(
+            Modifier
+                .weight(1f)
+                .padding(vertical = 8.dp)
+        ) {
+            Text(
+                text = text,
+                fontSize = 15.sp,
+                fontWeight = if (color != MaterialTheme.colorScheme.onSurface) FontWeight.Medium else FontWeight.Normal,
+                color = color
+            )
+            subtitle?.let { Text(it, fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        }
         if (chevron) {
             Icon(
                 Icons.AutoMirrored.Filled.KeyboardArrowRight,

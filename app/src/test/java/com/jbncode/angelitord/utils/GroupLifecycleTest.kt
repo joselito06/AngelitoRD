@@ -32,6 +32,76 @@ class GroupLifecycleTest {
         assertEquals(0, AngelitoGroup(members = listOf("a", "b", "c", "d")).missingMembers())
     }
 
+    // ---- Marcar como completado [R-11] ----
+
+    private val drawn = AngelitoGroup(
+        adminId = "a", members = listOf("a", "b", "c"), status = GroupStatus.ASSIGNED, eventDate = event
+    )
+
+    @Test
+    fun `completar desde la medianoche de RD del dia del evento`() {
+        val hour = TimeUnit.HOURS.toMillis(1)
+        assertFalse(drawn.canMarkCompleted(event + 3 * hour))
+        assertTrue(drawn.canMarkCompleted(event + 4 * hour))
+        assertTrue(drawn.copy(status = GroupStatus.REVEALED).canMarkCompleted(event + 4 * hour))
+        assertFalse(drawn.copy(eventDate = null).canMarkCompleted(event + days(1)))
+        assertFalse(drawn.copy(status = GroupStatus.READY).canMarkCompleted(event + days(1)))
+        // Ya completado (guardado o por los 7 días): no hace falta
+        assertFalse(drawn.copy(status = GroupStatus.COMPLETED).canMarkCompleted(event + days(1)))
+        assertFalse(drawn.canMarkCompleted(event + days(8)))
+    }
+
+    @Test
+    fun `COMPLETED guardado cuenta como completado aunque no pasen 7 dias`() {
+        val completed = drawn.copy(status = GroupStatus.COMPLETED)
+        assertTrue(completed.isCompleted(event + days(1)))
+        assertEquals(GroupStatus.COMPLETED, completed.displayStatus(event + days(1)))
+    }
+
+    @Test
+    fun `la lista revelada sigue visible si se completo despues de revelar`() {
+        assertTrue(drawn.copy(status = GroupStatus.REVEALED).isRevealed())
+        assertTrue(drawn.copy(status = GroupStatus.COMPLETED, wasRevealed = true).isRevealed())
+        assertFalse(drawn.copy(status = GroupStatus.COMPLETED, wasRevealed = false).isRevealed())
+        assertFalse(drawn.isRevealed())
+    }
+
+    // ---- Repetir el próximo año ----
+
+    @Test
+    fun `repetir el proximo ano cambia el ano del nombre y de la fecha`() {
+        val group = drawn.copy(groupName = "Familia Pérez 2027", budget = 1500.0, eventTime = 19 * 60)
+        val next = nextYearCopy(group, today = LocalDate.of(2028, 1, 5))
+        assertEquals("Familia Pérez 2028", next.groupName)
+        assertEquals(Instant.parse("2028-12-24T00:00:00Z").toEpochMilli(), next.eventDate)
+        assertEquals(1500.0, next.budget)
+        assertEquals(19 * 60, next.eventTime)
+        assertEquals(2028, group.nextEditionYear(LocalDate.of(2028, 1, 5)))
+    }
+
+    @Test
+    fun `repetir sin ano en el nombre lo deja igual y sin fecha queda sin fecha`() {
+        val next = nextYearCopy(drawn.copy(groupName = "Oficina", eventDate = null), today = LocalDate.of(2027, 6, 1))
+        assertEquals("Oficina", next.groupName)
+        assertEquals(null, next.eventDate)
+    }
+
+    // ---- Hora del evento ----
+
+    @Test
+    fun `la hora se muestra con a m y p m`() {
+        assertTrue(formatEventTime(19 * 60).startsWith("7:00"))
+        assertTrue(formatEventTime(9 * 60 + 30).startsWith("9:30"))
+        assertTrue(formatEventTime(0).startsWith("12:00"))
+    }
+
+    @Test
+    fun `el dia corto empieza en mayuscula y usa el dia UTC`() {
+        val day = formatEventDay(event) // viernes 24 de diciembre de 2027
+        assertTrue(day, day.first().isUpperCase())
+        assertTrue(day, day.contains("24"))
+    }
+
     @Test
     fun `la fecha base es el 1 de enero de 2027`() {
         assertEquals(Instant.parse("2027-01-01T00:00:00Z").toEpochMilli(), LIFECYCLE_BASELINE_MILLIS)

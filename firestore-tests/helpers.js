@@ -51,9 +51,12 @@ export function groupData({ adminId, members, status, ...extra }) {
     drawnAt: null,
     budget: null,
     eventDate: null,
+    eventTime: null, // minutos desde la medianoche, hora de RD
     description: "",
     createdAt: Date.now(),
     revealedAt: null,
+    completedAt: null, // [R-11]
+    wasRevealed: false, // [R-11]
     isLocked: false,
     lockedBeforeDraw: null, // [R-12]
     locationName: "",
@@ -117,6 +120,7 @@ export async function count(env, path) {
 export const isDrawn = (g) => g.status !== "PENDING" && g.status !== "READY";
 
 export function isCompleted(g, now = Date.now()) {
+  if (g.status === "COMPLETED") return true; // lo marcó el admin [R-11]
   if (!isDrawn(g)) return false;
   const end = g.eventDate != null
     ? g.eventDate + 7 * DAY
@@ -553,6 +557,19 @@ export const app = {
     if (g.status !== "ASSIGNED") throw new Error("No hay sorteo para revelar");
     if (!canReveal(g.eventDate)) throw new Error("Todavía no es el día del evento");
     await updateDoc(groupRef(fs, groupId), { status: "REVEALED" });
+  },
+  /** markCompleted: el admin lo completa desde el día del evento. [R-11] */
+  async markCompleted(fs, groupId, adminId) {
+    const g = (await getDoc(groupRef(fs, groupId))).data();
+    if (!g) throw new Error("Grupo no encontrado");
+    if (g.adminId !== adminId) throw new Error("Solo el administrador puede completarlo");
+    if (g.status !== "ASSIGNED" && g.status !== "REVEALED") throw new Error("Solo un grupo sorteado");
+    if (!canReveal(g.eventDate)) throw new Error("Todavía no es el día del evento");
+    await updateDoc(groupRef(fs, groupId), {
+      status: "COMPLETED",
+      wasRevealed: g.status === "REVEALED",
+      completedAt: serverTimestamp(),
+    });
   },
   /** getRevealedAssignments: la lista completa, solo con el grupo revelado. [V-02] */
   async getRevealedAssignments(fs, groupId) {
