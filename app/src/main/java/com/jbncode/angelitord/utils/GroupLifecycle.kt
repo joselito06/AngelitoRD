@@ -100,6 +100,11 @@ fun formatEventDay(eventDate: Long): String =
         .replace(".", "")
         .replaceFirstChar { it.uppercase() }
 
+/** "miércoles 24 de diciembre" (vista previa al unirse). En UTC, como formatEventDate. */
+fun formatEventLongDay(eventDate: Long): String =
+    DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", SPANISH_RD).withZone(ZoneOffset.UTC)
+        .format(Instant.ofEpochMilli(eventDate))
+
 /** "7:00 p. m." a partir de los minutos desde la medianoche. */
 fun formatEventTime(minutes: Int): String =
     DateTimeFormatter.ofPattern("h:mm a", SPANISH_RD)

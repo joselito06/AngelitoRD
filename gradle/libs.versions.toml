@@ -24,6 +24,7 @@ zxing = "3.5.4"
 credentials = "1.6.0"
 googleid = "1.1.1" # 1.2.x pide Kotlin 2.3 o más nuevo
 playServicesAds = "25.0.0"
+codeScanner = "16.1.0"
 ksp = "2.1.0-1.0.29"
 
 [libraries]
@@ -74,6 +75,8 @@ googleid = { module = "com.google.android.libraries.identity.googleid:googleid",
 zxing-core = { module = "com.google.zxing:core", version.ref = "zxing" }
 androidx-work-runtime-ktx = { module = "androidx.work:work-runtime-ktx", version.ref = "workRuntime" }
 play-services-ads = { module = "com.google.android.gms:play-services-ads", version.ref = "playServicesAds" }
+# Escanear el QR sin pedir permiso de cámara [R-10]
+play-services-code-scanner = { module = "com.google.android.gms:play-services-code-scanner", version.ref = "codeScanner" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

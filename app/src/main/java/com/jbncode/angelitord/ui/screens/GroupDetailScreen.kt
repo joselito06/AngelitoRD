@@ -22,6 +22,10 @@ import com.jbncode.angelitord.utils.canMarkCompleted
 import com.jbncode.angelitord.utils.isRevealed
 import com.jbncode.angelitord.utils.nextEditionYear
 import com.jbncode.angelitord.ui.components.CompleteRevealedCard
+import com.jbncode.angelitord.ui.components.CycleNoticeBanner
+import com.jbncode.angelitord.ui.components.DeletedMemberCard
+import com.jbncode.angelitord.ui.components.hasNoticesFor
+import com.jbncode.angelitord.utils.anonymizedMembers
 import kotlinx.coroutines.launch
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
@@ -103,6 +107,8 @@ fun GroupDetailScreen(
     onNavigateBack: () -> Unit,
     onNavigateToEdit: () -> Unit,
     onOpenGroup: (String) -> Unit,
+    // QR, código, WhatsApp y más (diseño Invitar) [R-10]
+    onNavigateToInvite: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -118,6 +124,7 @@ fun GroupDetailScreen(
     val seenDraws by viewModel.seenDraws.collectAsStateWithLifecycle()
     val joinRequests by viewModel.joinRequests.collectAsStateWithLifecycle()
     val notices by viewModel.groupNotices.collectAsStateWithLifecycle()
+    val cycleNotices by viewModel.cycleNotices.collectAsStateWithLifecycle()
 
     // Salir una sola vez aunque lleguen dos motivos a la vez (por ejemplo, salir del
     // grupo y la escucha que ve que ya no soy miembro)
@@ -139,7 +146,6 @@ fun GroupDetailScreen(
         }
     }
 
-    var showShareDialog by remember { mutableStateOf(false) }
     var showRegenerateCodeDialog by remember { mutableStateOf(false) }
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showLeaveDialog by remember { mutableStateOf(false) }
@@ -523,11 +529,19 @@ fun GroupDetailScreen(
                     GroupStepper(current = currentStep(groupData.displayStatus()), modifier = Modifier.widthIn(max = 600.dp))
                 }
 
-                if (groupId in notices.newAdmin || groupId in notices.changed) {
+                if (notices.hasNoticesFor(groupId)) {
                     item(key = "notices") {
                         Box(card) {
                             GroupNoticeBanners(groupId, notices, onDismiss = { viewModel.dismissNotices(groupId) })
                         }
+                    }
+                }
+
+                // "Tu angelito cambió" o no se pudo reparar solo [R-21]
+                val cycleNotice = cycleNotices[groupId]
+                if (cycleNotice != null && isDrawn) {
+                    item(key = "cycle_notice") {
+                        CycleNoticeBanner(cycleNotice, onDismiss = { viewModel.dismissCycleNotice(groupId) }, modifier = card)
                     }
                 }
 
@@ -557,7 +571,7 @@ fun GroupDetailScreen(
                                     context, null, groupData.groupName, adminName, groupData.inviteCode
                                 )
                             },
-                            onShowInviteOptions = { showShareDialog = true },
+                            onShowInviteOptions = onNavigateToInvite,
                             onCopyCode = { ShareHelper.copyToClipboard(context, groupData.inviteCode) },
                             onUnlock = { currentUserId?.let { viewModel.toggleGroupLock(groupId, it) } },
                             // Primero la hoja de confirmación [R-26]. Sin anuncio antes del sorteo [AD-02]
@@ -585,6 +599,20 @@ fun GroupDetailScreen(
                             },
                             onHiddenChange = onHiddenChange,
                             onLeave = { if (isAdmin) showAdminLeaveDialog = true else showLeaveDialog = true },
+                            modifier = card
+                        )
+                    }
+                }
+
+                // Alguien eliminó su cuenta después del sorteo: se repara solo, o rehacer [R-22]
+                val deletedCount = groupData.anonymizedMembers().size
+                if (isAdmin && groupData.status == GroupStatus.ASSIGNED && deletedCount > 0 && !isCompleted) {
+                    item(key = "deleted_members") {
+                        DeletedMemberCard(
+                            count = deletedCount,
+                            // Disolver: no después de la fecha del evento [S-08]
+                            canRedo = !hasEventPassed(groupData.eventDate),
+                            onRedo = { showDissolveDrawDialog = true },
                             modifier = card
                         )
                     }
@@ -732,7 +760,7 @@ fun GroupDetailScreen(
                 showDrawSheet = false
                 // Posición de "draw_settings" en la lista: pasos, avisos, siguiente paso,
                 // info y solicitudes van antes (antes del sorteo no hay tarjeta de completado)
-                val hasNotices = groupId in notices.newAdmin || groupId in notices.changed
+                val hasNotices = notices.hasNoticesFor(groupId)
                 val index = 3 + (if (hasNotices) 1 else 0) + (if (joinRequests.isNotEmpty()) 1 else 0)
                 scope.launch { listState.animateScrollToItem(index) }
             },
@@ -741,38 +769,6 @@ fun GroupDetailScreen(
                 viewModel.performDraw(groupId)
             },
             onDismiss = { showDrawSheet = false }
-        )
-    }
-
-    // Compartir el código corto (nunca el ID del grupo) [E-02, E-16]
-    if (showShareDialog && currentGroup != null && currentGroup.inviteCode.isNotBlank()) {
-        val code = currentGroup.inviteCode
-        ShareInvitationDialog(
-            group = currentGroup,
-            onDismiss = { showShareDialog = false },
-            onShareOption = { option ->
-                val adminName = members.find { it.userId == currentGroup.adminId }?.name
-                    ?: context.getString(R.string.detail_admin_fallback)
-                when (option) {
-                    ShareOption.WHATSAPP -> ShareHelper.shareViaWhatsApp(
-                        context, null, currentGroup.groupName, adminName, code
-                    )
-                    ShareOption.EMAIL -> ShareHelper.shareViaEmail(
-                        context, null, currentGroup.groupName, adminName, code
-                    )
-                    ShareOption.SMS -> ShareHelper.shareViaSMS(
-                        context, null, currentGroup.groupName, adminName, code
-                    )
-                    ShareOption.TELEGRAM -> ShareHelper.shareViaTelegram(
-                        context, currentGroup.groupName, adminName, code
-                    )
-                    ShareOption.OTHER -> ShareHelper.shareInvitation(
-                        context, currentGroup.groupName, adminName, code
-                    )
-                    ShareOption.COPY -> ShareHelper.copyToClipboard(context, code)
-                }
-                showShareDialog = false
-            }
         )
     }
 
@@ -925,104 +921,6 @@ fun GroupDetailScreen(
         )
     }
 
-}
-
-enum class ShareOption {
-    WHATSAPP, EMAIL, SMS, TELEGRAM, OTHER, COPY
-}
-
-@Composable
-fun ShareInvitationDialog(
-    group: AngelitoGroup,
-    onDismiss: () -> Unit,
-    onShareOption: (ShareOption) -> Unit
-) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.detail_share_title)) },
-        text = {
-            Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-                // QR del enlace; con el grupo bloqueado nadie puede entrar [E-04]
-                if (group.inviteCode.isNotBlank() && !group.isLocked) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(bottom = 8.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally
-                    ) {
-                        QrCode(
-                            text = ShareHelper.inviteLink(group.inviteCode),
-                            contentDescription = stringResource(R.string.invite_qr_description),
-                            modifier = Modifier.size(180.dp)
-                        )
-                        Text(
-                            text = InviteCodes.format(group.inviteCode),
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = stringResource(R.string.invite_qr_hint),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center
-                        )
-                    }
-                }
-                ShareOptionButton(
-                    icon = Icons.Default.Chat,
-                    text = stringResource(R.string.detail_share_whatsapp),
-                    onClick = { onShareOption(ShareOption.WHATSAPP) }
-                )
-                ShareOptionButton(
-                    icon = Icons.Default.Email,
-                    text = stringResource(R.string.detail_share_email),
-                    onClick = { onShareOption(ShareOption.EMAIL) }
-                )
-                ShareOptionButton(
-                    icon = Icons.AutoMirrored.Filled.Message,
-                    text = stringResource(R.string.detail_share_sms),
-                    onClick = { onShareOption(ShareOption.SMS) }
-                )
-                ShareOptionButton(
-                    icon = Icons.Default.Send,
-                    text = stringResource(R.string.detail_share_telegram),
-                    onClick = { onShareOption(ShareOption.TELEGRAM) }
-                )
-                ShareOptionButton(
-                    icon = Icons.Default.ContentCopy,
-                    text = stringResource(R.string.detail_share_copy),
-                    onClick = { onShareOption(ShareOption.COPY) }
-                )
-                ShareOptionButton(
-                    icon = Icons.Default.Share,
-                    text = stringResource(R.string.detail_share_other),
-                    onClick = { onShareOption(ShareOption.OTHER) }
-                )
-            }
-        },
-        confirmButton = {},
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(stringResource(R.string.common_cancel))
-            }
-        }
-    )
-}
-
-@Composable
-fun ShareOptionButton(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    text: String,
-    onClick: () -> Unit
-) {
-    TextButton(
-        onClick = onClick,
-        modifier = Modifier.fillMaxWidth()
-    ) {
-        Icon(icon, contentDescription = null)
-        Spacer(modifier = Modifier.width(8.dp))
-        Text(text, modifier = Modifier.weight(1f))
-    }
 }
 
 @Composable

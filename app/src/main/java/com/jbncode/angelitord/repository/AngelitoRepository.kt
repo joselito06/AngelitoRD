@@ -29,6 +29,9 @@ import com.jbncode.angelitord.utils.formatEventDate
 import com.jbncode.angelitord.utils.adminCandidates
 import com.jbncode.angelitord.utils.daysInactive
 import com.jbncode.angelitord.utils.isCompleted
+import com.jbncode.angelitord.utils.MAX_REPAIR_STEPS
+import com.jbncode.angelitord.utils.RepairResult
+import com.jbncode.angelitord.utils.anonymizedMembers
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.UserProfileChangeRequest
 import com.google.firebase.firestore.AggregateSource
@@ -668,6 +671,10 @@ class AngelitoRepository @Inject constructor(
             group.members.forEach {
                 transaction.delete(assignmentsCollection(group.groupId).document(it))
             }
+            // reassign/{X} de quienes eliminaron su cuenta (sin leerlos) [R-21]
+            group.anonymizedMembers().forEach {
+                transaction.delete(reassignCollection(group.groupId).document(it))
+            }
         }
         if (group.inviteCode.isNotBlank()) {
             transaction.delete(inviteCodesCollection.document(group.inviteCode))
@@ -715,6 +722,10 @@ class AngelitoRepository @Inject constructor(
     /** Subcolección con una asignación por persona: assignments/{giverId} = { receiverId } [S-03] */
     private fun assignmentsCollection(groupId: String) =
         groupsCollection.document(groupId).collection("assignments")
+
+    /** reassign/{X}: a quién le regalaba X, que eliminó su cuenta con el sorteo hecho. [R-21] */
+    private fun reassignCollection(groupId: String) =
+        groupsCollection.document(groupId).collection("reassign")
 
     /**
      * Realizar el sorteo de angelitos.
@@ -912,6 +923,45 @@ class AngelitoRepository @Inject constructor(
     }
 
     /**
+     * Reparar el ciclo si a quien le regalo eliminó su cuenta [R-21]: A le regalaba a X y X a R;
+     * ahora A le regala a R. Lee mi asignación (1 lectura) y reassign/{X} (1 por cada persona
+     * eliminada en la cadena); solo se llama si el grupo tiene "Usuario eliminado". Sin servidor:
+     * firestore.rules solo deja hacerlo a A, con el receptor que dejó X.
+     *
+     * @return Changed si cambió mi angelito, Stuck si no se pudo (X no dejó reassign porque
+     *   usaba una versión vieja, o el nuevo receptor sería yo o una pareja excluida).
+     */
+    suspend fun repairMyAssignment(group: AngelitoGroup, userId: String): Result<RepairResult> = try {
+        val anonymized = group.anonymizedMembers()
+        if (group.status != GroupStatus.ASSIGNED || anonymized.isEmpty() || userId !in group.participants()) {
+            Result.success(RepairResult.Unchanged)
+        } else {
+            val mine = assignmentsCollection(group.groupId).document(userId)
+            var receiver = mine.get(Source.SERVER).await().getString("receiverId")
+            var result: RepairResult = RepairResult.Unchanged
+            // Varias personas eliminadas seguidas en la cadena: una a la vez
+            for (step in 0 until MAX_REPAIR_STEPS) {
+                val deleted = receiver?.takeIf { it in anonymized } ?: break
+                val next = reassignCollection(group.groupId).document(deleted)
+                    .get(Source.SERVER).await().getString("receiverId")
+                if (next == null || next == userId || exclusionKey(userId, next) in group.exclusions) {
+                    result = RepairResult.Stuck
+                    break
+                }
+                firestore.batch()
+                    .update(mine, "receiverId", next)
+                    .delete(reassignCollection(group.groupId).document(deleted))
+                    .commit().await()
+                receiver = next
+                result = RepairResult.Changed
+            }
+            Result.success(result)
+        }
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    /**
      * Marcar como completado [R-11]: solo el admin, con el sorteo hecho y desde el día del
      * evento (como revelar). Pasa a Archivados y cada quien puede salir. Guarda si ya estaba
      * revelado para que la lista siga visible. firestore.rules (isMarkingCompleted) exige lo
@@ -1093,6 +1143,8 @@ class AngelitoRepository @Inject constructor(
             group.members.forEach { memberId ->
                 batch.delete(assignmentsCollection(groupId).document(memberId))
             }
+            // reassign/{X} de quienes eliminaron su cuenta, sin leerlos [R-21]
+            group.anonymizedMembers().forEach { batch.delete(reassignCollection(groupId).document(it)) }
             val updates = mutableMapOf<String, Any?>(
                 "members" to remainingMembers,
                 "status" to newStatus,
@@ -1318,6 +1370,12 @@ class AngelitoRepository @Inject constructor(
                 val others = group.members.filter { it != userId }
                 // El miembro más antiguo que no sea un "Usuario eliminado"
                 val newAdminId = others.firstOrNull { group.memberNames[it] != "" }
+                // R-21: con el sorteo hecho (sin revelar), a quién le regalo. Se lee antes de
+                // escribir (las transacciones lo exigen). Si el grupo se elimina, no hace falta.
+                val myAssignmentRef = assignmentsCollection(groupRef.id).document(userId)
+                val myReceiver = if (group.status == GroupStatus.ASSIGNED && !(isAdmin && newAdminId == null)) {
+                    transaction.get(myAssignmentRef).getString("receiverId")
+                } else null
 
                 when {
                     isAdmin && newAdminId == null -> {
@@ -1333,6 +1391,12 @@ class AngelitoRepository @Inject constructor(
                         )
                         if (isAdmin && newAdminId != null) updates["adminId"] = newAdminId
                         transaction.update(groupRef, updates)
+                        // R-21: quien me regalaba ahora le regalará a mi receptor. Dejo
+                        // reassign/{yo} y borro mi asignación (sin servidor).
+                        if (myReceiver != null) {
+                            transaction.set(reassignCollection(groupRef.id).document(userId), mapOf("receiverId" to myReceiver))
+                            transaction.delete(myAssignmentRef)
+                        }
                         true
                     }
 

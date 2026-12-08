@@ -23,6 +23,8 @@ import com.jbncode.angelitord.utils.GroupNoticeTracker
 import com.jbncode.angelitord.utils.NotificationManagerHelper
 import com.jbncode.angelitord.utils.PreferencesManager
 import com.jbncode.angelitord.utils.nextYearCopy
+import com.jbncode.angelitord.utils.RepairResult
+import com.jbncode.angelitord.utils.needsCycleRepair
 import com.jbncode.angelitord.utils.detectDrawChanges
 import com.jbncode.angelitord.utils.drawKey
 import com.jbncode.angelitord.utils.toDrawState
@@ -139,6 +141,7 @@ class GroupViewModel @Inject constructor(
                         rememberGroupsSeen(listOf(group), replaceAll = false)
                         completeMemberNames(group)
                         syncInviteCode(group)
+                        repairCycleIfNeeded(group)
                     }
                 }
                 .catch { error ->
@@ -666,12 +669,55 @@ class GroupViewModel @Inject constructor(
         }
     }
 
+    // ---- Cuenta eliminada después del sorteo [R-21] ----
+
+    /** groupId -> mi angelito cambió (Changed) o no se pudo reparar solo (Stuck). */
+    private val _cycleNotices = MutableStateFlow<Map<String, RepairResult>>(emptyMap())
+    val cycleNotices: StateFlow<Map<String, RepairResult>> = _cycleNotices.asStateFlow()
+
+    /** Grupos ya revisados en esta sesión: la lectura de mi asignación se hace una sola vez. */
+    private val repairChecked = mutableSetOf<String>()
+
     /**
-     * Obtener mi asignación
+     * Si a quien le regalo eliminó su cuenta, ahora le regalo a quien le regalaba esa persona.
+     * Solo si el grupo tiene "Usuario eliminado" (si no, 0 lecturas).
+     */
+    private fun repairCycleIfNeeded(group: AngelitoGroup) {
+        val userId = firebaseAuth.currentUser?.uid ?: return
+        _cycleNotices.value = preferencesManager.getCycleNotices(userId)
+        if (!group.needsCycleRepair(userId) || !repairChecked.add(group.groupId)) return
+        viewModelScope.launch { runCycleRepair(group, userId) }
+    }
+
+    private suspend fun runCycleRepair(group: AngelitoGroup, userId: String) {
+        repository.angelitoRepository.repairMyAssignment(group, userId)
+            .onSuccess { result ->
+                if (result != RepairResult.Unchanged) {
+                    preferencesManager.setCycleNotice(userId, group.groupId, result)
+                    _cycleNotices.value = preferencesManager.getCycleNotices(userId)
+                }
+            }
+            // Sin conexión: se intenta la próxima vez que abra el grupo
+            .onFailure { repairChecked.remove(group.groupId) }
+    }
+
+    fun dismissCycleNotice(groupId: String) {
+        val userId = firebaseAuth.currentUser?.uid ?: return
+        preferencesManager.setCycleNotice(userId, groupId, null)
+        _cycleNotices.value = preferencesManager.getCycleNotices(userId)
+    }
+
+    /**
+     * Obtener mi asignación. Antes, si hace falta, reparar el ciclo [R-21]: nunca se muestra a
+     * un "Usuario eliminado" como angelito.
      */
     fun getMyAssignment(groupId: String, userId: String) {
         viewModelScope.launch {
             _uiState.value = GroupUiState.Loading
+            currentGroup.value?.takeIf { it.groupId == groupId && it.needsCycleRepair(userId) }?.let {
+                repairChecked.add(groupId)
+                runCycleRepair(it, userId)
+            }
 
             repository.angelitoRepository.getMyAssignment(groupId, userId, currentGroup.value)
                 .onSuccess { result ->

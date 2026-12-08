@@ -158,6 +158,7 @@ dependencies {
 
     // AdMob
     implementation(libs.play.services.ads)
+    implementation(libs.play.services.code.scanner)
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)

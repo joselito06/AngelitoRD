@@ -7,6 +7,8 @@ import com.jbncode.angelitord.models.GroupStatus
 import com.jbncode.angelitord.repository.AngelitoRepository
 import javax.inject.Inject
 
+private val OPEN = setOf(GroupStatus.PENDING, GroupStatus.READY)
+
 /** Avisos por mostrar en la app, hasta que el usuario toca "Entendido". */
 data class GroupNotices(
     /** Grupos que otra persona me pasó para administrar. [N-07] */
@@ -14,7 +16,9 @@ data class GroupNotices(
     /** groupId -> qué cambió después del sorteo. [G-05] */
     val changed: Map<String, Set<GroupDetail>> = emptyMap(),
     /** groupId -> nombre de los grupos que el admin eliminó. [G-07] */
-    val deleted: Map<String, String> = emptyMap()
+    val deleted: Map<String, String> = emptyMap(),
+    /** Grupos del admin que ya no alcanzan para sortear: alguien salió o eliminó su cuenta. [R-23] */
+    val shortHanded: Set<String> = emptySet()
 )
 
 enum class GroupDetail(@StringRes val label: Int) {
@@ -92,6 +96,30 @@ class GroupNoticeTracker @Inject constructor(
         }
 
         preferences.addGroupNotices(userId, changed, deleted)
-        return GroupNotices(changed = changed, deleted = deleted)
+        val shortHanded = updateShortHanded(userId, groups, isFullList)
+        return GroupNotices(changed = changed, deleted = deleted, shortHanded = shortHanded)
+    }
+
+    /**
+     * R-23: antes del sorteo, un grupo del admin bajó de 3 participantes porque alguien salió
+     * o eliminó su cuenta (no porque el admin expulsó a alguien: eso suma un bloqueado).
+     * Sin lecturas: compara con lo que el admin vio la vez anterior.
+     *
+     * @return los grupos nuevos con este aviso.
+     */
+    private fun updateShortHanded(userId: String, groups: List<AngelitoGroup>, isFullList: Boolean): Set<String> {
+        val before = preferences.getAdminCounts(userId)
+        val mine = groups.filter { it.adminId == userId }
+        val now = mine.associate { it.groupId to (it.participants().size to it.blocked.size) }
+        val newlyShort = mine.filter { group ->
+            val (participants, blocked) = before[group.groupId] ?: return@filter false
+            blocked == group.blocked.size && group.becameShortHanded(participants)
+        }.map { it.groupId }.toSet()
+        // Ya alcanzan otra vez (o se sorteó): el aviso sobra
+        val recovered = mine.filter { it.participants().size >= MIN_GROUP_MEMBERS || it.status !in OPEN }
+            .map { it.groupId }.toSet()
+        preferences.setShortHanded(userId, preferences.getShortHanded(userId) - recovered + newlyShort)
+        preferences.saveAdminCounts(userId, if (isFullList) now else before + now)
+        return newlyShort
     }
 }

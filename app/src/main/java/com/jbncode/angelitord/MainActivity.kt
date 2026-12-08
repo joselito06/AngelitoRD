@@ -91,6 +91,7 @@ import com.jbncode.angelitord.ui.screens.PrivacyPolicyScreen
 import com.jbncode.angelitord.ui.screens.ProfileScreen
 import com.jbncode.angelitord.ui.screens.SettingsScreen
 import com.jbncode.angelitord.ui.screens.AuthTab
+import com.jbncode.angelitord.ui.screens.InviteScreen
 import com.jbncode.angelitord.ui.screens.AppearanceScreen
 import com.jbncode.angelitord.ui.theme.ThemeMode
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -441,7 +442,8 @@ fun AngelitoApp(
                                     onHiddenChange = { profileViewModel.setGroupHidden(groupId, it) },
                                     onNavigateBack = { navigator.navigateBack() },
                                     onNavigateToEdit = { navController.navigate("edit_group/$groupId") },
-                                    onOpenGroup = { navigator.navigateTo(ListDetailPaneScaffoldRole.Detail, it) }
+                                    onOpenGroup = { navigator.navigateTo(ListDetailPaneScaffoldRole.Detail, it) },
+                                    onNavigateToInvite = { navController.navigate("invite/$groupId") }
                                 )
                             }
                         }
@@ -497,7 +499,18 @@ fun AngelitoApp(
                 // Repetir el próximo año: abre el grupo nuevo en lugar del completado
                 onOpenGroup = { newGroupId ->
                     navController.navigate("group_detail/$newGroupId") { popUpTo("home") }
-                }
+                },
+                onNavigateToInvite = { navController.navigate("invite/$groupId") }
+            )
+        }
+
+        // Invitar: QR, código, WhatsApp, enlace y código nuevo (diseño Invitar) [R-10]
+        composable("invite/{groupId}") { backStackEntry ->
+            val groupId = backStackEntry.arguments?.getString("groupId") ?: return@composable
+            InviteScreen(
+                groupId = groupId,
+                viewModel = groupViewModel,
+                onNavigateBack = { navController.popBackStack() }
             )
         }
 

@@ -52,7 +52,8 @@ Leyenda: ✅ ya funciona así · 🔧 existe pero hay que corregirlo · 🆕 por
 1. ✅ Cada grupo tiene un **código corto de 6 caracteres** (ej. `K7P-QX4`), sin caracteres que se confunden (0/O, 1/I/L). Se guarda en `invite_codes/{código}` apuntando al grupo, con la vista previa. Los grupos viejos lo reciben cuando el admin los abre. [E-02]
    - ✅ Solo los **miembros** pueden leer el grupo. Con el código se ve la vista previa y se manda una solicitud (sección 4.2).
 2. ✅ El código se comparte como **enlace** (`angelitord.web.app/j/K7PQX4`) que abre la app, o una página con el botón de Google Play si no la tiene. No se usa Firebase Dynamic Links. [E-03]
-3. ✅ El grupo muestra al admin un **código QR** del enlace. [E-04]
+3. ✅ El grupo muestra al admin un **código QR** del enlace, en la pantalla "Invitar al grupo" (con el código, WhatsApp, otra app, copiar enlace y código nuevo). Con el grupo bloqueado no se muestra el QR. [E-04, R-10]
+   - ✅ Quien quiere entrar lo **escanea desde la app** con Google Code Scanner (Google Play services): **no pide permiso de cámara** y la imagen se procesa en el teléfono. Acepta el enlace o el código de 6 caracteres y abre la vista previa. También sirve la cámara del teléfono (abre el enlace). [R-10]
 4. ✅ El mensaje de invitación lleva primero el enlace y luego el código. [E-16]
 5. ✅ El admin puede **generar un código nuevo**; el anterior deja de funcionar. [E-14]
 
@@ -174,6 +175,15 @@ Las tres condiciones se validan en `firestore.rules` con la hora del servidor (`
 
 1. ✅ Eliminar cuenta borra los datos y también el usuario de Firebase Auth. Antes se pide la contraseña (o elegir la cuenta, si entró con Google), porque Firebase exige una sesión reciente. [C-06, C-11]
 2. ✅ En grupos ya sorteados, el usuario eliminado se **anonimiza** ("Usuario eliminado") en vez de sacarlo, para no romper el ciclo. [C-07]
+   - ✅ **El ciclo se repara solo, sin servidor** [R-21]. Si A le regalaba a X y X a R, al eliminar su cuenta X deja `reassign/{X}` = `{ receiverId: R }` y borra su propia asignación, en la misma transacción. La próxima vez que A abre el grupo (o toca "Ver mi angelito"), la app ve que su angelito es un "Usuario eliminado", lee `reassign/{X}` y ahora A le regala a R; el documento se borra en la misma operación. A ve el aviso "Tu angelito cambió" (sin el nombre; lo ve al abrir su angelito).
+   - ✅ Las reglas: solo X crea `reassign/{X}`, con su receptor real, con el grupo `ASSIGNED` y borrando su asignación a la vez (y solo si queda como "Usuario eliminado": nadie se sale del sorteo así nomás). Solo A (cuya asignación apunta a X) lo lee, y solo puede cambiar su `receiverId` al valor de `reassign/{X}`, borrándolo en la misma operación. Nunca a sí mismo ni a una pareja excluida. **Nadie puede listar** `reassign`: ni el admin. Nadie ve el sorteo completo.
+   - ✅ Varias personas eliminadas seguidas (A → X → Y → R) se reparan una tras otra (hasta 5).
+   - ⚠️ **No se puede reparar solo** si el nuevo receptor sería la misma persona (ciclo de dos: C le regalaba a D y D a C) o una pareja excluida, o si X usaba una versión vieja (no dejó `reassign`). Entonces A ve "El sorteo no se pudo reparar solo; pídele a quien organiza que rehaga el sorteo".
+   - ✅ Con el grupo ya **revelado** no se repara: ya no hay secreto.
+   - ✅ Al disolver el sorteo o eliminar el grupo, el admin borra `reassign/{X}` de los eliminados **sin leerlo**.
+   - ✅ **El admin** ve "Alguien eliminó su cuenta" con la opción **Rehacer el sorteo** (disolver y volver a sortear; no después del evento, S-08). [R-22]
+   - ⏳ **Reemplazar a la persona eliminada por un miembro nuevo** [R-22]: no está hecho. Haría falta dejar entrar a alguien con el sorteo hecho, y hoy las reglas lo impiden a propósito (E-11, M-03). Si se quiere, se decide primero cómo entra esa persona (¿solicitud con el grupo sorteado?) y luego usa el mismo `reassign`.
+   - ✅ **Antes del sorteo**, si alguien sale o elimina su cuenta y quedan menos de 3 participantes, el admin ve "Ya no alcanzan para sortear: alguien salió o eliminó su cuenta. Invita a otra persona" en el grupo y en Mis grupos. Sin lecturas: se compara con lo que el admin vio la vez anterior; no se avisa cuando el admin mismo expulsó a alguien. [R-23]
 3. ✅ En grupos donde era admin, la administración pasa al miembro más antiguo; si era el único miembro, el grupo se elimina. [C-08, M-09]
 4. ✅ El token de notificaciones (FCM) se guarda al iniciar sesión y cuando cambia, y se borra al cerrar sesión. [C-09]
 5. ✅ Se guarda `lastActiveAt` (hora del servidor) al abrir la app, como máximo una vez al día. [C-10]

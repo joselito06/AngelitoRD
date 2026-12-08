@@ -667,22 +667,89 @@ service cloud.firestore {
           // Nadie le regala a alguien con quien tiene una exclusión [S-09]
           && !(pairKey(giverId, request.resource.data.receiverId) in groupAfter().get('exclusions', []));
 
+        // Persona que eliminó su cuenta con el sorteo hecho: a quién le regalaba [R-21]
+        function reassignPath(deletedId) {
+          return /databases/$(database)/documents/angelito_groups/$(groupId)/reassign/$(deletedId);
+        }
+
         // BORRAR: el admin, al disolver el sorteo (el grupo vuelve a READY/PENDING en
         // la misma operación) o al eliminar el grupo. Y cada quien la suya, al salir de
-        // un grupo completado. [M-11]
+        // un grupo completado [M-11], o al eliminar su cuenta con el sorteo hecho: en la
+        // misma operación deja reassign/{uid} con su receptor y queda como "Usuario
+        // eliminado" [R-21].
         allow delete: if isSignedIn()
           && ((groupBefore().adminId == uid()
                && (!existsAfter(groupPath())
                    || groupAfter().status in ['READY', 'PENDING']))
-              || (uid() == giverId && !(uid() in groupAfter().members)));
+              || (uid() == giverId && !(uid() in groupAfter().members))
+              || (uid() == giverId
+                  && groupBefore().status == 'ASSIGNED'
+                  && groupAfter().get('memberNames', {}).get(giverId, 'x') == ''
+                  && existsAfter(reassignPath(giverId))
+                  && getAfter(reassignPath(giverId)).data.receiverId == resource.data.receiverId));
 
-        // MODIFICAR: solo quien da, para marcar viewedAt UNA vez, con la hora del
-        // servidor, sin tocar nada más (receiverId no cambia). [A-05]
+        // MODIFICAR: solo quien da.
+        // - Marcar viewedAt UNA vez, con la hora del servidor, sin tocar nada más. [A-05]
+        // - Reparar el ciclo [R-21]: si a quien le regalo eliminó su cuenta, ahora le regalo
+        //   a quien le regalaba esa persona (reassign/{ella}), y ese documento se borra en la
+        //   misma operación. Nunca a mí mismo ni a una pareja excluida. Solo cambia
+        //   receiverId: nadie ve el sorteo completo.
         allow update: if isSignedIn()
           && uid() == giverId
-          && !('viewedAt' in resource.data)
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['viewedAt'])
-          && request.resource.data.viewedAt == request.time;
+          && ((!('viewedAt' in resource.data)
+               && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['viewedAt'])
+               && request.resource.data.viewedAt == request.time)
+              || (groupBefore().status == 'ASSIGNED'
+                  && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['receiverId'])
+                  && exists(reassignPath(resource.data.receiverId))
+                  && request.resource.data.receiverId == get(reassignPath(resource.data.receiverId)).data.receiverId
+                  && !existsAfter(reassignPath(resource.data.receiverId))
+                  && request.resource.data.receiverId != giverId
+                  && request.resource.data.receiverId in groupBefore().members
+                  && !(pairKey(giverId, request.resource.data.receiverId) in groupBefore().get('exclusions', []))));
+      }
+
+      // ====================================
+      // REPARAR EL CICLO SIN SERVIDOR [R-21]
+      // reassign/{X} = { receiverId: R } lo escribe X al eliminar su cuenta con el sorteo
+      // hecho (A le regalaba a X y X a R). Solo A lo puede leer (su asignación apunta a X);
+      // A cambia su asignación a R y borra el documento. Nadie ve el sorteo completo.
+      // ====================================
+      match /reassign/{deletedId} {
+        function rGroupPath() {
+          return /databases/$(database)/documents/angelito_groups/$(groupId);
+        }
+        function rAssignment(id) {
+          return /databases/$(database)/documents/angelito_groups/$(groupId)/assignments/$(id);
+        }
+        // Mi asignación apunta a la persona que eliminó su cuenta
+        function iGiveTo(id) {
+          return exists(rAssignment(uid())) && get(rAssignment(uid())).data.receiverId == id;
+        }
+
+        // CREAR: solo quien elimina su cuenta, con el sorteo hecho, con su propio receptor;
+        // su asignación se borra en la misma operación.
+        allow create: if isSignedIn()
+          && uid() == deletedId
+          && uid() in get(rGroupPath()).data.members
+          && get(rGroupPath()).data.status == 'ASSIGNED'
+          && request.resource.data.keys().hasOnly(['receiverId'])
+          && request.resource.data.receiverId == get(rAssignment(uid())).data.receiverId
+          && !existsAfter(rAssignment(uid()));
+
+        // LEER: solo quien le regalaba a esa persona. Nadie puede listarlos.
+        allow get: if isSignedIn() && iGiveTo(deletedId);
+        allow list: if false;
+
+        // BORRAR: el admin al disolver o eliminar el grupo (sin leerlo), o quien lo usó para
+        // reparar: su asignación ya apunta al nuevo receptor en la misma operación.
+        allow delete: if isSignedIn()
+          && ((get(rGroupPath()).data.adminId == uid()
+               && (!existsAfter(rGroupPath())
+                   || getAfter(rGroupPath()).data.status in ['READY', 'PENDING']))
+              || (iGiveTo(deletedId)
+                  && getAfter(rAssignment(uid())).data.receiverId == resource.data.receiverId));
+        allow update: if false;
       }
     }
 

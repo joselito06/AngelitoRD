@@ -57,5 +57,13 @@ fun GroupNoticeBanners(groupId: String, notices: GroupNotices, onDismiss: () -> 
             val labels = details.map { stringResource(it.label) }.joinToString()
             NoticeBanner(stringResource(R.string.group_changed_notice, labels), onDismiss)
         }
+        // Antes del sorteo ya no alcanzan: alguien salió o eliminó su cuenta [R-23]
+        if (groupId in notices.shortHanded) {
+            NoticeBanner(stringResource(R.string.short_handed_notice), onDismiss)
+        }
     }
 }
+
+/** ¿Hay avisos de este grupo que mostrar? */
+fun GroupNotices.hasNoticesFor(groupId: String): Boolean =
+    groupId in newAdmin || groupId in changed || groupId in shortHanded

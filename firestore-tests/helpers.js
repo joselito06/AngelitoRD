@@ -186,12 +186,17 @@ function shuffled(list) {
 const groupRef = (fs, id) => doc(fs, "angelito_groups", id);
 const requestRef = (fs, gid, uid) => doc(fs, "angelito_groups", gid, "join_requests", uid);
 const assignmentRef = (fs, gid, uid) => doc(fs, "angelito_groups", gid, "assignments", uid);
+const reassignRef = (fs, gid, uid) => doc(fs, "angelito_groups", gid, "reassign", uid); // [R-21]
+const anonymizedOf = (g) => g.members.filter((m) => (g.memberNames ?? {})[m] === "");
 const codeRef = (fs, code) => doc(fs, "invite_codes", code);
 const userRef = (fs, uid) => doc(fs, "users", uid);
 const privateRef = (fs, uid) => doc(fs, "users", uid, "private", "data");
 
 function deleteGroupWithRelated(tx, fs, groupId, g) {
-  if (isDrawn(g)) g.members.forEach((m) => tx.delete(assignmentRef(fs, groupId, m)));
+  if (isDrawn(g)) {
+    g.members.forEach((m) => tx.delete(assignmentRef(fs, groupId, m)));
+    anonymizedOf(g).forEach((m) => tx.delete(reassignRef(fs, groupId, m))); // [R-21]
+  }
   if (g.inviteCode) tx.delete(codeRef(fs, g.inviteCode));
   (g.pendingRequests ?? []).forEach((uid) => tx.delete(requestRef(fs, groupId, uid)));
   tx.delete(groupRef(fs, groupId));
@@ -265,6 +270,10 @@ export const app = {
         const isAdmin = g.adminId === uid;
         const others = g.members.filter((m) => m !== uid);
         const newAdminId = others.find((m) => (g.memberNames ?? {})[m] !== "");
+        // R-21: a quién le regalo (se lee antes de escribir)
+        const myRef = assignmentRef(fs, ref.id, uid);
+        const myReceiver = g.status === "ASSIGNED" && !(isAdmin && newAdminId == null)
+          ? (await tx.get(myRef)).data()?.receiverId : undefined;
         if (isAdmin && newAdminId == null) {
           deleteGroupWithRelated(tx, fs, ref.id, g);
           return false;
@@ -273,6 +282,10 @@ export const app = {
           const updates = { [`memberNames.${uid}`]: "", [`wishlists.${uid}`]: deleteField() };
           if (isAdmin) updates.adminId = newAdminId;
           tx.update(ref, updates);
+          if (myReceiver) {
+            tx.set(reassignRef(fs, ref.id, uid), { receiverId: myReceiver });
+            tx.delete(myRef);
+          }
           return true;
         }
         const updates = {
@@ -571,6 +584,25 @@ export const app = {
       completedAt: serverTimestamp(),
     });
   },
+  /** repairMyAssignment: A le regalaba a X (eliminado); ahora le regala a quien le regalaba X. [R-21] */
+  async repairMyAssignment(fs, groupId, uid) {
+    const g = (await getDoc(groupRef(fs, groupId))).data();
+    const anonymized = new Set(g.members.filter((m) => (g.memberNames ?? {})[m] === ""));
+    if (g.status !== "ASSIGNED" || anonymized.size === 0) return "Unchanged";
+    let receiver = (await getDoc(assignmentRef(fs, groupId, uid))).data()?.receiverId;
+    let result = "Unchanged";
+    for (let i = 0; i < 5 && anonymized.has(receiver); i++) {
+      const next = (await getDoc(reassignRef(fs, groupId, receiver))).data()?.receiverId;
+      if (!next || next === uid || (g.exclusions ?? []).includes(exclusionKey(uid, next))) return "Stuck";
+      const batch = writeBatch(fs);
+      batch.update(assignmentRef(fs, groupId, uid), { receiverId: next });
+      batch.delete(reassignRef(fs, groupId, receiver));
+      await batch.commit();
+      receiver = next;
+      result = "Changed";
+    }
+    return result;
+  },
   /** getRevealedAssignments: la lista completa, solo con el grupo revelado. [V-02] */
   async getRevealedAssignments(fs, groupId) {
     const snap = await getDocs(collection(fs, "angelito_groups", groupId, "assignments"));
@@ -587,6 +619,7 @@ export const app = {
     const restoredLock = g.lockedBeforeDraw ?? g.isLocked ?? false; // [R-12]
     const batch = writeBatch(fs);
     g.members.forEach((m) => batch.delete(assignmentRef(fs, groupId, m)));
+    anonymizedOf(g).forEach((m) => batch.delete(reassignRef(fs, groupId, m))); // [R-21]
     const updates = {
       members: remaining,
       status: remaining.length >= 3 ? "READY" : "PENDING",

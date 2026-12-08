@@ -182,6 +182,13 @@ object ShareHelper {
         clipboard.setPrimaryClip(clip)
     }
 
+    /** Copiar el enlace de invitación (https://…/j/K7PQX4) al portapapeles. [E-03, R-10] */
+    fun copyInviteLink(context: Context, code: String) {
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+        clipboard.setPrimaryClip(
+            android.content.ClipData.newPlainText(context.getString(R.string.share_code_clip_label), inviteLink(code))
+        )
+    }
 
     /**
      * Compartir la aplicación Angelito RD

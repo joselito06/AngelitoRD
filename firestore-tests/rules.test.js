@@ -678,6 +678,112 @@ describe("Disolver y eliminar [S-08, S-12, R-12]", () => {
 });
 
 // =====================================================================================
+describe("Cuenta eliminada después del sorteo: el ciclo se repara solo [R-21]", () => {
+  const reassign = (fs, id) => doc(fs, "angelito_groups", G, "reassign", id);
+  const assignment = (fs, id) => doc(fs, "angelito_groups", G, "assignments", id);
+
+  test("✅ C elimina su cuenta: deja reassign/C y B (que le regalaba) ahora le regala a D", async () => {
+    await drawnGroup([A, B, C, D]); // A→B→C→D→A
+    await assertSucceeds(app.deleteAccountData(as(C), C));
+    assert.deepEqual(await read(env, `angelito_groups/${G}/reassign/${C}`), { receiverId: D });
+    assert.equal(await read(env, `angelito_groups/${G}/assignments/${C}`), undefined);
+    assert.equal((await read(env, `angelito_groups/${G}`)).memberNames[C], "");
+
+    assert.equal(await app.repairMyAssignment(as(B), G, B), "Changed");
+    assert.equal((await read(env, `angelito_groups/${G}/assignments/${B}`)).receiverId, D);
+    assert.equal(await read(env, `angelito_groups/${G}/reassign/${C}`), undefined);
+    // Los demás no cambian
+    assert.equal(await app.repairMyAssignment(as(A), G, A), "Unchanged");
+    assert.equal((await read(env, `angelito_groups/${G}/assignments/${A}`)).receiverId, B);
+  });
+
+  test("✅ dos eliminados seguidos (C y después B): A llega hasta D", async () => {
+    await drawnGroup([A, B, C, D]);
+    await app.deleteAccountData(as(C), C);
+    await app.deleteAccountData(as(B), B); // B todavía le regalaba a C
+    assert.equal(await app.repairMyAssignment(as(A), G, A), "Changed");
+    assert.equal((await read(env, `angelito_groups/${G}/assignments/${A}`)).receiverId, D);
+  });
+
+  test("❌ nadie más lee reassign/C ni puede listarlos (ni el admin)", async () => {
+    await drawnGroup([A, B, C, D]);
+    await app.deleteAccountData(as(C), C);
+    await assertFails(getDoc(reassign(as(A), C)));
+    await assertFails(getDoc(reassign(as(D), C)));
+    await assertFails(getDocs(collection(as(A), "angelito_groups", G, "reassign")));
+    await assertSucceeds(getDoc(reassign(as(B), C)));
+  });
+
+  test("❌ reparar hacia otra persona, sin borrar reassign o a uno mismo", async () => {
+    await drawnGroup([A, B, C, D]);
+    await app.deleteAccountData(as(C), C);
+    const fs = as(B);
+    let batch = writeBatch(fs);
+    batch.update(assignment(fs, B), { receiverId: A });
+    batch.delete(reassign(fs, C));
+    await assertFails(batch.commit());
+    await assertFails(updateDoc(assignment(fs, B), { receiverId: D })); // sin borrar reassign/C
+    batch = writeBatch(fs);
+    batch.update(assignment(fs, B), { receiverId: B });
+    batch.delete(reassign(fs, C));
+    await assertFails(batch.commit());
+  });
+
+  test("❌ salirse del sorteo sin eliminar la cuenta (dejando reassign y borrando la asignación)", async () => {
+    await drawnGroup([A, B, C, D]);
+    const fs = as(C);
+    const batch = writeBatch(fs);
+    batch.set(reassign(fs, C), { receiverId: D });
+    batch.delete(assignment(fs, C));
+    await assertFails(batch.commit());
+  });
+
+  test("❌ dejar en reassign un receptor que no es el mío", async () => {
+    await drawnGroup([A, B, C, D]);
+    const fs = as(C);
+    const batch = writeBatch(fs);
+    batch.update(gdoc(fs), { [`memberNames.${C}`]: "" });
+    batch.set(reassign(fs, C), { receiverId: A });
+    batch.delete(assignment(fs, C));
+    await assertFails(batch.commit());
+  });
+
+  test("ℹ️ ciclo de dos (C↔D): D se elimina y C no puede regalarse a sí mismo: queda para el admin", async () => {
+    const data = drawnGroupData({ adminId: A, members: [A, B, C, D], inviteCode: CODE });
+    await seedGroup(env, G, data, { assignments: { [A]: B, [B]: A, [C]: D, [D]: C } });
+    await app.deleteAccountData(as(D), D);
+    assert.equal(await app.repairMyAssignment(as(C), G, C), "Stuck");
+    const fs = as(C);
+    const batch = writeBatch(fs);
+    batch.update(assignment(fs, C), { receiverId: C });
+    batch.delete(reassign(fs, D));
+    await assertFails(batch.commit());
+  });
+
+  test("✅ disolver borra reassign sin leerlo y quita al eliminado [S-12]", async () => {
+    await drawnGroup([A, B, C, D]);
+    await app.deleteAccountData(as(C), C);
+    await assertSucceeds(app.dissolveDraw(as(A), G, A, [C]));
+    assert.equal(await read(env, `angelito_groups/${G}/reassign/${C}`), undefined);
+    assert.equal((await read(env, `angelito_groups/${G}`)).members.includes(C), false);
+  });
+
+  test("✅ eliminar el grupo borra reassign", async () => {
+    await drawnGroup([A, B, C, D]);
+    await app.deleteAccountData(as(C), C);
+    await assertSucceeds(app.deleteGroup(as(A), G, A));
+    assert.equal(await read(env, `angelito_groups/${G}/reassign/${C}`), undefined);
+  });
+
+  test("ℹ️ revelado: al eliminar la cuenta no se toca el sorteo (ya no hay secreto)", async () => {
+    await drawnGroup([A, B, C, D], { status: "REVEALED" });
+    await assertSucceeds(app.deleteAccountData(as(C), C));
+    assert.equal(await read(env, `angelito_groups/${G}/reassign/${C}`), undefined);
+    assert.ok(await read(env, `angelito_groups/${G}/assignments/${C}`));
+  });
+});
+
+// =====================================================================================
 describe("Marcar como completado [R-11]", () => {
   const HOUR = 60 * 60 * 1000;
   // Desde la medianoche de RD del día del evento (eventDate es la medianoche UTC: + 4 h)

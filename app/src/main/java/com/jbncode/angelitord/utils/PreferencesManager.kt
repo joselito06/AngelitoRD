@@ -44,6 +44,9 @@ class PreferencesManager @Inject constructor(
     private const val KEY_TIP_INVITE_SEEN = "tip_invite_seen"
     private const val KEY_TIP_DRAW_SEEN = "tip_draw_seen"
     private const val KEY_THEME_MODE = "theme_mode"
+    private const val KEY_CYCLE_NOTICES_PREFIX = "cycle_notices_"
+    private const val KEY_SHORT_HANDED_PREFIX = "short_handed_"
+    private const val KEY_ADMIN_COUNTS_PREFIX = "admin_counts_"
     private const val KEY_COLOR_THEME = "color_theme"
     }
 
@@ -67,6 +70,7 @@ class PreferencesManager @Inject constructor(
 
     fun getGroupNotices(userId: String) = GroupNotices(
         newAdmin = getAdminNotices(userId),
+        shortHanded = getShortHanded(userId),
         changed = readStringMap(KEY_CHANGED_NOTICES_PREFIX + userId).mapValues { (_, details) ->
             details.split(",").map { GroupDetail.valueOf(it) }.toSet()
         },
@@ -91,6 +95,7 @@ class PreferencesManager @Inject constructor(
         saveGroupNotices(userId, notices.changed - groupId, notices.deleted - groupId)
         prefs.edit()
             .putStringSet(KEY_ADMIN_NOTICES_PREFIX + userId, notices.newAdmin - groupId)
+            .putStringSet(KEY_SHORT_HANDED_PREFIX + userId, notices.shortHanded - groupId)
             .apply()
     }
 
@@ -105,6 +110,42 @@ class PreferencesManager @Inject constructor(
         )
         writeStringMap(KEY_DELETED_NOTICES_PREFIX + userId, deleted)
     }
+
+    // ---- Cuenta eliminada después del sorteo [R-21] ----
+
+    /** groupId -> "Changed" (mi angelito cambió) o "Stuck" (no se pudo reparar solo). */
+    fun getCycleNotices(userId: String): Map<String, RepairResult> =
+        readStringMap(KEY_CYCLE_NOTICES_PREFIX + userId)
+            .mapNotNull { (id, value) -> RepairResult.entries.firstOrNull { it.name == value }?.let { id to it } }
+            .toMap()
+
+    fun setCycleNotice(userId: String, groupId: String, result: RepairResult?) {
+        val notices = getCycleNotices(userId).mapValues { it.value.name }
+        writeStringMap(
+            KEY_CYCLE_NOTICES_PREFIX + userId,
+            if (result == null || result == RepairResult.Unchanged) notices - groupId else notices + (groupId to result.name)
+        )
+    }
+
+    // ---- Antes del sorteo ya no alcanzan para sortear [R-23] ----
+
+    /** Grupos donde mostrarle al admin "ya no alcanzan para sortear". */
+    fun getShortHanded(userId: String): Set<String> =
+        prefs.getStringSet(KEY_SHORT_HANDED_PREFIX + userId, emptySet())?.toSet().orEmpty()
+
+    fun setShortHanded(userId: String, groupIds: Set<String>) {
+        prefs.edit().putStringSet(KEY_SHORT_HANDED_PREFIX + userId, groupIds).apply()
+    }
+
+    /** groupId -> (participantes, bloqueados) la última vez que el admin vio sus grupos. */
+    fun getAdminCounts(userId: String): Map<String, Pair<Int, Int>> =
+        readStringMap(KEY_ADMIN_COUNTS_PREFIX + userId).mapNotNull { (id, text) ->
+            text.split(",").takeIf { it.size == 2 }
+                ?.let { (p, b) -> p.toIntOrNull()?.let { pi -> b.toIntOrNull()?.let { bi -> id to (pi to bi) } } }
+        }.toMap()
+
+    fun saveAdminCounts(userId: String, counts: Map<String, Pair<Int, Int>>) =
+        writeStringMap(KEY_ADMIN_COUNTS_PREFIX + userId, counts.mapValues { "${it.value.first},${it.value.second}" })
 
     // ---- Recibir la administración [N-07] ----
 

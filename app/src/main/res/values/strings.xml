@@ -47,7 +47,19 @@
     <string name="draw_notice_dissolved_body">El sorteo de “%1$s” se disolvió. Espera a que el admin sortee de nuevo.</string>
 
     <!-- Unirse con código [E-02, E-05, E-06] -->
-    <string name="join_title">Unirse a un grupo</string>
+    <string name="join_title">Unirme a un grupo</string>
+    <!-- Escanear el QR (diseño Unirse) [R-10] -->
+    <string name="scan_title">Escanear código QR</string>
+    <string name="scan_body">Apunta al QR que te muestra quien organiza</string>
+    <string name="scan_button">Abrir el escáner</string>
+    <string name="scan_not_invite">Ese QR no es una invitación de Angelito RD.</string>
+    <string name="scan_failed">No se pudo abrir el escáner. Revisa que Google Play services esté al día o escribe el código.</string>
+    <string name="join_or_type">o escribe el código</string>
+    <string name="join_use_copied">Usar el código copiado</string>
+    <!-- %1$s = organizador, %2$s = "6 miembros" -->
+    <string name="join_preview_admin_members">Organiza %1$s · %2$s</string>
+    <string name="join_preview_exchange">Intercambio: %1$s</string>
+    <string name="join_request_hint_named">%1$s recibirá tu solicitud y te avisaremos cuando te acepte</string>
     <string name="join_subtitle">Escribe el código de 6 caracteres que te compartió el organizador</string>
     <string name="join_code_field">Código del grupo</string>
     <string name="join_paste">Pegar</string>
@@ -106,6 +118,19 @@
     <string name="detail_place">lugar</string>
     <string name="detail_budget">presupuesto</string>
     <string name="group_changed_notice">El organizador cambió: %1$s</string>
+    <!-- Cuenta eliminada [R-21, R-22, R-23] -->
+    <string name="short_handed_notice">Ya no alcanzan para sortear: alguien salió o eliminó su cuenta. Invita a otra persona.</string>
+    <string name="cycle_changed_title">Tu angelito cambió.</string>
+    <string name="cycle_changed_body">La persona que tenías eliminó su cuenta. Toca “Ver mi angelito” para saber a quién le regalas ahora.</string>
+    <string name="cycle_stuck_title">Tu angelito eliminó su cuenta.</string>
+    <string name="cycle_stuck_body">El sorteo no se pudo reparar solo. Pídele a quien organiza que rehaga el sorteo.</string>
+    <string name="cycle_close">Cerrar aviso</string>
+    <string name="deleted_member_title">Alguien eliminó su cuenta</string>
+    <plurals name="deleted_member_body">
+        <item quantity="one">%d persona eliminó su cuenta después del sorteo. Quien le regalaba ahora le regala a otra persona: se arregla solo cuando abre el grupo, sin que nadie vea el sorteo. Si prefieres, rehaz el sorteo.</item>
+        <item quantity="other">%d personas eliminaron su cuenta después del sorteo. Quien les regalaba ahora le regala a otra persona: se arregla solo cuando abre el grupo, sin que nadie vea el sorteo. Si prefieres, rehaz el sorteo.</item>
+    </plurals>
+    <string name="deleted_member_redo">Rehacer el sorteo</string>
     <string name="group_deleted_title">Grupo eliminado</string>
     <string name="group_deleted_notice">El organizador eliminó el grupo “%1$s”.</string>
 
@@ -168,6 +193,16 @@
     <string name="invite_code_regenerate_confirm">Generar</string>
     <string name="invite_code_regenerated">Código nuevo: %1$s. El anterior ya no funciona.</string>
     <string name="invite_code_copied">Código copiado</string>
+    <!-- Invitar (diseño Invitar) [R-10] -->
+    <string name="invite_title">Invitar al grupo</string>
+    <string name="invite_qr_scan_hint">Que lo escaneen con la cámara o desde la app</string>
+    <string name="invite_code_short">Código</string>
+    <string name="invite_copy">Copiar</string>
+    <string name="invite_whatsapp">Enviar por WhatsApp</string>
+    <string name="invite_other_app">Otra app</string>
+    <string name="invite_copy_link">Copiar enlace</string>
+    <string name="invite_link_copied">Enlace copiado</string>
+    <string name="invite_regenerate_hint">Úsalo si el código llegó a quien no debía. El actual dejará de funcionar.</string>
 
     <!-- Mensaje de invitación [E-16] -->
     <string name="invite_message">🎁 ¡Te invitaron a un Angelito! 🎁\n\n%1$s te invita al grupo “%2$s”.\n\n1️⃣ Descarga Angelito RD:\n%3$s\n\n2️⃣ Toca “Unirse a grupo” y escribe el código:\n🔑 %4$s\n\n🎄 ¡Será divertido! 🎄</string>
