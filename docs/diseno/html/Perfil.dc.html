@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Mi perfil</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+input{border:0;outline:0;flex:1;min-width:0;font:400 15px Roboto,sans-serif;color:#231919;background:transparent}
+</style>
+</helmet>
+<div style="width: 360px; height: 760px; box-sizing: border-box; background: #FFF8F6; font-family: Roboto, system-ui, sans-serif; color: #231919">
+  <header style="height: 64px; display: flex; align-items: center; gap: 4px; padding: 0 4px">
+    <a href="Inicio.dc.html" aria-label="Volver" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; color: #231919"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
+    <h1 style="margin: 0; flex: 1; font-size: 20px; font-weight: 500">Mi perfil</h1>
+    <a href="Configuracion.dc.html" aria-label="Configuración" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; color: #231919"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></a>
+  </header>
+
+  <div style="padding: 0 16px 16px; display: flex; flex-direction: column; gap: 14px">
+    <section style="display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px 0">
+      <span style="width: 84px; height: 84px; border-radius: 42px; background: #A8102A; color: #FFFFFF; font-size: 30px; font-weight: 500; display: flex; align-items: center; justify-content: center">AP</span>
+      <h2 style="margin: 6px 0 0; font-size: 22px; font-weight: 500">Ana Pérez</h2>
+      <span style="display: flex; align-items: center; gap: 6px; font-size: 14px; color: #534343">ana.perez@gmail.com <span style="font-size: 11px; font-weight: 500; color: #00210C; background: #A6F4B5; border-radius: 6px; padding: 2px 6px">Verificado</span></span>
+    </section>
+
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px">
+      <span style="background: #FFF0EF; border: 1px solid #EBD6D5; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 20px; font-weight: 500">4</span><span style="font-size: 12px; color: #534343">grupos</span></span>
+      <span style="background: #FFF0EF; border: 1px solid #EBD6D5; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 20px; font-weight: 500">2</span><span style="font-size: 12px; color: #534343">sorteados</span></span>
+      <span style="background: #FFF0EF; border: 1px solid #EBD6D5; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 20px; font-weight: 500">2025</span><span style="font-size: 12px; color: #534343">miembro desde</span></span>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 4px">
+      <label for="nm" style="font-size: 12px; font-weight: 500; color: #534343; padding-left: 4px">Tu nombre</label>
+      <div style="height: 52px; border: 1px solid #857372; border-radius: 12px; background: #FFFFFF; display: flex; align-items: center; gap: 8px; padding: 0 6px 0 14px"><input id="nm" value="Ana Pérez"><button style="height: 40px; border: 0; border-radius: 20px; background: #FFDADB; color: #40000A; font: 500 14px Roboto, sans-serif; padding: 0 14px">Guardar</button></div>
+      <span style="font-size: 12px; color: #534343; padding-left: 4px">Así te verán en tus grupos</span>
+    </div>
+
+    <ul style="list-style: none; margin: 0; padding: 0; background: #FFF0EF; border: 1px solid #EBD6D5; border-radius: 16px">
+      <li><a href="#" style="min-height: 56px; display: flex; align-items: center; gap: 14px; padding: 0 12px 0 16px; text-decoration: none; color: #231919; border-bottom: 1px solid #E3CECD"><span style="flex: 1; font-size: 15px">Cambiar contraseña</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#534343" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li>
+      <li><a href="Configuracion.dc.html" style="min-height: 56px; display: flex; align-items: center; gap: 14px; padding: 0 12px 0 16px; text-decoration: none; color: #231919"><span style="flex: 1; font-size: 15px">Configuración</span><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#534343" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></a></li>
+    </ul>
+
+    <button style="height: 48px; border: 1px solid #857372; border-radius: 24px; background: transparent; color: #A8102A; font: 500 15px Roboto, sans-serif">Cerrar sesión</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":360,"height":760}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Elegir el lugar</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+input{border:0;outline:0;flex:1;min-width:0;font:400 15px Roboto,sans-serif;color:#231919;background:transparent}
+</style>
+</helmet>
+<div style="width: 360px; height: 800px; box-sizing: border-box; font-family: Roboto, system-ui, sans-serif; color: #231919; position: relative; overflow: hidden; background: #F8F4F0">
+  <svg width="360" height="800" viewBox="0 0 360 800" aria-hidden="true" style="position: absolute; inset: 0">
+    <rect width="360" height="800" fill="#F8F4F0"/>
+    <path d="M0 640 C80 610 150 660 230 630 S330 600 360 612 L360 800 L0 800Z" fill="#AAD3F0"/>
+    <rect x="22" y="150" width="96" height="120" rx="8" fill="#D6EBCB"/>
+    <rect x="236" y="420" width="104" height="80" rx="8" fill="#D6EBCB"/>
+    <g stroke="#E4DBD2" stroke-width="16" stroke-linecap="round"><path d="M-10 330 L370 300"/><path d="M180 -10 L150 810"/></g>
+    <g stroke="#FFFFFF" stroke-width="12" stroke-linecap="round"><path d="M-10 330 L370 300"/><path d="M180 -10 L150 810"/></g>
+    <g stroke="#FFFFFF" stroke-width="6" stroke-linecap="round"><path d="M-10 470 L370 520"/><path d="M60 -10 L90 600"/><path d="M290 -10 L270 600"/><path d="M-10 210 L370 180"/></g>
+    <path d="M-10 400 L370 390" stroke="#FCD68A" stroke-width="10" stroke-linecap="round"/>
+    <g fill="#E9E1D8"><rect x="200" y="200" width="56" height="70" rx="3"/><rect x="104" y="350" width="34" height="30" rx="3"/><rect x="196" y="330" width="50" height="44" rx="3"/><rect x="104" y="420" width="38" height="36" rx="3"/></g>
+    <text x="196" y="392" font-family="Roboto, sans-serif" font-size="11" fill="#7A6C63">Av. 27 de Febrero</text>
+    <text x="30" y="218" font-family="Roboto, sans-serif" font-size="11" fill="#5C7A4E">Parque Central</text>
+  </svg>
+
+  <div style="position: absolute; left: 12px; right: 12px; top: 12px; height: 52px; border-radius: 26px; background: #FFFFFF; border: 1px solid #D8C1C0; display: flex; align-items: center; gap: 4px; padding: 0 4px; box-sizing: border-box">
+    <a href="CrearGrupo.dc.html" aria-label="Volver" style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; color: #231919"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
+    <input aria-label="Buscar dirección o lugar" placeholder="Buscar dirección o lugar" value="Calle El Sol 45, Santiago">
+    <button aria-label="Buscar" style="width: 44px; height: 44px; border: 0; border-radius: 22px; background: #FFDADB; color: #40000A"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg></button>
+  </div>
+
+  <span aria-hidden="true" style="position: absolute; left: 158px; top: 268px; width: 44px; height: 52px; display: flex; align-items: flex-start; justify-content: center">
+    <svg width="40" height="48" viewBox="0 0 24 28" aria-hidden="true"><path d="M12 27s9-8.7 9-15a9 9 0 0 0-18 0c0 6.3 9 15 9 15z" fill="#A8102A" stroke="#FFFFFF" stroke-width="1.5"/><circle cx="12" cy="12" r="3.2" fill="#FFFFFF"/></svg></span>
+  <span aria-hidden="true" style="position: absolute; left: 174px; top: 318px; width: 12px; height: 5px; border-radius: 50%; background: rgba(35, 25, 25, .3)"></span>
+
+  <button aria-label="Ir a mi ubicación" style="position: absolute; right: 16px; top: 464px; width: 48px; height: 48px; border: 1px solid #D8C1C0; border-radius: 16px; background: #FFFFFF; color: #231919"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/><circle cx="12" cy="12" r="7"/></svg></button>
+  <span style="position: absolute; left: 8px; top: 556px; font-size: 10px; color: #534343; background: rgba(255, 255, 255, .85); padding: 2px 6px; border-radius: 4px">© OpenFreeMap © OpenStreetMap</span>
+
+  <section style="position: absolute; left: 0; right: 0; bottom: 0; background: #FFF8F6; border-radius: 24px 24px 0 0; padding: 10px 16px 16px; display: flex; flex-direction: column; gap: 12px; border-top: 1px solid #EBD6D5">
+    <span aria-hidden="true" style="align-self: center; width: 36px; height: 4px; border-radius: 2px; background: #857372"></span>
+    <div style="display: flex; flex-direction: column; gap: 4px">
+      <label for="np" style="font-size: 12px; font-weight: 500; color: #534343; padding-left: 4px">Nombre del lugar</label>
+      <div style="height: 52px; border: 1px solid #857372; border-radius: 12px; background: #FFFFFF; display: flex; align-items: center; padding: 0 14px"><input id="np" value="Casa de la abuela"></div>
+      <span style="font-size: 12px; color: #534343; padding-left: 4px">Calle El Sol 45, Santiago de los Caballeros</span>
+    </div>
+    <button style="height: 52px; border: 0; border-radius: 26px; background: #A8102A; color: #FFFFFF; font: 500 16px Roboto, sans-serif">Usar este lugar</button>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":360,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

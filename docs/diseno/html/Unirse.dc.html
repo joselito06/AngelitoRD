@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Unirme a un grupo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#A8102A}a:hover{color:#8C0A22}
+</style>
+</helmet>
+<div style="width: 360px; height: 760px; box-sizing: border-box; background: #FFF8F6; font-family: Roboto, system-ui, sans-serif; color: #231919">
+  <header style="height: 64px; display: flex; align-items: center; gap: 4px; padding: 0 4px">
+    <a href="Inicio.dc.html" aria-label="Volver" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; color: #231919">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
+    <h1 style="margin: 0; font-size: 20px; font-weight: 500">Unirme a un grupo</h1>
+  </header>
+
+  <div style="padding: 4px 16px 16px; display: flex; flex-direction: column; gap: 14px">
+    <section style="background: #FFDADB; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; align-items: center; gap: 12px">
+        <span style="width: 48px; height: 48px; border-radius: 14px; background: #A8102A; display: flex; align-items: center; justify-content: center; flex: none">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3"/><path d="M8 12h8"/></svg></span>
+        <div style="display: flex; flex-direction: column; gap: 2px">
+          <h2 style="margin: 0; font-size: 17px; font-weight: 500; color: #40000A">Escanear código QR</h2>
+          <span style="font-size: 13px; line-height: 18px; color: #40000A">Apunta al QR que te muestra quien organiza</span>
+        </div>
+      </div>
+      <button style="height: 48px; border: 0; border-radius: 24px; background: #A8102A; color: #FFFFFF; font: 500 15px Roboto, sans-serif">Abrir el escáner</button>
+    </section>
+
+    <div style="display: flex; align-items: center; gap: 12px; color: #534343; font-size: 13px">
+      <div style="flex: 1; height: 1px; background: #D8C1C0"></div>o escribe el código<div style="flex: 1; height: 1px; background: #D8C1C0"></div>
+    </div>
+
+    <fieldset style="border: 0; margin: 0; padding: 0; display: flex; align-items: center; justify-content: center; gap: 6px">
+      <legend style="position: absolute; width: 1px; height: 1px; overflow: hidden">Código de 6 caracteres</legend>
+      <input aria-label="Carácter 1" value="K" style="width: 42px; height: 54px; box-sizing: border-box; border: 1.5px solid #857372; border-radius: 12px; background: #FFFFFF; text-align: center; font: 500 22px Roboto, sans-serif; color: #231919">
+      <input aria-label="Carácter 2" value="7" style="width: 42px; height: 54px; box-sizing: border-box; border: 1.5px solid #857372; border-radius: 12px; background: #FFFFFF; text-align: center; font: 500 22px Roboto, sans-serif; color: #231919">
+      <input aria-label="Carácter 3" value="P" style="width: 42px; height: 54px; box-sizing: border-box; border: 1.5px solid #857372; border-radius: 12px; background: #FFFFFF; text-align: center; font: 500 22px Roboto, sans-serif; color: #231919">
+      <span aria-hidden="true" style="width: 10px; height: 2px; background: #857372; margin: 0 2px"></span>
+      <input aria-label="Carácter 4" value="Q" style="width: 42px; height: 54px; box-sizing: border-box; border: 1.5px solid #857372; border-radius: 12px; background: #FFFFFF; text-align: center; font: 500 22px Roboto, sans-serif; color: #231919">
+      <input aria-label="Carácter 5" value="X" style="width: 42px; height: 54px; box-sizing: border-box; border: 1.5px solid #857372; border-radius: 12px; background: #FFFFFF; text-align: center; font: 500 22px Roboto, sans-serif; color: #231919">
+      <input aria-label="Carácter 6" value="4" style="width: 42px; height: 54px; box-sizing: border-box; border: 2px solid #A8102A; border-radius: 12px; background: #FFFFFF; text-align: center; font: 500 22px Roboto, sans-serif; color: #231919">
+    </fieldset>
+
+    <button style="align-self: center; height: 40px; border: 1px solid #D8C1C0; border-radius: 10px; background: #FFF0EF; color: #534343; font: 500 13px Roboto, sans-serif; display: flex; align-items: center; gap: 8px; padding: 0 12px">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="8" y="4" width="12" height="16" rx="2"/><path d="M16 4V3H5a1 1 0 0 0-1 1v13h1"/></svg>Usar el código copiado</button>
+
+    <section aria-label="Vista previa del grupo" style="background: #FFF0EF; border: 1px solid #EBD6D5; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px">
+      <div style="display: flex; align-items: center; gap: 12px">
+        <span style="width: 44px; height: 44px; border-radius: 22px; background: #1B6B3A; color: #FFFFFF; font-size: 15px; font-weight: 500; display: flex; align-items: center; justify-content: center; flex: none">AP</span>
+        <div style="display: flex; flex-direction: column; gap: 2px">
+          <h2 style="margin: 0; font-size: 17px; font-weight: 500">Familia Pérez</h2>
+          <span style="font-size: 13px; color: #534343">Organiza Ana Pérez · 6 miembros</span>
+        </div>
+      </div>
+      <span style="font-size: 13px; color: #534343">Intercambio: miércoles 24 de diciembre</span>
+      <button style="height: 48px; border: 0; border-radius: 24px; background: #A8102A; color: #FFFFFF; font: 500 15px Roboto, sans-serif">Solicitar unirme</button>
+      <span style="font-size: 12px; line-height: 17px; color: #534343; text-align: center">Ana recibirá tu solicitud y te avisaremos cuando te acepte</span>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":360,"height":760}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Apariencia y temas</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#A8102A}a:hover{color:#8C0A22}
+</style>
+</helmet>
+<div style="width: 360px; height: 900px; box-sizing: border-box; background: #FFF8F6; font-family: Roboto, system-ui, sans-serif; color: #231919">
+  <header style="height: 64px; display: flex; align-items: center; gap: 4px; padding: 0 4px">
+    <a href="#" aria-label="Volver" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; color: #231919">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
+    <h1 style="margin: 0; font-size: 20px; font-weight: 500">Apariencia</h1>
+  </header>
+
+  <div style="padding: 4px 16px 16px; display: flex; flex-direction: column; gap: 12px">
+    <h2 style="margin: 0; font-size: 13px; font-weight: 500; letter-spacing: .4px; color: #534343; padding-left: 4px">MODO</h2>
+    <div role="radiogroup" aria-label="Modo" style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid #857372; border-radius: 22px; overflow: hidden; height: 44px">
+      <sc-for list="{{modes}}" as="m" hint-placeholder-count="3">
+        <button role="radio" aria-checked="{{m.on}}" onClick="{{m.pick}}" style="border: 0; border-left: {{m.edge}}; background: {{m.bg}}; color: {{m.fg}}; font: 500 14px Roboto, sans-serif">{{m.label}}</button>
+      </sc-for>
+    </div>
+    <p style="margin: 0; font-size: 12px; color: #534343; padding-left: 4px">Se aplica al instante, sin cerrar la app.</p>
+
+    <h2 style="margin: 8px 0 0; font-size: 13px; font-weight: 500; letter-spacing: .4px; color: #534343; padding-left: 4px">TEMA DE COLOR</h2>
+    <div role="radiogroup" aria-label="Tema de color" style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+      <sc-for list="{{themes}}" as="t" hint-placeholder-count="4">
+        <button role="radio" aria-checked="{{t.on}}" onClick="{{t.pick}}" style="border: {{t.ring}}; border-radius: 16px; background: #FFF0EF; padding: 10px; display: flex; flex-direction: column; gap: 10px; text-align: left; font-family: Roboto, sans-serif; color: #231919">
+          <span style="height: 74px; border-radius: 10px; background: {{t.bg}}; display: flex; flex-direction: column; gap: 6px; padding: 8px; box-sizing: border-box">
+            <span style="height: 10px; width: 60%; border-radius: 5px; background: {{t.c1}}"></span>
+            <span style="height: 22px; border-radius: 6px; background: {{t.c2}}"></span>
+            <span style="display: flex; gap: 4px"><span style="width: 14px; height: 14px; border-radius: 7px; background: {{t.c1}}"></span><span style="width: 14px; height: 14px; border-radius: 7px; background: {{t.c3}}"></span><span style="width: 14px; height: 14px; border-radius: 7px; background: {{t.c4}}"></span></span>
+          </span>
+          <span style="font-size: 14px; font-weight: 500; line-height: 18px">{{t.name}}</span>
+          <span style="font-size: 12px; color: #534343; line-height: 16px; margin-top: -6px">{{t.note}}</span>
+        </button>
+      </sc-for>
+    </div>
+
+    <section style="margin-top: 4px; background: #FFF0EF; border: 1px solid #EBD6D5; border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 6px">
+      <h2 style="margin: 0; font-size: 15px; font-weight: 500">Cómo se guarda</h2>
+      <p style="margin: 0; font-size: 13px; line-height: 19px; color: #534343">Solo en este teléfono. No usa lecturas de Firebase ni cuesta nada.</p>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":360,"height":900}}'>
+class Component extends DCLogic {
+  constructor(p) { super(p); this.state = { mode: 2, theme: 0 }; }
+  renderVals() {
+    const modes = ['Claro', 'Oscuro', 'Sistema'].map((label, i) => ({
+      label, on: String(this.state.mode === i),
+      bg: this.state.mode === i ? '#FFDADB' : 'transparent',
+      fg: this.state.mode === i ? '#40000A' : '#231919',
+      edge: i === 0 ? '0' : '1px solid #857372',
+      pick: () => this.setState({ mode: i })
+    }));
+    const list = [
+      { name: 'Navidad clásica', note: 'Rojo, verde y dorado', bg: '#FFF8F6', c1: '#A8102A', c2: '#FFDADB', c3: '#1B6B3A', c4: '#7A5900' },
+      { name: 'Pino y nieve', note: 'Verde pino y azul hielo', bg: '#F6FBF7', c1: '#1B6B3A', c2: '#D3E9F5', c3: '#0F5E73', c4: '#A8102A' },
+      { name: 'Dorado de noche', note: 'Elegante y oscuro', bg: '#1A1611', c1: '#F0C048', c2: '#3A3020', c3: '#FFB3B6', c4: '#8AD79A' },
+      { name: 'Colores del teléfono', note: 'Android 12 o más nuevo', bg: '#F7F2FA', c1: '#6750A4', c2: '#E8DEF8', c3: '#7D5260', c4: '#625B71' }
+    ];
+    const themes = list.map((t, i) => ({
+      ...t, on: String(this.state.theme === i),
+      ring: this.state.theme === i ? '2px solid #A8102A' : '1px solid #EBD6D5',
+      pick: () => this.setState({ theme: i })
+    }));
+    return { modes, themes };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Grupo sorteado</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+a{color:#A8102A}a:hover{color:#8C0A22}
+</style>
+</helmet>
+<div style="width: 360px; height: 900px; box-sizing: border-box; background: #FFF8F6; font-family: Roboto, system-ui, sans-serif; color: #231919; display: flex; flex-direction: column">
+  <header style="height: 64px; display: flex; align-items: center; gap: 4px; padding: 0 4px">
+    <a href="Inicio.dc.html" aria-label="Volver" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; color: #231919">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
+    <h1 style="margin: 0; flex: 1; font-size: 20px; font-weight: 500">Amigos del colegio</h1>
+  </header>
+
+  <ol aria-label="Pasos del grupo" style="list-style: none; margin: 0; padding: 4px 16px 12px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px">
+    <li style="display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; color: #534343"><span style="width: 28px; height: 28px; border-radius: 14px; background: #1B6B3A; color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span>Crear</li>
+    <li style="display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; color: #534343"><span style="width: 28px; height: 28px; border-radius: 14px; background: #1B6B3A; color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span>Invitar</li>
+    <li style="display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; color: #534343"><span style="width: 28px; height: 28px; border-radius: 14px; background: #1B6B3A; color: #FFFFFF; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span>Sortear</li>
+    <li aria-current="step" style="display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: #A8102A"><span style="width: 28px; height: 28px; border-radius: 14px; background: #A8102A; color: #FFFFFF; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 4px #FFDADB; font-size: 13px">4</span>Intercambio</li>
+  </ol>
+
+  <div style="padding: 0 16px; display: flex; flex-direction: column; gap: 12px">
+    <section style="background: #FFF0EF; border: 1px solid #EBD6D5; border-radius: 20px; padding: 20px 16px 16px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center">
+      <span style="font-size: 12px; font-weight: 700; letter-spacing: .6px; color: #534343">TU ANGELITO</span>
+      <div style="width: 72px; height: 72px; border-radius: 22px; background: #FFDF9E; display: flex; align-items: center; justify-content: center">
+        <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#7A5900" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8c-2-4-6-4-6-1.5S9 8 12 8zm0 0c2-4 6-4 6-1.5S15 8 12 8z"/></svg>
+      </div>
+      <p style="margin: 0; font-size: 15px; line-height: 21px; color: #534343">Toca para descubrir a quién le regalas. Nadie más lo puede ver.</p>
+      <button style="align-self: stretch; height: 52px; border: 0; border-radius: 26px; background: #A8102A; color: #FFFFFF; font: 500 16px Roboto, sans-serif">Ver mi angelito</button>
+      <div style="align-self: stretch; display: flex; justify-content: space-between; font-size: 13px; color: #534343; padding-top: 4px; border-top: 1px solid #E3CECD; margin-top: 4px; padding-top: 10px"><span>RD$1,000</span><span>Sáb 20 dic</span><span>Club Naco</span></div>
+    </section>
+
+    <section style="background: #A6F4B5; border-radius: 20px; padding: 16px; display: flex; flex-direction: column; gap: 8px">
+      <span style="font-size: 12px; font-weight: 700; letter-spacing: .6px; color: #005226">SOLO PARA TI (ADMIN)</span>
+      <h2 style="margin: 0; font-size: 18px; font-weight: 500; color: #00210C">El intercambio fue el sábado</h2>
+      <p style="margin: 0; font-size: 14px; line-height: 20px; color: #00210C">¿Ya se entregaron los regalos? Al completarlo pasa a Archivados y cada quien puede salir del grupo.</p>
+      <button style="height: 48px; border: 0; border-radius: 24px; background: #1B6B3A; color: #FFFFFF; font: 500 15px Roboto, sans-serif; margin-top: 4px">Marcar como completado</button>
+      <button style="height: 44px; border: 1px solid #1B6B3A; border-radius: 22px; background: transparent; color: #005226; font: 500 14px Roboto, sans-serif">Revelar quién le regaló a quién</button>
+    </section>
+
+    <section style="background: #FFF0EF; border: 1px solid #EBD6D5; border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 8px">
+      <div style="display: flex; justify-content: space-between; font-size: 14px"><span style="font-weight: 500">Ya vieron su angelito</span><span style="color: #534343">6 de 8</span></div>
+      <div style="height: 6px; border-radius: 3px; background: #F1DEDD; overflow: hidden"><div style="width: 75%; height: 6px; background: #1B6B3A"></div></div>
+      <span style="font-size: 13px; color: #534343">Faltan: Luis y Carmen</span>
+    </section>
+  </div>
+
+  <div style="margin-top: auto; height: 58px; background: #F1DEDD; border-top: 1px solid #D8C1C0; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #534343">Banner de anuncio</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":360,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

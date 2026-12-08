@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Detalle del grupo en modo oscuro</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 360px; height: 960px; box-sizing: border-box; background: #1A1111; font-family: Roboto, system-ui, sans-serif; color: #F1DEDD; display: flex; flex-direction: column">
+  <header style="height: 64px; display: flex; align-items: center; gap: 4px; padding: 0 4px">
+    <a href="#" aria-label="Volver" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; color: #F1DEDD"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
+    <h1 style="margin: 0; flex: 1; font-size: 20px; font-weight: 500">Amigos del colegio</h1>
+  </header>
+
+  <ol aria-label="Pasos del grupo" style="list-style: none; margin: 0; padding: 4px 16px 12px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px">
+    <sc-for list="{{done}}" as="s" hint-placeholder-count="3">
+      <li style="display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; color: #D8C1C0"><span style="width: 28px; height: 28px; border-radius: 14px; background: #8AD79A; color: #003918; display: flex; align-items: center; justify-content: center"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M5 12l5 5 9-10"/></svg></span>{{s}}</li>
+    </sc-for>
+    <li aria-current="step" style="display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: #FFB3B6"><span style="width: 28px; height: 28px; border-radius: 14px; background: #FFB3B6; color: #680017; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 4px #8C0A22; font-size: 13px">4</span>Intercambio</li>
+  </ol>
+
+  <div style="padding: 0 16px; display: flex; flex-direction: column; gap: 12px">
+    <section style="background: #8C0A22; border-radius: 20px; padding: 18px 16px 16px; display: flex; flex-direction: column; gap: 10px">
+      <span style="font-size: 12px; font-weight: 700; letter-spacing: .6px; color: #FFDADB">SIGUIENTE PASO</span>
+      <h2 style="margin: 0; font-size: 20px; font-weight: 500; color: #FFDADB">Descubre a quién le regalas</h2>
+      <p style="margin: 0; font-size: 14px; line-height: 20px; color: #FFDADB">Nadie más lo puede ver. Faltan 12 días para el intercambio.</p>
+      <button style="height: 52px; border: 0; border-radius: 26px; background: #FFB3B6; color: #680017; font: 500 16px Roboto, sans-serif; margin-top: 4px">Ver mi angelito</button>
+    </section>
+
+    <section style="background: #231919; border: 1px solid #3A2C2C; border-radius: 16px; overflow: hidden">
+      <div style="padding: 14px 16px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+        <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: #D8C1C0">Fecha</span><span style="font-size: 15px; font-weight: 500">Sáb 20 dic · 6:00 p. m.</span></div>
+        <div style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 12px; color: #D8C1C0">Presupuesto</span><span style="font-size: 15px; font-weight: 500">RD$1,000</span></div>
+      </div>
+      <div style="position: relative; height: 120px; background: #2A2626; border-top: 1px solid #3A2C2C">
+        <svg width="360" height="120" viewBox="0 0 360 120" aria-hidden="true" style="position: absolute; inset: 0"><path d="M-10 80 L380 50" stroke="#4A4040" stroke-width="12"/><path d="M120 -10 L170 130" stroke="#4A4040" stroke-width="8"/><path d="M-10 26 L380 38" stroke="#3E3636" stroke-width="5"/><path d="M0 108 Q90 98 180 112 T360 104 L360 120 L0 120Z" fill="#1F3A4D"/><rect x="250" y="62" width="80" height="34" rx="4" fill="#263A2C"/></svg>
+        <span style="position: absolute; left: 162px; top: 26px"><svg width="34" height="38" viewBox="0 0 24 26" aria-hidden="true"><path d="M12 25s8-8.2 8-14A8 8 0 0 0 4 11c0 5.8 8 14 8 14z" fill="#FFB3B6"/><circle cx="12" cy="11" r="3" fill="#680017"/></svg></span>
+      </div>
+      <div style="padding: 12px 16px; display: flex; flex-direction: column; gap: 10px">
+        <span style="display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; font-weight: 500">Club Naco</span><span style="font-size: 13px; color: #D8C1C0">Calle Fantino Falco, Santo Domingo</span></span>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
+          <button style="height: 44px; border-radius: 22px; border: 1px solid #A08C8B; background: transparent; font: 500 14px Roboto, sans-serif; color: #FFB3B6">Google Maps</button>
+          <button style="height: 44px; border-radius: 22px; border: 1px solid #A08C8B; background: transparent; font: 500 14px Roboto, sans-serif; color: #FFB3B6">Waze</button>
+        </div>
+      </div>
+    </section>
+
+    <section style="background: #231919; border: 1px solid #3A2C2C; border-radius: 16px">
+      <h2 style="margin: 0; height: 48px; display: flex; align-items: center; padding: 0 16px; font-size: 15px; font-weight: 500">Miembros · 8</h2>
+      <ul style="list-style: none; margin: 0; padding: 0">
+        <sc-for list="{{members}}" as="m" hint-placeholder-count="3">
+          <li style="height: 56px; display: flex; align-items: center; gap: 12px; padding: 0 16px; position: relative"><span style="width: 36px; height: 36px; border-radius: 18px; background: {{m.color}}; color: #FFFFFF; font-size: 13px; font-weight: 500; display: flex; align-items: center; justify-content: center">{{m.ini}}</span><span style="flex: 1; font-size: 15px">{{m.name}}</span><sc-if value="{{m.divider}}" hint-placeholder-val="{{true}}"><span style="position: absolute; left: 64px; right: 16px; bottom: 0; height: 1px; background: #3A2C2C"></span></sc-if></li>
+        </sc-for>
+      </ul>
+      <button style="width: 100%; height: 48px; border: 0; border-top: 1px solid #3A2C2C; background: transparent; color: #FFB3B6; font: 500 14px Roboto, sans-serif; border-radius: 0 0 16px 16px">Ver los 8 miembros</button>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":360,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const list = [['AP', 'Ana Pérez (tú)', '#A8102A'], ['JR', 'José Rodríguez', '#1B6B3A'], ['MC', 'María Castillo', '#7A5900']];
+    return {
+      done: ['Crear', 'Invitar', 'Sortear'],
+      members: list.map((m, i) => ({ ini: m[0], name: m[1], color: m[2], divider: i < list.length - 1 }))
+    };
+  }
+}
+</script>
+</body>
+</html>

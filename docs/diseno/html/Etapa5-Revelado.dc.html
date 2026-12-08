@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Sorteo revelado</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 360px; height: 900px; box-sizing: border-box; background: #FFF8F6; font-family: Roboto, system-ui, sans-serif; color: #231919; display: flex; flex-direction: column">
+  <header style="height: 64px; display: flex; align-items: center; gap: 4px; padding: 0 4px">
+    <a href="Angelito.dc.html" aria-label="Volver" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; color: #231919"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
+    <h1 style="margin: 0; flex: 1; font-size: 20px; font-weight: 500">Amigos del colegio</h1>
+  </header>
+
+  <div style="padding: 0 16px; display: flex; flex-direction: column; gap: 12px">
+    <section style="background: #A6F4B5; border-radius: 20px; padding: 18px 16px; display: flex; align-items: center; gap: 14px">
+      <span style="width: 56px; height: 56px; border-radius: 18px; background: #1B6B3A; display: flex; align-items: center; justify-content: center; flex: none">
+        <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.2 4.6 5 .7-3.6 3.5.9 5L12 14.4 7.5 16.8l.9-5L4.8 8.3l5-.7z"/></svg></span>
+      <div style="display: flex; flex-direction: column; gap: 4px">
+        <span style="font-size: 12px; font-weight: 700; letter-spacing: .6px; color: #005226">¡SE REVELÓ EL SORTEO!</span>
+        <span style="font-size: 17px; line-height: 23px; color: #00210C">Tu angelito fue <strong>José Rodríguez</strong></span>
+      </div>
+    </section>
+
+    <section aria-labelledby="lista" style="background: #FFF0EF; border: 1px solid #EBD6D5; border-radius: 16px">
+      <h2 id="lista" style="margin: 0; height: 48px; display: flex; align-items: center; padding: 0 16px; font-size: 15px; font-weight: 500">Quién le regaló a quién · 8</h2>
+      <ul style="list-style: none; margin: 0; padding: 0">
+        <sc-for list="{{pairs}}" as="p" hint-placeholder-count="8">
+          <li style="height: 52px; display: grid; grid-template-columns: minmax(0, 1fr) 24px minmax(0, 1fr); align-items: center; gap: 8px; padding: 0 16px; border-top: 1px solid #E3CECD; background: {{p.bg}}">
+            <span style="font-size: 14px; font-weight: {{p.w1}}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{p.from}}</span>
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#A8102A" stroke-width="2" stroke-linecap="round" aria-label="le regaló a" role="img"><path d="M4 12h15M14 6l6 6-6 6"/></svg>
+            <span style="font-size: 14px; font-weight: {{p.w2}}; white-space: nowrap; overflow: hidden; text-overflow: ellipsis">{{p.to}}</span>
+          </li>
+        </sc-for>
+      </ul>
+    </section>
+
+    <section style="background: #FFF0EF; border: 1px solid #EBD6D5; border-radius: 16px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px">
+      <span style="font-size: 14px; line-height: 20px; color: #534343">¿Ya se entregaron todos los regalos? Complétalo para archivarlo.</span>
+      <button style="height: 48px; border: 0; border-radius: 24px; background: #1B6B3A; color: #FFFFFF; font: 500 15px Roboto, sans-serif">Marcar como completado</button>
+    </section>
+  </div>
+
+  <div style="margin-top: auto; height: 58px; background: #F1DEDD; border-top: 1px solid #D8C1C0; display: flex; align-items: center; justify-content: center; font-size: 12px; color: #534343">Banner de anuncio</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":360,"height":900}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const list = [
+      ['Ana Pérez (tú)', 'María Castillo'], ['María Castillo', 'Luis Pérez'], ['Luis Pérez', 'Carmen Gómez'],
+      ['Carmen Gómez', 'Rafael Fernández'], ['Rafael Fernández', 'Pedro Almonte'], ['Pedro Almonte', 'Yesenia Toribio'],
+      ['Yesenia Toribio', 'José Rodríguez'], ['José Rodríguez', 'Ana Pérez (tú)']
+    ];
+    const pairs = list.map(p => {
+      const me = p[0].includes('(tú)') || p[1].includes('(tú)');
+      return { from: p[0], to: p[1], bg: me ? '#FFDADB' : 'transparent',
+        w1: p[0].includes('(tú)') ? '700' : '400', w2: p[1].includes('(tú)') ? '700' : '400' };
+    });
+    return { pairs };
+  }
+}
+</script>
+</body>
+</html>

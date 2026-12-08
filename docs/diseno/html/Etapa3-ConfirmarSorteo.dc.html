@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Confirmar el sorteo</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 360px; height: 800px; box-sizing: border-box; background: #FFF8F6; font-family: Roboto, system-ui, sans-serif; color: #231919; position: relative; overflow: hidden">
+  <div aria-hidden="true" style="padding: 20px 16px; display: flex; flex-direction: column; gap: 12px">
+    <div style="height: 24px; width: 160px; border-radius: 6px; background: #F1DEDD"></div>
+    <div style="height: 60px; border-radius: 14px; background: #F6E4E3"></div>
+    <div style="height: 200px; border-radius: 20px; background: #FFDADB"></div>
+    <div style="height: 160px; border-radius: 16px; background: #FFF0EF"></div>
+  </div>
+  <div aria-hidden="true" style="position: absolute; inset: 0; background: rgba(35, 25, 25, .5)"></div>
+
+  <section role="dialog" aria-labelledby="t" style="position: absolute; left: 0; right: 0; bottom: 0; background: #FFF8F6; border-radius: 28px 28px 0 0; padding: 10px 20px 20px; display: flex; flex-direction: column; gap: 14px">
+    <span aria-hidden="true" style="align-self: center; width: 36px; height: 4px; border-radius: 2px; background: #857372"></span>
+    <div style="display: flex; flex-direction: column; gap: 4px">
+      <h2 id="t" style="margin: 0; font-size: 22px; font-weight: 500">¿Realizar el sorteo?</h2>
+      <p style="margin: 0; font-size: 14px; color: #534343">Familia Pérez · 6 participantes</p>
+    </div>
+
+    <ul style="list-style: none; margin: 0; padding: 0; background: #FFF0EF; border: 1px solid #EBD6D5; border-radius: 16px">
+      <li style="min-height: 60px; display: flex; align-items: center; gap: 12px; padding: 8px 8px 8px 16px; border-bottom: 1px solid #E3CECD">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#534343" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M3 20a5 5 0 0 1 10 0M11 20a5 5 0 0 1 10 0M4 4l16 16"/></svg>
+        <span style="flex: 1; display: flex; flex-direction: column"><span style="font-size: 15px">No pueden tocarse</span><span style="font-size: 12px; color: #534343">2 parejas: Ana y Luis, José y María</span></span>
+        <button aria-label="Editar exclusiones" style="width: 44px; height: 44px; border: 0; background: transparent; color: #534343"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+      </li>
+      <li style="min-height: 60px; display: flex; align-items: center; gap: 12px; padding: 8px 16px">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#534343" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21a8 8 0 0 1 16 0"/></svg>
+        <label for="solo" style="flex: 1; display: flex; flex-direction: column"><span style="font-size: 15px">Solo organizo</span><span style="font-size: 12px; color: #534343">No doy ni recibo regalo</span></label>
+        <button id="solo" role="switch" aria-checked="false" style="width: 52px; height: 32px; border: 2px solid #857372; border-radius: 16px; background: #F1DEDD; padding: 0 4px; display: flex; align-items: center"><span style="width: 16px; height: 16px; border-radius: 8px; background: #857372"></span></button>
+      </li>
+    </ul>
+
+    <div style="display: flex; flex-direction: column; gap: 8px; font-size: 14px; line-height: 19px; color: #534343">
+      <span style="display: flex; gap: 10px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1B6B3A" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="flex: none; margin-top: 1px"><path d="M5 12l5 5 9-10"/></svg>Cada uno verá solo a quién le regala. Tú tampoco verás el sorteo.</span>
+      <span style="display: flex; gap: 10px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1B6B3A" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="flex: none; margin-top: 1px"><path d="M5 12l5 5 9-10"/></svg>Nadie más entra mientras dure el sorteo.</span>
+      <span style="display: flex; gap: 10px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1B6B3A" stroke-width="2.2" stroke-linecap="round" aria-hidden="true" style="flex: none; margin-top: 1px"><path d="M5 12l5 5 9-10"/></svg>Si hace falta, puedes deshacerlo y volver a sortear.</span>
+    </div>
+
+    <button style="height: 52px; border: 0; border-radius: 26px; background: #A8102A; color: #FFFFFF; font: 500 16px Roboto, sans-serif">Sortear ahora</button>
+    <button style="height: 44px; border: 0; background: transparent; color: #A8102A; font: 500 14px Roboto, sans-serif">Cancelar</button>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":360,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Configuración</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 360px; height: 1000px; box-sizing: border-box; background: #FFF8F6; font-family: Roboto, system-ui, sans-serif; color: #231919">
+  <header style="height: 64px; display: flex; align-items: center; gap: 4px; padding: 0 4px">
+    <a href="#" aria-label="Volver" style="width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; color: #231919"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg></a>
+    <h1 style="margin: 0; font-size: 20px; font-weight: 500">Configuración</h1>
+  </header>
+
+  <div style="padding: 0 16px 16px; display: flex; flex-direction: column; gap: 8px">
+    <sc-for list="{{sections}}" as="s" hint-placeholder-count="5">
+      <h2 style="margin: 8px 0 0; font-size: 13px; font-weight: 500; letter-spacing: .4px; color: {{s.color}}; padding-left: 4px">{{s.title}}</h2>
+      <ul style="list-style: none; margin: 0; padding: 0; background: #FFF0EF; border: 1px solid #EBD6D5; border-radius: 16px; overflow: hidden">
+        <sc-for list="{{s.rows}}" as="r" hint-placeholder-count="2">
+          <li style="min-height: 56px; display: flex; align-items: center; gap: 14px; padding: 6px 12px 6px 16px; border-top: {{r.line}}">
+            <span style="flex: 1; display: flex; flex-direction: column; gap: 2px"><span style="font-size: 15px; color: {{r.fg}}">{{r.label}}</span><sc-if value="{{r.hasHint}}" hint-placeholder-val="{{false}}"><span style="font-size: 12px; color: #534343">{{r.hint}}</span></sc-if></span>
+            <sc-if value="{{r.isSwitch}}" hint-placeholder-val="{{false}}">
+              <span role="switch" aria-checked="{{r.on}}" aria-label="{{r.label}}" style="width: 52px; height: 32px; box-sizing: border-box; border-radius: 16px; background: {{r.track}}; border: {{r.border}}; display: flex; align-items: center; justify-content: {{r.justify}}; padding: 0 4px"><span style="width: {{r.knob}}; height: {{r.knob}}; border-radius: 12px; background: {{r.knobBg}}"></span></span>
+            </sc-if>
+            <sc-if value="{{r.isLink}}" hint-placeholder-val="{{true}}">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#534343" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+            </sc-if>
+          </li>
+        </sc-for>
+      </ul>
+    </sc-for>
+    <p style="margin: 8px 0 0; font-size: 12px; color: #534343; text-align: center">AngelitoRD · versión 1.2.0</p>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":360,"height":1000}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const row = (label, hint, kind, on) => ({ label, hint, kind, on });
+    const raw = [
+      ['APARIENCIA', '#534343', [row('Tema y colores', 'Navidad clásica · según el teléfono', 'link')]],
+      ['NOTIFICACIONES', '#534343', [row('Notificaciones', 'Avisos de solicitudes y sorteos', 'switch', true), row('Recordatorios del evento', '7 días y 1 día antes', 'switch', true), row('Vibración', '', 'switch', true), row('Sonido', '', 'switch', false)]],
+      ['CUENTA', '#534343', [row('Mi perfil', 'Nombre y foto', 'link'), row('Cambiar contraseña', '', 'link')]],
+      ['AYUDA', '#534343', [row('Cómo funciona', 'Guía e introducción', 'link'), row('Ayuda y soporte', 'Correo y WhatsApp', 'link'), row('Términos y privacidad', '', 'link')]],
+      ['ZONA PELIGROSA', '#BA1A1A', [row('Eliminar cuenta', 'Borra tu cuenta y tus datos', 'link')]]
+    ];
+    const sections = raw.map(([title, color, rows]) => ({
+      title, color,
+      rows: rows.map((r, i) => ({
+        label: r.label, hint: r.hint, hasHint: !!r.hint,
+        isSwitch: r.kind === 'switch', isLink: r.kind === 'link', on: String(!!r.on),
+        line: i === 0 ? '0' : '1px solid #E3CECD',
+        fg: title === 'ZONA PELIGROSA' ? '#BA1A1A' : '#231919',
+        track: r.on ? '#A8102A' : '#F1DEDD', border: r.on ? '0' : '2px solid #857372',
+        justify: r.on ? 'flex-end' : 'flex-start', knob: r.on ? '24px' : '16px',
+        knobBg: r.on ? '#FFFFFF' : '#857372'
+      }))
+    }));
+    return { sections };
+  }
+}
+</script>
+</body>
+</html>

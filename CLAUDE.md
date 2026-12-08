@@ -86,3 +86,16 @@ Cuando un cambio toca `firestore.rules` o el modelo de datos, las versiones viej
 4. Documentación y calidad: README, pruebas, limpieza de código.
 
 El detalle de cada fase está en `docs/requisitos.md`.
+
+
+## Rediseño (pegar esta sección al final de CLAUDE.md y luego borrar este archivo)
+
+- El diseño aprobado está en `docs/diseno/`. Antes de tocar una pantalla, abre su PNG en `docs/diseno/pantallas/`
+  y lee sus medidas en `docs/diseno/html/`. La pantalla debe verse igual que el PNG (textos, orden, colores,
+  radios, alturas, espacios). Tokens y componentes: `docs/diseno/README.md`.
+- Requisitos del rediseño: `docs/requisitos-rediseno.md` (R-01 a R-26). Al terminar uno, cambia su **Estado**.
+  La columna **Probado** la marca el dueño después de probar en el teléfono; tú solo la dejas en "Sin probar".
+- Firebase se queda en el plan Spark: sin Cloud Functions, sin Blaze y sin lecturas extra de Firestore para cosas visuales.
+- Mapa: MapLibre + OpenFreeMap (gratis, sin clave). Nunca Google Maps SDK ni servicios de pago.
+- Colores siempre desde `MaterialTheme.colorScheme`. Campos de texto siempre con `AngelitoTextField`.
+- Si cambias `firestore.rules`, actualiza `firestore-tests/` y `docs/reglas-de-negocio.md` y corre las pruebas.
