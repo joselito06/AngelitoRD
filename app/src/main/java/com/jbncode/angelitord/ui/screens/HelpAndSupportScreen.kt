@@ -1,5 +1,7 @@
 package com.jbncode.angelitord.ui.screens
 
+import com.jbncode.angelitord.ui.components.formWidth
+
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.*
@@ -43,6 +45,7 @@ fun HelpAndSupportScreen(
             modifier = modifier
                 .fillMaxSize()
                 .padding(padding)
+                .formWidth() // máximo 600 dp en tablet [R-03]
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp)
         ) {

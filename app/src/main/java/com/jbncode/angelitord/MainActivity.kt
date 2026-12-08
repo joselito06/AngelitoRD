@@ -109,6 +109,18 @@ import com.google.firebase.BuildConfig
 import com.google.firebase.auth.FirebaseAuth
 import dagger.hilt.android.AndroidEntryPoint
 import org.osmdroid.config.Configuration
+import androidx.activity.compose.BackHandler
+import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
+import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
+import androidx.compose.material3.adaptive.layout.AnimatedPane
+import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffold
+import androidx.compose.material3.adaptive.layout.ListDetailPaneScaffoldRole
+import androidx.compose.material3.adaptive.navigation.rememberListDetailPaneScaffoldNavigator
+import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
+import com.jbncode.angelitord.ui.components.AngelitoNavigationSuite
+import com.jbncode.angelitord.ui.components.EmptyDetailPane
+import com.jbncode.angelitord.ui.components.TopDestinations
+import com.jbncode.angelitord.ui.components.navigationTypeFor
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.semantics.contentDescription
@@ -229,7 +241,7 @@ class MainActivity : ComponentActivity() {
 private val LightNavigationScrim = Color.argb(0xE6, 0xFF, 0xFF, 0xFF)
 private val DarkNavigationScrim = Color.argb(0x80, 0x1B, 0x1B, 0x1B)
 
-@OptIn(ExperimentalMaterial3Api::class)
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3AdaptiveApi::class)
 @Composable
 fun AngelitoApp(
     authViewModel: AuthViewModel = hiltViewModel(),
@@ -290,6 +302,25 @@ fun AngelitoApp(
         }
     }
 
+    // Barra abajo en teléfono, riel en pantalla ancha, solo en los destinos principales [R-03]
+    val adaptiveInfo = currentWindowAdaptiveInfo()
+    val showNavigation = currentUser != null && currentRoute in TopDestinations.map { it.route }
+    val navigationType = navigationTypeFor(adaptiveInfo, showNavigation)
+    val railShown = navigationType != NavigationSuiteType.None &&
+        navigationType != NavigationSuiteType.NavigationBar
+
+    AngelitoNavigationSuite(
+        layoutType = navigationType,
+        currentRoute = currentRoute,
+        onNavigate = { route ->
+            navController.navigate(route) {
+                popUpTo("home") { saveState = true }
+                launchSingleTop = true
+                restoreState = true
+            }
+        },
+        onNewGroup = { navController.navigate("create_group") }
+    ) {
     NavHost(
         navController = navController,
         startDestination = startDestination
@@ -346,28 +377,77 @@ fun AngelitoApp(
             )
         }
 
+        // Mis grupos. En pantalla ancha, lista + detalle lado a lado (diseño Tablet) [R-03];
+        // en teléfono, el detalle se abre en su propia pantalla (group_detail).
         composable("home") {
-            HomeScreenWithScaffold(
-                groupViewModel = groupViewModel,
-                authViewModel = authViewModel,
-                profileViewModel = profileViewModel,
-                settingsViewModel = settingsViewModel,
-                onCreateGroupClick = {
-                    navController.navigate("create_group")
-                },
-                onJoinGroupClick = {
-                    navController.navigate("join_group")
-                },
-                onGroupClick = { groupId ->
-                    navController.navigate("group_detail/$groupId")
-                },
-                onNavigateToProfile = {
-                    navController.navigate("profile")
-                },
-                onNavigateToSettings = {
-                    navController.navigate("settings")
+            val navigator = rememberListDetailPaneScaffoldNavigator<String>()
+            val twoPane = navigator.scaffoldDirective.maxHorizontalPartitions > 1
+            val selectedId = navigator.currentDestination?.content
+            BackHandler(twoPane && navigator.canNavigateBack()) { navigator.navigateBack() }
+            // Al plegar con un grupo abierto, sigue abierto a pantalla completa
+            LaunchedEffect(twoPane) {
+                if (!twoPane && selectedId != null) {
+                    navigator.navigateBack()
+                    navController.navigate("group_detail/$selectedId")
                 }
-            )
+            }
+
+            val list: @Composable () -> Unit = {
+                HomeScreenWithScaffold(
+                    groupViewModel = groupViewModel,
+                    authViewModel = authViewModel,
+                    profileViewModel = profileViewModel,
+                    settingsViewModel = settingsViewModel,
+                    onCreateGroupClick = {
+                        navController.navigate("create_group")
+                    },
+                    onJoinGroupClick = {
+                        navController.navigate("join_group")
+                    },
+                    onGroupClick = { groupId ->
+                        if (twoPane) navigator.navigateTo(ListDetailPaneScaffoldRole.Detail, groupId)
+                        else navController.navigate("group_detail/$groupId")
+                    },
+                    onNavigateToProfile = {
+                        navController.navigate("profile")
+                    },
+                    onNavigateToSettings = {
+                        navController.navigate("settings")
+                    },
+                    selectedGroupId = if (twoPane) selectedId else null,
+                    showAdBanner = !twoPane || selectedId == null,
+                    showFab = !railShown
+                )
+            }
+
+            if (!twoPane) {
+                list()
+            } else {
+                ListDetailPaneScaffold(
+                    directive = navigator.scaffoldDirective,
+                    value = navigator.scaffoldValue,
+                    listPane = { AnimatedPane { list() } },
+                    detailPane = {
+                        AnimatedPane {
+                            val groupId = selectedId
+                            if (groupId == null) {
+                                EmptyDetailPane()
+                            } else key(groupId) {
+                                val userInfo by profileViewModel.userInfo.collectAsStateWithLifecycle()
+                                GroupDetailScreen(
+                                    groupId = groupId,
+                                    viewModel = groupViewModel,
+                                    isHidden = userInfo?.hiddenGroups?.contains(groupId) == true,
+                                    onHiddenChange = { profileViewModel.setGroupHidden(groupId, it) },
+                                    onNavigateBack = { navigator.navigateBack() },
+                                    onNavigateToEdit = { navController.navigate("edit_group/$groupId") },
+                                    onOpenGroup = { navigator.navigateTo(ListDetailPaneScaffoldRole.Detail, it) }
+                                )
+                            }
+                        }
+                    }
+                )
+            }
         }
 
         composable("create_group") {
@@ -501,6 +581,7 @@ fun AngelitoApp(
             )
         }
     }
+    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -514,7 +595,13 @@ fun HomeScreenWithScaffold(
     onJoinGroupClick: () -> Unit,
     onGroupClick: (String) -> Unit,
     onNavigateToProfile: () -> Unit,
-    onNavigateToSettings: () -> Unit
+    onNavigateToSettings: () -> Unit,
+    // Lista + detalle en pantalla ancha [R-03]: el grupo abierto a la derecha se marca en la lista
+    selectedGroupId: String? = null,
+    // Con el detalle al lado, el anuncio va solo debajo del detalle
+    showAdBanner: Boolean = true,
+    // Con el riel, el "+" ya está arriba del riel
+    showFab: Boolean = true
 ) {
     var showOptionsDialog by remember { mutableStateOf(false) }
 
@@ -593,7 +680,7 @@ fun HomeScreenWithScaffold(
             )
         },
         floatingActionButton = {
-            if (!showEmpty) {
+            if (!showEmpty && showFab) {
                 // "Nuevo grupo": abre crear o unirse (diseño Inicio)
                 ExtendedFloatingActionButton(
                     onClick = { showOptionsDialog = true },
@@ -607,11 +694,12 @@ fun HomeScreenWithScaffold(
             }
         },
         // Anuncio en el bottomBar: el botón flotante queda siempre arriba [R-16]
-        bottomBar = { AdBannerBar() }
+        bottomBar = { if (showAdBanner) AdBannerBar() }
     ) { padding ->
         HomeScreen(
             viewModel = groupViewModel,
             hiddenGroupIds = userInfo?.hiddenGroups.orEmpty(),
+            selectedGroupId = selectedGroupId,
             onGroupClick = onGroupClick,
             onCreateGroupClick = onCreateGroupClick,
             onJoinGroupClick = onJoinGroupClick,
@@ -734,6 +822,7 @@ fun HomeScreen(
     onCreateGroupClick: () -> Unit,
     onJoinGroupClick: () -> Unit,
     modifier: Modifier = Modifier,
+    selectedGroupId: String? = null,
     topContent: @Composable () -> Unit = {}
 ) {
     val currentUser = FirebaseAuth.getInstance().currentUser
@@ -804,6 +893,7 @@ fun HomeScreen(
                     notices = notices,
                     onDismissNotices = { viewModel.dismissNotices(it) },
                     onGroupClick = onGroupClick,
+                    selectedGroupId = selectedGroupId,
                     onDeleteGroup = { groupId ->
                         groupToDelete = groupId
                     }
@@ -921,7 +1011,8 @@ fun GroupsList(
     notices: GroupNotices,
     onDismissNotices: (String) -> Unit,
     onGroupClick: (String) -> Unit,
-    onDeleteGroup: (String) -> Unit
+    onDeleteGroup: (String) -> Unit,
+    selectedGroupId: String? = null
 ) {
     val currentUserId = FirebaseAuth.getInstance().currentUser?.uid
 
@@ -944,6 +1035,7 @@ fun GroupsList(
                 // Quien solo organiza no tiene angelito que ver [S-10]
                 hasUnseenDraw = group.isParticipant(currentUserId) &&
                     group.toDrawState().hasUnseenDraw(seenDraws),
+                selected = group.groupId == selectedGroupId,
                 onClick = { onGroupClick(group.groupId) },
                 onDelete = { onDeleteGroup(group.groupId) }
             )
@@ -1035,7 +1127,8 @@ fun SwipeToDeleteGroupCard(
     isAdmin: Boolean,
     hasUnseenDraw: Boolean,
     onClick: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    selected: Boolean = false
 ) {
     val dismissState = rememberSwipeToDismissBoxState(
         confirmValueChange = { dismissValue ->
@@ -1078,7 +1171,7 @@ fun SwipeToDeleteGroupCard(
             }
         }
     ) {
-        HomeGroupCard(group = group, isAdmin = isAdmin, hasUnseenDraw = hasUnseenDraw, onClick = onClick)
+        HomeGroupCard(group = group, isAdmin = isAdmin, hasUnseenDraw = hasUnseenDraw, onClick = onClick, selected = selected)
     }
 }
 

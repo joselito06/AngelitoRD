@@ -1,5 +1,7 @@
 package com.jbncode.angelitord.ui.screens
 
+import com.jbncode.angelitord.ui.components.formWidth
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -130,6 +132,7 @@ fun SettingsScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
+                .formWidth() // máximo 600 dp en tablet [R-03]
                 .verticalScroll(rememberScrollState())
                 .padding(16.dp)
         ) {

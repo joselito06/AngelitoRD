@@ -41,6 +41,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -90,11 +91,18 @@ fun HomeGroupCard(
     isAdmin: Boolean,
     hasUnseenDraw: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    // Abierto en el detalle de al lado (tablet, diseño Tablet): borde de 2 dp `primary`
+    selected: Boolean = false
 ) {
     val colors = MaterialTheme.colorScheme
     val showDrawStrip = isAdmin && group.status == GroupStatus.READY && !group.isLocked
-    AngelitoCard(modifier = modifier, onClick = onClick) {
+    AngelitoCard(
+        modifier = modifier
+            .then(if (selected) Modifier.border(2.dp, colors.primary, RoundedCornerShape(16.dp)) else Modifier)
+            .semantics { this.selected = selected },
+        onClick = onClick
+    ) {
         Column(
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = if (showDrawStrip) 12.dp else 14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)

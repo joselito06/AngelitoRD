@@ -553,6 +553,13 @@
     <string name="repeat_confirm_body">Se crea un grupo nuevo para %1$d con el mismo nombre, presupuesto, hora y lugar. Los miembros vuelven a entrar con el código nuevo: compártelo desde el grupo.</string>
     <string name="repeat_confirm">Crear grupo</string>
 
+    <!-- Navegación adaptable (diseño Tablet) [R-03] -->
+    <string name="nav_groups">Grupos</string>
+    <string name="nav_join">Unirme</string>
+    <string name="nav_profile">Perfil</string>
+    <string name="nav_help">Ayuda</string>
+    <string name="detail_pick_group">Elige un grupo para ver su detalle</string>
+
     <!-- Mis grupos (Inicio y Etapa2-Solicitud) [R-13] -->
     <string name="home_title">Mis grupos</string>
     <string name="home_new_group">Nuevo grupo</string>

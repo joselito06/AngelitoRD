@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -51,6 +53,15 @@ import com.jbncode.angelitord.utils.GroupStep
 import com.jbncode.angelitord.ui.theme.cardBorder
 import com.jbncode.angelitord.ui.theme.divider
 import com.jbncode.angelitord.ui.theme.primaryContainerAccent
+
+/** Ancho máximo de formularios y textos en tablet o plegable: 600 dp, centrado. [R-03] */
+const val FORM_MAX_WIDTH_DP = 600
+
+/** Ocupa todo el ancho en teléfono; en pantalla ancha, máximo 600 dp y centrado. [R-03] */
+fun Modifier.formWidth(): Modifier = this
+    .fillMaxWidth()
+    .wrapContentWidth(Alignment.CenterHorizontally)
+    .widthIn(max = FORM_MAX_WIDTH_DP.dp)
 
 private val CardShape = RoundedCornerShape(16.dp)
 private val HighlightShape = RoundedCornerShape(20.dp)
@@ -221,6 +232,9 @@ fun GroupStepper(current: GroupStep?, modifier: Modifier = Modifier) {
     )
     // El número no crece con la letra del teléfono para caber en el círculo [UI-08]
     val numberSize = with(LocalDensity.current) { 13.dp.toSp() }
+    // Las etiquetas tampoco crecen: con letra al 130 % "Intercambio" no cabía en 360 dp.
+    // TalkBack lee la descripción completa ("Paso 3 de 4: Sortear") [R-02, UI-08]
+    val labelSize = with(LocalDensity.current) { 12.dp.toSp() }
 
     Row(
         modifier = modifier
@@ -259,7 +273,7 @@ fun GroupStepper(current: GroupStep?, modifier: Modifier = Modifier) {
                 }
                 Text(
                     text = stringResource(label),
-                    fontSize = 12.sp,
+                    fontSize = labelSize,
                     fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
                     color = if (isCurrent) colors.primary else colors.onSurfaceVariant,
                     textAlign = TextAlign.Center,

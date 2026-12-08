@@ -1,5 +1,7 @@
 package com.jbncode.angelitord.ui.screens
 
+import com.jbncode.angelitord.ui.components.formWidth
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -95,6 +97,7 @@ fun EditGroupScreen(
                 // El teclado no tapa los campos [UI-02]
                 .consumeWindowInsets(padding)
                 .imePadding()
+                .formWidth() // máximo 600 dp en tablet [R-03]
                 .padding(16.dp)
                 .verticalScroll(scrollState),
             horizontalAlignment = Alignment.CenterHorizontally

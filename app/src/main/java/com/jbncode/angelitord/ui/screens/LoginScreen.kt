@@ -60,6 +60,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -150,6 +151,9 @@ fun LoginScreen(
             contentAlignment = Alignment.TopCenter
         ) {
             val screenHeight = maxHeight
+            // Teléfono bajo con letra grande (360×640 al 130 %): menos espacio y sin la frase,
+            // para que el botón principal se vea sin deslizar [R-02]
+            val compact = screenHeight.value / LocalDensity.current.fontScale < 480f
             Column(
                 modifier = Modifier
                     .fillMaxSize()
@@ -162,13 +166,19 @@ fun LoginScreen(
                         .heightIn(min = screenHeight)
                         .widthIn(max = 600.dp) // formularios en tablet [R-03]
                         .fillMaxWidth()
-                        .padding(start = 20.dp, end = 20.dp, top = 20.dp, bottom = 16.dp),
-                    verticalArrangement = Arrangement.spacedBy(if (tab == AuthTab.SignIn) 14.dp else 12.dp)
+                        .padding(start = 20.dp, end = 20.dp, top = if (compact) 12.dp else 20.dp, bottom = 16.dp),
+                    verticalArrangement = Arrangement.spacedBy(
+                        when {
+                            compact -> 8.dp
+                            tab == AuthTab.SignIn -> 14.dp
+                            else -> 12.dp
+                        }
+                    )
                 ) {
                     AuthHeader(
                         tagline = stringResource(
                             if (tab == AuthTab.SignIn) R.string.login_tagline else R.string.signup_tagline
-                        )
+                        ).takeIf { !compact }
                     )
 
                     AuthTabs(selected = tab, onSelect = { tab = it })
@@ -294,7 +304,7 @@ fun LoginScreen(
 
 /** Logo de 44 dp con el regalo, nombre de la app y frase. */
 @Composable
-private fun AuthHeader(tagline: String) {
+private fun AuthHeader(tagline: String?) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
             modifier = Modifier
@@ -319,7 +329,7 @@ private fun AuthHeader(tagline: String) {
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
-            Text(
+            if (tagline != null) Text(
                 text = tagline,
                 fontSize = 13.sp,
                 lineHeight = 18.sp,
