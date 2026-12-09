@@ -78,6 +78,13 @@ class GroupViewModel @Inject constructor(
     private var lastGroupsUserId: String? = null
     private var lastGroups: List<AngelitoGroup> = emptyList()
 
+    /**
+     * Los últimos grupos que ya llegó a recibir la lista (en memoria), o null si todavía no hay.
+     * Para las cifras del perfil: no abre otra escucha ni hace lecturas. [P-03]
+     */
+    val knownUserGroups: List<AngelitoGroup>?
+        get() = lastGroups.takeIf { lastGroupsUserId != null && lastGroupsUserId == firebaseAuth.currentUser?.uid }
+
     private val _isRefreshingGroups = MutableStateFlow(false)
     val isRefreshingGroups: StateFlow<Boolean> = _isRefreshingGroups.asStateFlow()
 

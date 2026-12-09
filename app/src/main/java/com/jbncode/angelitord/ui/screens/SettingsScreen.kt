@@ -1,42 +1,77 @@
 package com.jbncode.angelitord.ui.screens
 
-import com.jbncode.angelitord.ui.components.formWidth
-
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Help
-import androidx.compose.material.icons.automirrored.filled.VolumeUp
-import androidx.compose.material.icons.filled.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
+import androidx.compose.material.icons.filled.Error
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.google.firebase.auth.FirebaseAuth
 import com.jbncode.angelitord.R
 import com.jbncode.angelitord.ui.components.AngelitoPasswordField
 import com.jbncode.angelitord.ui.components.AppTopBar
+import com.jbncode.angelitord.ui.components.SettingsDivider
+import com.jbncode.angelitord.ui.components.SettingsLinkRow
+import com.jbncode.angelitord.ui.components.SettingsSection
+import com.jbncode.angelitord.ui.components.SettingsSwitchRow
+import com.jbncode.angelitord.ui.components.formWidth
 import com.jbncode.angelitord.ui.components.needsNotificationPermission
 import com.jbncode.angelitord.ui.components.openAppNotificationSettings
 import com.jbncode.angelitord.ui.components.rememberNotificationPermissionRequester
-import kotlinx.coroutines.launch
-import com.google.firebase.auth.FirebaseAuth
 import com.jbncode.angelitord.utils.hasPassword
 import com.jbncode.angelitord.utils.requestGoogleIdToken
 import com.jbncode.angelitord.viewmodel.SettingsUiState
 import com.jbncode.angelitord.viewmodel.SettingsViewModel
+import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
+/**
+ * Configuración (diseño `Configuracion`) [R-08]: secciones con título en mayúsculas y una
+ * tarjeta tonal por sección con filas separadas por una línea fina. Todo es local salvo
+ * eliminar la cuenta. Sin opciones de depuración.
+ */
 @Composable
 fun SettingsScreen(
     viewModel: SettingsViewModel,
@@ -46,20 +81,21 @@ fun SettingsScreen(
     onNavigateToPrivacy: () -> Unit,
     onNavigateToHelp: () -> Unit,
     onNavigateToAppearance: () -> Unit,
+    onNavigateToProfile: () -> Unit,
+    onNavigateToGuide: () -> Unit,
+    onChangePassword: () -> Unit,
 ) {
     val context = LocalContext.current
-    val uiState by viewModel.uiState.collectAsState()
-    val settings by viewModel.settings.collectAsState()
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val remindersEnabled by viewModel.remindersEnabled.collectAsStateWithLifecycle()
+    val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
+    val colorTheme by viewModel.colorTheme.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
-    val versionName = stringResource(id = com.jbncode.angelitord.R.string.app_version_name)
+    val versionName = stringResource(R.string.app_version_name)
+    // Quien entró con Google no tiene contraseña que cambiar [C-11]
+    val usesPassword = remember { FirebaseAuth.getInstance().currentUser?.hasPassword() == true }
 
-
-    // Debug: Imprimir cada vez que cambian las configuraciones
-    LaunchedEffect(settings) {
-        android.util.Log.d("SettingsScreen", "Settings changed: $settings")
-    }
-
-    var showClearCacheDialog by remember { mutableStateOf(false) }
     var showDeleteAccountDialog by remember { mutableStateOf(false) }
     // Error de eliminar cuenta: se muestra dentro del diálogo para poder reintentar
     var deleteAccountError by remember { mutableStateOf<String?>(null) }
@@ -90,23 +126,16 @@ fun SettingsScreen(
     LaunchedEffect(uiState) {
         when (val state = uiState) {
             is SettingsUiState.Success -> {
-                snackbarHostState.showSnackbar(
-                    state.message,
-                    duration = SnackbarDuration.Short
-                )
+                snackbarHostState.showSnackbar(state.message, duration = SnackbarDuration.Short)
                 viewModel.resetState()
             }
             is SettingsUiState.Error -> {
                 if (showDeleteAccountDialog) {
                     deleteAccountError = state.message
-                    viewModel.resetState()
                 } else {
-                    snackbarHostState.showSnackbar(
-                        state.message,
-                        duration = SnackbarDuration.Long
-                    )
-                    viewModel.resetState()
+                    snackbarHostState.showSnackbar(state.message, duration = SnackbarDuration.Long)
                 }
+                viewModel.resetState()
             }
             is SettingsUiState.AccountDeleted -> {
                 // El usuario ya no existe en Auth: la sesión se cerró y AngelitoApp
@@ -123,255 +152,56 @@ fun SettingsScreen(
         topBar = {
             AppTopBar(
                 title = stringResource(R.string.settings_title),
-                onNavigationClick = onNavigateBack
+                onNavigationClick = onNavigateBack,
+                navigationIcon = Icons.AutoMirrored.Filled.KeyboardArrowLeft,
+                useStyledTitle = false
             )
         },
         snackbarHost = { SnackbarHost(snackbarHostState) }
     ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .formWidth() // máximo 600 dp en tablet [R-03]
-                .verticalScroll(rememberScrollState())
-                .padding(16.dp)
-        ) {
-            // SECCIÓN: NOTIFICACIONES
-            SectionHeader(
-                icon = Icons.Default.Notifications,
-                title = stringResource(R.string.settings_notifications)
-            )
-
-            SettingsSwitchItem(
-                icon = Icons.Default.NotificationsActive,
-                title = stringResource(R.string.settings_push),
-                subtitle = stringResource(R.string.settings_push_hint),
-                checked = settings.notificationsEnabled,
-                onCheckedChange = { enabled ->
-                    if (enabled && context.needsNotificationPermission()) {
-                        requestNotificationPermission()
-                    } else {
-                        viewModel.updateNotificationsSetting(enabled)
-                    }
-                }
-            )
-
-            SettingsSwitchItem(
-                icon = Icons.Default.Vibration,
-                title = stringResource(R.string.settings_vibration),
-                subtitle = stringResource(R.string.settings_vibration_hint),
-                checked = settings.vibrationEnabled,
-                onCheckedChange = { viewModel.updateVibrationSetting(it) },
-                enabled = settings.notificationsEnabled
-            )
-
-            SettingsSwitchItem(
-                icon = Icons.AutoMirrored.Filled.VolumeUp,
-                title = stringResource(R.string.settings_sound),
-                subtitle = stringResource(R.string.settings_sound_hint),
-                checked = settings.soundEnabled,
-                onCheckedChange = { viewModel.updateSoundSetting(it) },
-                enabled = settings.notificationsEnabled
-            )
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // SECCIÓN: APARIENCIA
-            SectionHeader(
-                icon = Icons.Default.Palette,
-                title = stringResource(R.string.settings_appearance)
-            )
-
-            // Modo y tema de color en su propia pantalla [R-08, R-09]
-            val themeMode by viewModel.themeMode.collectAsStateWithLifecycle()
-            val colorTheme by viewModel.colorTheme.collectAsStateWithLifecycle()
-            SettingsClickableItem(
-                icon = Icons.Default.Palette,
-                title = stringResource(R.string.settings_theme_row),
-                subtitle = stringResource(
-                    R.string.settings_theme_summary,
-                    stringResource(colorTheme.labelRes()),
-                    stringResource(themeMode.summaryRes())
-                ),
-                onClick = onNavigateToAppearance
-            )
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // SECCIÓN: PRIVACIDAD
-            /*SectionHeader(
-                icon = Icons.Default.Security,
-                title = "Privacidad y Seguridad"
-            )
-
-            SettingsSwitchItem(
-                icon = Icons.Default.Analytics,
-                title = "Análisis de Uso",
-                subtitle = "Ayúdanos a mejorar la app compartiendo datos de uso",
-                checked = settings.analyticsEnabled,
-                onCheckedChange = { viewModel.updateAnalyticsSetting(it) }
-            )
-
-            SettingsClickableItem(
-                icon = Icons.Default.Lock,
-                title = "Privacidad",
-                subtitle = "Administrar configuración de privacidad",
-                onClick = { /* TODO: Navegar a pantalla de privacidad */ }
-            )
-
-            Spacer(modifier = Modifier.height(24.dp))*/
-
-            // SECCIÓN: ALMACENAMIENTO
-            SectionHeader(
-                icon = Icons.Default.Storage,
-                title = stringResource(R.string.settings_storage)
-            )
-
-            SettingsClickableItem(
-                icon = Icons.Default.CleaningServices,
-                title = stringResource(R.string.settings_clear_cache),
-                subtitle = stringResource(R.string.settings_clear_cache_hint),
-                onClick = { showClearCacheDialog = true }
-            )
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // SECCIÓN: ACERCA DE
-            SectionHeader(
-                icon = Icons.Default.Info,
-                title = stringResource(R.string.settings_about_section)
-            )
-
-            SettingsClickableItem(
-                icon = Icons.Default.Info,
-                title = stringResource(R.string.settings_about),
-                subtitle = stringResource(R.string.settings_version, versionName),
-                onClick = onNavigateToAbout
-            )
-
-            SettingsClickableItem(
-                icon = Icons.Default.Description,
-                title = stringResource(R.string.settings_terms),
-                subtitle = stringResource(R.string.settings_terms_hint),
-                onClick = onNavigateToTerms
-            )
-
-            SettingsClickableItem(
-                icon = Icons.Default.PrivacyTip,
-                title = stringResource(R.string.settings_privacy),
-                subtitle = stringResource(R.string.settings_privacy_hint),
-                onClick = onNavigateToPrivacy
-            )
-
-            SettingsClickableItem(
-                icon = Icons.AutoMirrored.Filled.Help,
-                title = stringResource(R.string.settings_help),
-                subtitle = stringResource(R.string.settings_help_hint),
-                onClick = onNavigateToHelp
-            )
-
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // SECCIÓN: ZONA PELIGROSA
-            SectionHeader(
-                icon = Icons.Default.Warning,
-                title = stringResource(R.string.settings_danger_zone),
-                color = MaterialTheme.colorScheme.error
-            )
-
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(
-                    containerColor = MaterialTheme.colorScheme.errorContainer
-                )
-            ) {
-                Column(
-                    modifier = Modifier.padding(16.dp)
-                ) {
-                    SettingsClickableItem(
-                        icon = Icons.Default.DeleteForever,
-                        title = stringResource(R.string.settings_delete_account),
-                        subtitle = stringResource(R.string.settings_delete_account_hint),
-                        onClick = { showDeleteAccountDialog = true },
-                        iconTint = MaterialTheme.colorScheme.error,
-                        titleColor = MaterialTheme.colorScheme.error
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(32.dp))
-
-            // Información de depuración (solo en desarrollo)
-            if (settings.debugModeEnabled) {
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = MaterialTheme.colorScheme.tertiaryContainer
-                    )
-                ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp)
-                    ) {
-                        Text(
-                            text = stringResource(R.string.settings_debug_title),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = stringResource(
-                                R.string.settings_debug_body,
-                                versionName,
-                                android.os.Build.VERSION.SDK_INT
-                            ),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onTertiaryContainer
-                        )
-                    }
-                }
-            }
-        }
-    }
-
-    // Diálogo: Limpiar Caché
-    if (showClearCacheDialog) {
-        AlertDialog(
-            onDismissRequest = { showClearCacheDialog = false },
-            icon = {
-                Icon(
-                    Icons.Default.CleaningServices,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary
-                )
-            },
-            title = { Text(stringResource(R.string.settings_clear_cache)) },
-            text = {
-                Text(stringResource(R.string.settings_clear_cache_body))
-            },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        viewModel.clearCache(context)
-                        showClearCacheDialog = false
-                    }
-                ) {
-                    Text(stringResource(R.string.settings_clear_cache_confirm))
+        SettingsContent(
+            themeSummary = stringResource(
+                R.string.settings_theme_summary,
+                stringResource(colorTheme.labelRes()),
+                stringResource(themeMode.summaryRes())
+            ),
+            notificationsEnabled = settings.notificationsEnabled,
+            remindersEnabled = remindersEnabled,
+            vibrationEnabled = settings.vibrationEnabled,
+            soundEnabled = settings.soundEnabled,
+            analyticsEnabled = settings.analyticsEnabled,
+            usesPassword = usesPassword,
+            versionName = versionName,
+            onNotificationsChange = { enabled ->
+                if (enabled && context.needsNotificationPermission()) {
+                    requestNotificationPermission()
+                } else {
+                    viewModel.updateNotificationsSetting(enabled)
                 }
             },
-            dismissButton = {
-                TextButton(onClick = { showClearCacheDialog = false }) {
-                    Text(stringResource(R.string.common_cancel))
-                }
-            }
+            onRemindersChange = viewModel::setRemindersEnabled,
+            onVibrationChange = viewModel::updateVibrationSetting,
+            onSoundChange = viewModel::updateSoundSetting,
+            onAnalyticsChange = viewModel::updateAnalyticsSetting,
+            onNavigateToAppearance = onNavigateToAppearance,
+            onNavigateToProfile = onNavigateToProfile,
+            onChangePassword = onChangePassword,
+            onNavigateToGuide = onNavigateToGuide,
+            onNavigateToHelp = onNavigateToHelp,
+            onNavigateToTerms = onNavigateToTerms,
+            onNavigateToPrivacy = onNavigateToPrivacy,
+            onNavigateToAbout = onNavigateToAbout,
+            onDeleteAccount = { showDeleteAccountDialog = true },
+            modifier = Modifier.padding(padding)
         )
     }
 
     // Diálogo: Eliminar Cuenta
     if (showDeleteAccountDialog) {
         // Quien entró con Google no tiene contraseña: confirma con Google [C-11]
-        val usesPassword = remember { FirebaseAuth.getInstance().currentUser?.hasPassword() != false }
+        val confirmWithPassword = remember { FirebaseAuth.getInstance().currentUser?.hasPassword() != false }
         DeleteAccountDialog(
-            usesPassword = usesPassword,
+            usesPassword = confirmWithPassword,
             isDeleting = uiState is SettingsUiState.Loading,
             errorMessage = deleteAccountError,
             onDismiss = {
@@ -380,7 +210,7 @@ fun SettingsScreen(
             },
             onConfirm = { password ->
                 deleteAccountError = null
-                if (usesPassword) {
+                if (confirmWithPassword) {
                     viewModel.deleteAccountWithPassword(password)
                 } else {
                     scope.launch {
@@ -394,159 +224,153 @@ fun SettingsScreen(
     }
 }
 
+/** Contenido de Configuración sin ViewModel (así también se puede ver en las vistas previas). */
 @Composable
-fun SectionHeader(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    title: String,
-    color: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.primary,
+fun SettingsContent(
+    themeSummary: String,
+    notificationsEnabled: Boolean,
+    remindersEnabled: Boolean,
+    vibrationEnabled: Boolean,
+    soundEnabled: Boolean,
+    analyticsEnabled: Boolean,
+    usesPassword: Boolean,
+    versionName: String,
+    onNotificationsChange: (Boolean) -> Unit,
+    onRemindersChange: (Boolean) -> Unit,
+    onVibrationChange: (Boolean) -> Unit,
+    onSoundChange: (Boolean) -> Unit,
+    onAnalyticsChange: (Boolean) -> Unit,
+    onNavigateToAppearance: () -> Unit,
+    onNavigateToProfile: () -> Unit,
+    onChangePassword: () -> Unit,
+    onNavigateToGuide: () -> Unit,
+    onNavigateToHelp: () -> Unit,
+    onNavigateToTerms: () -> Unit,
+    onNavigateToPrivacy: () -> Unit,
+    onNavigateToAbout: () -> Unit,
+    onDeleteAccount: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Row(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            imageVector = icon,
-            contentDescription = null,
-            tint = color,
-            modifier = Modifier.size(24.dp)
-        )
-        Spacer(modifier = Modifier.width(12.dp))
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleMedium,
-            fontWeight = FontWeight.Bold,
-            color = color,
-            modifier = Modifier.semantics { heading() }
-        )
-    }
-    HorizontalDivider(modifier = Modifier.padding(bottom = 8.dp))
-}
-
-@Composable
-fun SettingsSwitchItem(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    title: String,
-    subtitle: String,
-    checked: Boolean,
-    onCheckedChange: (Boolean) -> Unit,
-    enabled: Boolean = true,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp),
-        colors = CardDefaults.cardColors(
-            containerColor = if (enabled)
-                MaterialTheme.colorScheme.surface
-            else
-                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f)
-        )
-    ) {
-        // Toda la fila es el interruptor: se toca en cualquier parte y TalkBack lee el
-        // título junto con el estado [UI-08]
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .toggleable(
-                    value = checked,
-                    enabled = enabled,
-                    role = Role.Switch,
-                    onValueChange = onCheckedChange
-                )
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
+        Column(
+            modifier = modifier
+                .fillMaxSize()
+                .formWidth() // máximo 600 dp en tablet [R-03]
+                .verticalScroll(rememberScrollState())
+                .padding(start = 16.dp, end = 16.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                modifier = Modifier.size(24.dp),
-                tint = if (enabled)
-                    MaterialTheme.colorScheme.onSurface
-                else
-                    MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-            )
-            Spacer(modifier = Modifier.width(16.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium,
-                    color = if (enabled)
-                        MaterialTheme.colorScheme.onSurface
-                    else
-                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f)
-                )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = if (enabled)
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    else
-                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f)
+            // APARIENCIA: tema y modo actuales; se cambian en Apariencia [R-08, R-09]
+            SettingsSection(stringResource(R.string.settings_appearance)) {
+                SettingsLinkRow(
+                    title = stringResource(R.string.settings_theme_row),
+                    subtitle = themeSummary,
+                    onClick = onNavigateToAppearance
                 )
             }
-            Switch(
-                checked = checked,
-                onCheckedChange = null,
-                enabled = enabled
-            )
-        }
-    }
-}
 
-@Composable
-fun SettingsClickableItem(
-    icon: androidx.compose.ui.graphics.vector.ImageVector,
-    title: String,
-    subtitle: String,
-    onClick: () -> Unit,
-    iconTint: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface,
-    titleColor: androidx.compose.ui.graphics.Color = MaterialTheme.colorScheme.onSurface,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(vertical = 4.dp)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable(onClick = onClick)
-                .padding(16.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                modifier = Modifier.size(24.dp),
-                tint = iconTint
-            )
-            Spacer(modifier = Modifier.width(16.dp))
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = title,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = FontWeight.Medium,
-                    color = titleColor
+            // NOTIFICACIONES
+            SettingsSection(stringResource(R.string.settings_notifications)) {
+                SettingsSwitchRow(
+                    title = stringResource(R.string.settings_notifications),
+                    subtitle = stringResource(R.string.settings_notifications_hint),
+                    checked = notificationsEnabled,
+                    onCheckedChange = onNotificationsChange
                 )
-                Text(
-                    text = subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                SettingsDivider()
+                SettingsSwitchRow(
+                    title = stringResource(R.string.settings_reminders),
+                    subtitle = stringResource(R.string.settings_reminders_hint),
+                    checked = remindersEnabled && notificationsEnabled,
+                    onCheckedChange = onRemindersChange,
+                    enabled = notificationsEnabled
+                )
+                SettingsDivider()
+                SettingsSwitchRow(
+                    title = stringResource(R.string.settings_vibration),
+                    checked = vibrationEnabled,
+                    onCheckedChange = onVibrationChange,
+                    enabled = notificationsEnabled
+                )
+                SettingsDivider()
+                SettingsSwitchRow(
+                    title = stringResource(R.string.settings_sound),
+                    checked = soundEnabled,
+                    onCheckedChange = onSoundChange,
+                    enabled = notificationsEnabled
                 )
             }
-            Icon(
-                imageVector = Icons.Default.ChevronRight,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant
+
+            // CUENTA
+            SettingsSection(stringResource(R.string.settings_section_account)) {
+                SettingsLinkRow(
+                    title = stringResource(R.string.profile_title),
+                    subtitle = stringResource(R.string.settings_profile_hint),
+                    onClick = onNavigateToProfile
+                )
+                if (usesPassword) {
+                    SettingsDivider()
+                    SettingsLinkRow(
+                        title = stringResource(R.string.profile_change_password),
+                        onClick = onChangePassword
+                    )
+                }
+            }
+
+            // PRIVACIDAD: la política de privacidad menciona este interruptor
+            SettingsSection(stringResource(R.string.settings_section_privacy)) {
+                SettingsSwitchRow(
+                    title = stringResource(R.string.settings_analytics),
+                    subtitle = stringResource(R.string.settings_analytics_hint),
+                    checked = analyticsEnabled,
+                    onCheckedChange = onAnalyticsChange
+                )
+            }
+
+            // AYUDA
+            SettingsSection(stringResource(R.string.settings_section_help)) {
+                SettingsLinkRow(
+                    title = stringResource(R.string.settings_guide),
+                    subtitle = stringResource(R.string.settings_guide_hint),
+                    onClick = onNavigateToGuide
+                )
+                SettingsDivider()
+                SettingsLinkRow(
+                    title = stringResource(R.string.settings_help),
+                    subtitle = stringResource(R.string.settings_help_hint),
+                    onClick = onNavigateToHelp
+                )
+                SettingsDivider()
+                SettingsLinkRow(title = stringResource(R.string.settings_terms), onClick = onNavigateToTerms)
+                SettingsDivider()
+                SettingsLinkRow(title = stringResource(R.string.settings_privacy), onClick = onNavigateToPrivacy)
+            }
+
+            // ZONA PELIGROSA
+            SettingsSection(
+                title = stringResource(R.string.settings_danger_zone),
+                titleColor = MaterialTheme.colorScheme.error
+            ) {
+                SettingsLinkRow(
+                    title = stringResource(R.string.settings_delete_account),
+                    subtitle = stringResource(R.string.settings_delete_account_hint),
+                    titleColor = MaterialTheme.colorScheme.error,
+                    onClick = onDeleteAccount
+                )
+            }
+
+            // Versión: abre "Acerca de"
+            Text(
+                text = stringResource(R.string.settings_footer, versionName),
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(top = 8.dp)
+                    .clickable(role = Role.Button, onClick = onNavigateToAbout)
+                    .padding(vertical = 12.dp)
             )
         }
-    }
 }
 
 /**

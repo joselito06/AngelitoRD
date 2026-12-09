@@ -25,6 +25,8 @@ class PreferencesManager @Inject constructor(
         private const val KEY_SOUND_ENABLED = "sound_enabled"
         private const val KEY_DARK_THEME_ENABLED = "dark_theme_enabled"
         private const val KEY_ANALYTICS_ENABLED = "analytics_enabled"
+// Recordatorios del evento 7 días y 1 día antes [N-08]
+private const val KEY_EVENT_REMINDERS_ENABLED = "event_reminders_enabled"
         private const val KEY_NOTIFICATION_PERMISSION_ASKED = "notification_permission_asked"
         private const val KEY_SEEN_DRAWS = "seen_draws"
         private const val KEY_GROUP_SNAPSHOT_PREFIX = "group_snapshot_"
@@ -362,6 +364,11 @@ class PreferencesManager @Inject constructor(
     var analyticsEnabled: Boolean
         get() = prefs.getBoolean(KEY_ANALYTICS_ENABLED, true)
         set(value) = prefs.edit().putBoolean(KEY_ANALYTICS_ENABLED, value).apply()
+
+    // Recordatorios del evento (solo en este teléfono) [N-08]
+    var eventRemindersEnabled: Boolean
+        get() = prefs.getBoolean(KEY_EVENT_REMINDERS_ENABLED, true)
+        set(value) = prefs.edit().putBoolean(KEY_EVENT_REMINDERS_ENABLED, value).apply()
 
     // Ya se mostró la explicación para pedir el permiso de notificaciones [N-03]
     var notificationPermissionAsked: Boolean

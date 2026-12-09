@@ -34,7 +34,6 @@ import com.jbncode.angelitord.utils.RepairResult
 import com.jbncode.angelitord.utils.anonymizedMembers
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.UserProfileChangeRequest
-import com.google.firebase.firestore.AggregateSource
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.FirebaseFirestoreException
@@ -429,19 +428,6 @@ class AngelitoRepository @Inject constructor(
             }
         awaitClose { registration.remove() }
     }.distinctUntilChanged()
-
-    /** Cantidad de grupos del usuario con una consulta de conteo: 1 lectura, no 1 por grupo. */
-    suspend fun getUserGroupCount(userId: String): Result<Int> = try {
-        val count = groupsCollection
-            .whereArrayContains("members", userId)
-            .count()
-            .get(AggregateSource.SERVER)
-            .await()
-            .count
-        Result.success(count.toInt())
-    } catch (e: Exception) {
-        Result.failure(e)
-    }
 
     /**
      * Completar memberNames en grupos viejos (migración al abrir el grupo). [P-01]

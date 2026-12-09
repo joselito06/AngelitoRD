@@ -14,6 +14,7 @@ import com.jbncode.angelitord.utils.NotificationManagerHelper
 import com.jbncode.angelitord.utils.PreferencesManager
 import com.jbncode.angelitord.utils.VersionUtils
 import com.google.firebase.FirebaseNetworkException
+import com.google.firebase.analytics.FirebaseAnalytics
 import com.google.firebase.FirebaseTooManyRequestsException
 import com.google.firebase.auth.AuthCredential
 import com.google.firebase.auth.EmailAuthProvider
@@ -34,7 +35,6 @@ import com.jbncode.angelitord.ui.theme.ColorTheme
 import com.jbncode.angelitord.ui.theme.ThemeMode
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
-import java.io.File
 import javax.inject.Inject
 
 @HiltViewModel
@@ -63,6 +63,15 @@ class SettingsViewModel @Inject constructor(
     /** Modo y tema de color: salen de PreferencesManager, solo en el teléfono. [R-07, R-08, R-09] */
     val themeMode: StateFlow<ThemeMode> = preferencesManager.themeModeFlow
     val colorTheme: StateFlow<ColorTheme> = preferencesManager.colorThemeFlow
+
+    /** Recordatorios del evento 7 días y 1 día antes: solo en este teléfono, 0 lecturas [N-08] */
+    private val _remindersEnabled = MutableStateFlow(preferencesManager.eventRemindersEnabled)
+    val remindersEnabled: StateFlow<Boolean> = _remindersEnabled.asStateFlow()
+
+    fun setRemindersEnabled(enabled: Boolean) {
+        preferencesManager.eventRemindersEnabled = enabled
+        _remindersEnabled.value = enabled
+    }
 
     fun setThemeMode(mode: ThemeMode) {
         preferencesManager.themeMode = mode
@@ -285,8 +294,8 @@ class SettingsViewModel @Inject constructor(
             // 1. Actualizar SharedPreferences
             preferencesManager.analyticsEnabled = enabled
 
-            // TODO: Configurar Firebase Analytics
-            // FirebaseAnalytics.getInstance(context).setAnalyticsCollectionEnabled(enabled)
+            // Firebase guarda esta elección en el teléfono: sigue igual al volver a abrir la app
+            FirebaseAnalytics.getInstance(appContext).setAnalyticsCollectionEnabled(enabled)
 
             // 2. Actualizar estado local
             _settings.value = _settings.value.copy(analyticsEnabled = enabled)
@@ -317,44 +326,6 @@ class SettingsViewModel @Inject constructor(
                 str(R.string.settings_test_error, e.message.orEmpty())
             )
         }
-    }
-
-    /**
-     * Limpiar caché de la aplicación
-     */
-    fun clearCache(context: Context) {
-        viewModelScope.launch {
-            try {
-                val cacheDir = context.cacheDir
-                val cacheSize = calculateDirectorySize(cacheDir)
-
-                cacheDir.deleteRecursively()
-
-                val sizeInMB = cacheSize / (1024.0 * 1024.0)
-                _uiState.value = SettingsUiState.Success(str(R.string.settings_cache_cleared, sizeInMB))
-            } catch (e: Exception) {
-                _uiState.value = SettingsUiState.Error(str(R.string.settings_cache_error, e.message.orEmpty()))
-            }
-        }
-    }
-
-    /**
-     * Calcular tamaño de un directorio
-     */
-    private fun calculateDirectorySize(directory: File): Long {
-        var size: Long = 0
-        if (directory.isDirectory) {
-            directory.listFiles()?.forEach { file ->
-                size += if (file.isDirectory) {
-                    calculateDirectorySize(file)
-                } else {
-                    file.length()
-                }
-            }
-        } else {
-            size = directory.length()
-        }
-        return size
     }
 
     /**

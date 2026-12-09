@@ -35,9 +35,6 @@ class ProfileViewModel @Inject constructor(
     private val _userInfo = MutableStateFlow<User?>(null)
     val userInfo: StateFlow<User?> = _userInfo.asStateFlow()
 
-    private val _groupCount = MutableStateFlow(0)
-    val groupCount: StateFlow<Int> = _groupCount.asStateFlow()
-
     private var loadedUserId: String? = null
 
     /**
@@ -58,19 +55,6 @@ class ProfileViewModel @Inject constructor(
                 }
                 .onFailure { error ->
                     _uiState.value = ProfileUiState.Error(error.message ?: str(R.string.profile_load_error))
-                }
-        }
-    }
-
-    /**
-     * Cargar cantidad de grupos del usuario para la pantalla de Perfil.
-     * Consulta de conteo: 1 lectura en vez de 1 por grupo. [P-03]
-     */
-    fun loadGroupCount(userId: String) {
-        viewModelScope.launch {
-            repository.angelitoRepository.getUserGroupCount(userId)
-                .onSuccess { count ->
-                    _groupCount.value = count
                 }
         }
     }

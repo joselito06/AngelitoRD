@@ -51,6 +51,8 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.NavType
+import androidx.navigation.navArgument
 import com.jbncode.angelitord.models.AngelitoGroup
 import com.jbncode.angelitord.models.GroupStatus
 import com.jbncode.angelitord.models.MyJoinRequest
@@ -132,6 +134,9 @@ import com.jbncode.angelitord.ui.components.AdBannerBar
 import com.jbncode.angelitord.utils.PreferencesManager
 import javax.inject.Inject
 import kotlin.getValue
+
+/** Ruta de Mi perfil (acepta `?password=true`). */
+private const val PROFILE_ROUTE = "profile"
 
 @AndroidEntryPoint
 class MainActivity : ComponentActivity() {
@@ -277,7 +282,8 @@ fun AngelitoApp(
 
     // Enlace de invitación: abrir "Unirse" cuando haya sesión y ya se salió del login [E-03]
     val linkCode by groupViewModel.linkInviteCode.collectAsStateWithLifecycle()
-    val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route
+    // Sin los argumentos opcionales ("profile?password={password}" → "profile")
+    val currentRoute = navController.currentBackStackEntryAsState().value?.destination?.route?.substringBefore('?')
     LaunchedEffect(linkCode, currentRoute, currentUser) {
         if (linkCode != null && currentUser != null &&
             currentRoute !in setOf(null, "login", "signup", "join_group")
@@ -362,12 +368,22 @@ fun AngelitoApp(
             )
         }
 
-        composable("profile") {
+        // Mi perfil (diseño Perfil). ?password=true abre "Cambiar contraseña" (desde Configuración)
+        composable(
+            "$PROFILE_ROUTE?password={password}",
+            arguments = listOf(navArgument("password") { type = NavType.BoolType; defaultValue = false })
+        ) { backStackEntry ->
             ProfileScreen(
                 viewModel = profileViewModel,
-                onNavigateBack = {
-                    navController.popBackStack()
-                }
+                // Cifras con los grupos que la lista ya tiene en memoria: 0 lecturas [P-03]
+                groups = remember { groupViewModel.knownUserGroups },
+                openChangePassword = backStackEntry.arguments?.getBoolean("password") == true,
+                onNavigateBack = { navController.popBackStack() },
+                // Perfil y Configuración se abren uno al otro: sin apilarlos una y otra vez
+                onNavigateToSettings = {
+                    if (!navController.popBackStack("settings", inclusive = false)) navController.navigate("settings")
+                },
+                onSignOut = { authViewModel.signOut() }
             )
         }
 
@@ -542,7 +558,14 @@ fun AngelitoApp(
                 },
                 onNavigateToAppearance = {
                     navController.navigate("appearance")
-                }
+                },
+                onNavigateToProfile = {
+                    if (!navController.popBackStack("$PROFILE_ROUTE?password={password}", inclusive = false)) {
+                        navController.navigate(PROFILE_ROUTE)
+                    }
+                },
+                onNavigateToGuide = { navController.navigate("onboarding_again") },
+                onChangePassword = { navController.navigate("$PROFILE_ROUTE?password=true") }
             )
         }
 

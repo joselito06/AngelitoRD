@@ -691,22 +691,21 @@
 
     <!-- Perfil [UI-07] -->
     <string name="profile_title">Mi perfil</string>
-    <string name="profile_stats">Estadísticas</string>
-    <string name="profile_stat_groups">Grupos</string>
-    <string name="profile_stat_member_since">Miembro desde</string>
-    <plurals name="profile_days">
-        <item quantity="one">%d día</item>
-        <item quantity="other">%d días</item>
+    <!-- Cifras del perfil (diseño Perfil): salen de la lista de grupos en memoria -->
+    <plurals name="profile_stat_groups">
+        <item quantity="one">grupo</item>
+        <item quantity="other">grupos</item>
     </plurals>
+    <plurals name="profile_stat_drawn">
+        <item quantity="one">sorteado</item>
+        <item quantity="other">sorteados</item>
+    </plurals>
+    <string name="profile_stat_member_since">miembro desde</string>
+    <string name="profile_verified">Verificado</string>
+    <string name="profile_your_name">Tu nombre</string>
+    <string name="profile_name_help">Así te verán en tus grupos</string>
     <string name="profile_settings">Configuración</string>
-    <string name="profile_edit_name">Editar nombre</string>
-    <string name="profile_edit_name_hint">Cambiar tu nombre de usuario</string>
     <string name="profile_change_password">Cambiar contraseña</string>
-    <string name="profile_change_password_hint">Actualizar tu contraseña</string>
-    <string name="profile_account_info">Información de la cuenta</string>
-    <string name="profile_uid">UID: %1$s…</string>
-    <string name="profile_created">Creado: %1$s</string>
-    <string name="profile_name">Nombre</string>
     <string name="profile_current_password">Contraseña actual</string>
     <string name="profile_new_password">Nueva contraseña</string>
     <string name="profile_change">Cambiar</string>
@@ -722,12 +721,21 @@
     <!-- Configuración [UI-07] -->
     <string name="settings_title">Configuración</string>
     <string name="settings_notifications">Notificaciones</string>
-    <string name="settings_push">Notificaciones push</string>
-    <string name="settings_push_hint">Recibir notificaciones de sorteos y eventos</string>
+    <string name="settings_notifications_hint">Avisos de solicitudes y sorteos</string>
+    <string name="settings_reminders">Recordatorios del evento</string>
+    <string name="settings_reminders_hint">7 días y 1 día antes</string>
     <string name="settings_vibration">Vibración</string>
-    <string name="settings_vibration_hint">Vibrar al recibir notificaciones</string>
     <string name="settings_sound">Sonido</string>
-    <string name="settings_sound_hint">Reproducir sonido en notificaciones</string>
+    <string name="settings_section_account">Cuenta</string>
+    <string name="settings_profile_hint">Tu nombre y tus datos</string>
+    <string name="settings_section_privacy">Privacidad</string>
+    <string name="settings_analytics">Estadísticas de uso</string>
+    <string name="settings_analytics_hint">Datos de uso para mejorar la app</string>
+    <string name="settings_section_help">Ayuda</string>
+    <string name="settings_guide">Cómo funciona</string>
+    <string name="settings_guide_hint">Guía e introducción</string>
+    <!-- %1$s = versión; al tocarlo se abre Acerca de -->
+    <string name="settings_footer">AngelitoRD · versión %1$s</string>
     <string name="settings_appearance">Apariencia</string>
     <string name="settings_theme_row">Tema y colores</string>
     <!-- %1$s = nombre del tema, %2$s = appearance_summary_* -->
@@ -754,25 +762,14 @@
     <string name="theme_device_note">Android 12 o más nuevo</string>
     <string name="appearance_storage_title">Cómo se guarda</string>
     <string name="appearance_storage_body">Solo en este teléfono. No usa lecturas de Firebase ni cuesta nada.</string>
-    <string name="settings_storage">Almacenamiento</string>
-    <string name="settings_clear_cache">Limpiar caché</string>
-    <string name="settings_clear_cache_hint">Liberar espacio eliminando archivos temporales</string>
-    <string name="settings_clear_cache_body">¿Deseas eliminar los archivos temporales? Esto liberará espacio pero puede hacer que la app sea más lenta temporalmente.</string>
-    <string name="settings_clear_cache_confirm">Limpiar</string>
-    <string name="settings_about_section">Acerca de</string>
-    <string name="settings_about">Acerca de Angelito RD</string>
     <string name="settings_version">Versión %1$s</string>
-    <string name="settings_terms">Términos y Condiciones</string>
-    <string name="settings_terms_hint">Lee nuestros términos de servicio</string>
-    <string name="settings_privacy">Política de Privacidad</string>
-    <string name="settings_privacy_hint">Cómo manejamos tus datos</string>
+    <string name="settings_terms">Términos y condiciones</string>
+    <string name="settings_privacy">Política de privacidad</string>
     <string name="settings_help">Ayuda y soporte</string>
-    <string name="settings_help_hint">¿Necesitas ayuda?</string>
+    <string name="settings_help_hint">Correo y WhatsApp</string>
     <string name="settings_danger_zone">Zona peligrosa</string>
     <string name="settings_delete_account">Eliminar cuenta</string>
-    <string name="settings_delete_account_hint">Eliminar permanentemente tu cuenta y todos tus datos</string>
-    <string name="settings_debug_title">🔧 Modo depuración</string>
-    <string name="settings_debug_body">Build: Debug\nVersión: %1$s\nSDK: %2$d</string>
+    <string name="settings_delete_account_hint">Borra tu cuenta y tus datos</string>
     <!-- Mensajes de SettingsViewModel -->
     <string name="settings_notifications_blocked">Las notificaciones están bloqueadas en la configuración del sistema. Por favor, actívalas en Configuración &gt; Aplicaciones &gt; Angelito RD</string>
     <string name="settings_notifications_on">Notificaciones activadas ✓</string>
@@ -787,8 +784,6 @@
     <string name="settings_test_disabled">Las notificaciones están desactivadas. Por favor, actívalas primero.</string>
     <string name="settings_test_sent">Notificación de prueba enviada ✓</string>
     <string name="settings_test_error">Error al enviar notificación: %1$s</string>
-    <string name="settings_cache_cleared">Caché limpiado: %1$.2f MB liberados ✓</string>
-    <string name="settings_cache_error">Error al limpiar caché: %1$s</string>
     <string name="delete_account_enter_password">Ingresa tu contraseña para confirmar</string>
     <string name="delete_account_wrong_google">Elige la misma cuenta de Google con la que entraste</string>
     <string name="delete_account_too_many">Demasiados intentos. Espera unos minutos y vuelve a intentarlo</string>
@@ -890,12 +885,13 @@
     <string name="intro_next">Siguiente</string>
     <string name="intro_start">Empezar</string>
     <string name="intro_page_description">Página %1$d de %2$d</string>
+    <string name="intro_step">PASO %1$d DE %2$d</string>
     <string name="intro_1_title">Crea o únete a un grupo</string>
     <string name="intro_1_body">Organiza el Angelito de tu familia, tus amigos o tu trabajo, o únete al de alguien más con su código.</string>
     <string name="intro_2_title">Invita con el código</string>
     <string name="intro_2_body">Comparte el enlace, el código de 6 caracteres o el QR. Tú decides quién entra.</string>
-    <string name="intro_3_title">Sortea</string>
-    <string name="intro_3_body">Con 3 personas o más, el organizador hace el sorteo. Nadie se toca a sí mismo y nadie más ve el resultado.</string>
+    <string name="intro_3_title">Sortea con un toque</string>
+    <string name="intro_3_body">Cuando sean 3 o más, quien organiza toca \"Realizar sorteo\". Cada uno verá solo a quién le regala.</string>
     <string name="intro_4_title">Mira tu angelito y regala</string>
     <string name="intro_4_body">Abre tu angelito, mira su lista de deseos y prepara el regalo. ¡Te avisamos cuando se acerque el día!</string>
 

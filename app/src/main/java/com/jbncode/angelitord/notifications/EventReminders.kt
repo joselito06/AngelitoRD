@@ -80,7 +80,8 @@ class EventReminderScheduler @Inject constructor(
 /**
  * Muestra un recordatorio del evento. No lee nada de Firestore. [N-08]
  * Respeta el ajuste de notificaciones de la app y el permiso del teléfono (los revisa
- * showPushNotification), y no avisa si ya no es la misma sesión.
+ * showPushNotification), el interruptor "Recordatorios del evento" y no avisa si ya no es
+ * la misma sesión.
  */
 class EventReminderWorker(
     appContext: Context,
@@ -92,6 +93,7 @@ class EventReminderWorker(
     interface Dependencies {
         fun notifications(): NotificationManagerHelper
         fun auth(): FirebaseAuth
+        fun preferences(): PreferencesManager
     }
 
     override suspend fun doWork(): Result {
@@ -102,6 +104,8 @@ class EventReminderWorker(
         val days = inputData.getInt(KEY_DAYS_BEFORE, 0)
 
         if (userId == null || deps.auth().currentUser?.uid != userId) return Result.success()
+        // Configuración → Recordatorios del evento apagado
+        if (!deps.preferences().eventRemindersEnabled) return Result.success()
 
         val (title, body) = when (days) {
             1 -> applicationContext.getString(R.string.reminder_tomorrow_title) to
