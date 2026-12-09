@@ -332,6 +332,8 @@ class AuthViewModel @Inject constructor(
             }
             // Sin recordatorios de los grupos de esta cuenta en este teléfono [N-08]
             reminders.cancelAll()
+            // Al volver a entrar, Configuración lee user_settings de nuevo (1 vez)
+            preferencesManager.settingsSyncedUid = null
             firebaseAuth.signOut()
             _currentUser.value = null
             _authState.value = AuthState.Initial

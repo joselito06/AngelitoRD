@@ -50,6 +50,7 @@ private const val KEY_EVENT_REMINDERS_ENABLED = "event_reminders_enabled"
     private const val KEY_SHORT_HANDED_PREFIX = "short_handed_"
     private const val KEY_ADMIN_COUNTS_PREFIX = "admin_counts_"
     private const val KEY_COLOR_THEME = "color_theme"
+    private const val KEY_SETTINGS_SYNCED_UID = "settings_synced_uid"
     }
 
     /** Ya se quitaron el correo y el token del perfil público (una sola vez). [SD-05] */
@@ -369,6 +370,16 @@ private const val KEY_EVENT_REMINDERS_ENABLED = "event_reminders_enabled"
     var eventRemindersEnabled: Boolean
         get() = prefs.getBoolean(KEY_EVENT_REMINDERS_ENABLED, true)
         set(value) = prefs.edit().putBoolean(KEY_EVENT_REMINDERS_ENABLED, value).apply()
+
+    /**
+     * Uid cuyo user_settings ya se leyó de Firestore en esta sesión. Configuración solo lo lee
+     * la primera vez después de iniciar sesión; después usa lo local. Se borra al cerrar sesión.
+     */
+    var settingsSyncedUid: String?
+        get() = prefs.getString(KEY_SETTINGS_SYNCED_UID, null)
+        set(value) = prefs.edit().apply {
+            if (value == null) remove(KEY_SETTINGS_SYNCED_UID) else putString(KEY_SETTINGS_SYNCED_UID, value)
+        }.apply()
 
     // Ya se mostró la explicación para pedir el permiso de notificaciones [N-03]
     var notificationPermissionAsked: Boolean

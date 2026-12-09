@@ -100,7 +100,8 @@ class SettingsViewModel @Inject constructor(
     }
 
     /**
-     * Cargar configuraciones desde SharedPreferences Y Firestore
+     * Cargar configuraciones desde SharedPreferences y, solo la primera vez después de
+     * iniciar sesión, desde Firestore (1 lectura por sesión, no cada vez que se abre).
      */
     private fun loadSettings() {
         viewModelScope.launch {
@@ -114,8 +115,9 @@ class SettingsViewModel @Inject constructor(
                     debugModeEnabled = false
                 )
 
-                // 2. Sincronizar con Firestore (background)
+                // 2. Sincronizar con Firestore (background), solo si no se hizo en esta sesión
                 val userId = firebaseAuth.currentUser?.uid ?: return@launch
+                if (preferencesManager.settingsSyncedUid == userId) return@launch
 
                 val doc = firestore.collection("user_settings")
                     .document(userId)
@@ -147,6 +149,8 @@ class SettingsViewModel @Inject constructor(
                     // Si no hay configuraciones en Firestore, guardar las locales
                     saveSettingsToFirestore()
                 }
+                // Ya está sincronizado: hasta cerrar sesión se usa lo local
+                preferencesManager.settingsSyncedUid = userId
             } catch (e: Exception) {
                 // En caso de error, usar las configuraciones locales
                 android.util.Log.e("SettingsViewModel", "Error loading settings: ${e.message}")
