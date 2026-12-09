@@ -393,22 +393,17 @@
     <string name="location_add">Agregar ubicación del evento</string>
     <string name="location_edit">Editar ubicación</string>
     <string name="location_coordinates">%1$.6f, %2$.6f</string>
-    <string name="location_picker_title">Seleccionar ubicación</string>
-    <string name="location_close">Cerrar</string>
-    <string name="location_save">Guardar</string>
+    <!-- Elegir el lugar (ElegirLugar) [R-20, R-25] -->
     <string name="location_place_name">Nombre del lugar</string>
     <string name="location_place_name_placeholder">Ej: Casa de María</string>
-    <string name="location_address">Dirección</string>
-    <string name="location_address_placeholder">Ej: Calle Principal #123</string>
-    <string name="location_picker_coordinates">Coordenadas: %1$.6f, %2$.6f</string>
-    <string name="location_picker_hint">Mantén presionado en el mapa para seleccionar la ubicación</string>
-    <string name="location_marker_event">Ubicación del evento</string>
-    <string name="location_marker_selected">Ubicación seleccionada</string>
-    <string name="location_marker_mine">Mi ubicación</string>
-    <string name="location_my_location">Mi ubicación</string>
-    <string name="location_center">Centrar</string>
-    <string name="location_osm_note">🌍 Usando OpenStreetMap - Datos abiertos y gratuitos</string>
-    <string name="location_map_description">Mapa. Mantén presionado para elegir el lugar, o usa Mi ubicación</string>
+    <string name="location_back">Volver</string>
+    <string name="location_search_placeholder">Buscar dirección o lugar</string>
+    <string name="location_search">Buscar</string>
+    <string name="location_search_empty">No encontramos ese lugar. Prueba con otra dirección o mueve el mapa hasta el punto.</string>
+    <string name="location_search_error">No se pudo buscar. Revisa tu conexión e intenta de nuevo.</string>
+    <string name="location_go_my_location">Ir a mi ubicación</string>
+    <string name="location_use_place">Usar este lugar</string>
+    <string name="location_map_description">Mapa. Muévelo para poner el pin en el lugar del evento, o busca la dirección arriba</string>
 
     <!-- Detalle del grupo [UI-07] -->
     <string name="detail_loading">Cargando…</string>
@@ -638,7 +633,8 @@
     <string name="info_budget_value">RD$%1$s</string>
     <string name="info_google_maps">Google Maps</string>
     <string name="info_waze">Waze</string>
-    <string name="map_credit_osm">© OpenStreetMap</string>
+    <!-- Crédito obligatorio de los datos del mapa [R-24] -->
+    <string name="map_credit_osm">© OpenFreeMap © OpenStreetMap</string>
 
     <!-- Hoja de confirmación del sorteo (Etapa3-ConfirmarSorteo) [R-26] -->
     <string name="draw_sheet_title">¿Realizar el sorteo?</string>
@@ -662,16 +658,7 @@
 
     <!-- Mapa del evento en el detalle [UI-07] -->
     <string name="event_map_title">Ubicación del evento</string>
-    <string name="event_map_open">Abrir en una app de mapas</string>
-    <string name="event_map_copy">Copiar</string>
-    <string name="event_map_share">Compartir</string>
-    <string name="event_map_osm_note">🌍 Mapa de OpenStreetMap</string>
     <string name="event_map_marker">Evento</string>
-    <string name="event_map_clip_label">Dirección</string>
-    <string name="event_map_copied">Dirección copiada</string>
-    <string name="event_map_share_text">📍 %1$s\n%2$s\nVer en mapa:\n%3$s</string>
-    <string name="event_map_share_subject">Ubicación: %1$s</string>
-    <string name="event_map_share_chooser">Compartir ubicación</string>
 
     <!-- Compartir la app y soporte (ShareHelper) [UI-07] -->
     <string name="share_code_clip_label">Código de Angelito</string>

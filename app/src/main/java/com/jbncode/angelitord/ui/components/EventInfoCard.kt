@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,8 +28,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.viewinterop.AndroidView
-import androidx.core.content.res.ResourcesCompat
 import com.jbncode.angelitord.R
 import com.jbncode.angelitord.models.AngelitoGroup
 import com.jbncode.angelitord.ui.theme.cardBorder
@@ -39,14 +36,10 @@ import com.jbncode.angelitord.utils.formatBudget
 import com.jbncode.angelitord.utils.formatEventDay
 import com.jbncode.angelitord.utils.formatEventTime
 import com.jbncode.angelitord.utils.placeText
-import org.osmdroid.tileprovider.tilesource.TileSourceFactory
-import org.osmdroid.util.GeoPoint
-import org.osmdroid.views.MapView
-import org.osmdroid.views.overlay.Marker
 
 /**
  * Fecha, presupuesto, descripción y lugar en una tarjeta tonal (diseño `Grupo`) [R-13, R-19]:
- * mapa fijo (no se mueve) con el pin, nombre y dirección del lugar, y botones Google Maps y
+ * imagen fija del mapa (MapLibre + OpenFreeMap, en caché) con el pin, nombre y dirección del lugar, y botones Google Maps y
  * Waze. Sin coordenadas (grupos viejos con el lugar escrito a mano), solo el texto. [U-03]
  * Todo sale del grupo que ya está en pantalla: 0 lecturas.
  */
@@ -95,8 +88,6 @@ fun EventInfoCard(group: AngelitoGroup, modifier: Modifier = Modifier) {
         }
 
         if (hasMap) {
-            val lat = group.locationLatitude
-            val lon = group.locationLongitude
             if (hasFacts) HorizontalDivider(color = colors.cardBorder)
             Box(
                 modifier = Modifier
@@ -105,25 +96,14 @@ fun EventInfoCard(group: AngelitoGroup, modifier: Modifier = Modifier) {
                     .background(colors.surfaceContainerHigh)
                     .clearAndSetSemantics {}
             ) {
-                StaticMap(lat, lon)
-                // Encima del mapa: el mapa no recibe toques (es fijo) y la lista sí se
-                // puede deslizar empezando sobre él
-                Box(
-                    Modifier
-                        .matchParentSize()
-                        .pointerInput(Unit) {
-                            awaitPointerEventScope { while (true) awaitPointerEvent() }
-                        }
-                )
+                // Imagen fija (MapLibre + OpenFreeMap) guardada en caché: no se mueve ni
+                // vuelve a descargarse [R-19, R-20]
+                StaticMapImage(group.locationLatitude!!, group.locationLongitude!!, Modifier.fillMaxSize())
                 // Crédito siempre visible: los datos de OpenStreetMap lo exigen [R-24]
-                Text(
-                    text = stringResource(R.string.map_credit_osm),
-                    fontSize = 10.sp,
-                    color = colors.onSurfaceVariant,
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .background(colors.surface.copy(alpha = 0.85f))
-                        .padding(horizontal = 4.dp, vertical = 1.dp)
+                MapCredit(
+                    Modifier
+                        .align(Alignment.BottomStart)
+                        .padding(4.dp)
                 )
             }
         }
@@ -186,41 +166,6 @@ private fun MapButton(text: String, modifier: Modifier, onClick: () -> Unit) {
     ) {
         Text(text, fontSize = 14.sp, fontWeight = FontWeight.Medium, color = MaterialTheme.colorScheme.primary)
     }
-}
-
-/**
- * Mapa fijo de OpenStreetMap con el pin. No se puede mover ni tocar. Pendiente: cambiarlo por
- * una imagen de MapLibre + OpenFreeMap guardada en caché [R-20].
- */
-@Composable
-private fun StaticMap(lat: Double, lon: Double) {
-    AndroidView(
-        factory = { ctx ->
-            MapView(ctx).apply {
-                setTileSource(TileSourceFactory.MAPNIK)
-                setMultiTouchControls(false)
-                isClickable = false
-                isFocusable = false
-                zoomController.setVisibility(org.osmdroid.views.CustomZoomButtonsController.Visibility.NEVER)
-                val point = GeoPoint(lat, lon)
-                controller.setZoom(16.0)
-                controller.setCenter(point)
-                overlays.add(Marker(this).apply {
-                    position = point
-                    setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
-                    ResourcesCompat.getDrawable(resources, R.drawable.ic_location_pin, null)?.let { icon = it }
-                    setInfoWindow(null)
-                })
-            }
-        },
-        update = { map ->
-            val point = GeoPoint(lat, lon)
-            map.controller.setCenter(point)
-            (map.overlays.firstOrNull() as? Marker)?.position = point
-        },
-        onRelease = { it.onDetach() },
-        modifier = Modifier.fillMaxSize()
-    )
 }
 
 /** Cualquier app de mapas (intent geo:). Si no hay ninguna, OpenStreetMap en el navegador. */

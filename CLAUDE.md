@@ -17,7 +17,7 @@ Toda la interfaz y los mensajes para el usuario van **en español**.
 - Kotlin + Jetpack Compose (Material 3), un solo `MainActivity` con Navigation Compose.
 - Hilt para inyección de dependencias (`utils/FirebaseModule.kt`).
 - Firebase en el plan gratis **Spark**: Auth (correo/contraseña), Firestore, Cloud Messaging (solo anuncios desde la consola), Remote Config, Crashlytics, Analytics.
-- Mapas con OpenStreetMap (osmdroid). Anuncios con AdMob (IDs de prueba en `debug`, reales en `release`, en `app/build.gradle.kts`).
+- Mapas con MapLibre + OpenFreeMap (estilo en Remote Config: `map_style_url` / `map_style_url_dark`; imagen fija en caché en el detalle, búsqueda en `utils/PlaceSearch.kt`). Anuncios con AdMob (IDs de prueba en `debug`, reales en `release`, en `app/build.gradle.kts`).
 - minSdk 26, targetSdk 36. Paquete: `com.jbncode.angelitord`.
 
 ## Estructura
@@ -99,3 +99,8 @@ El detalle de cada fase está en `docs/requisitos.md`.
 - Mapa: MapLibre + OpenFreeMap (gratis, sin clave). Nunca Google Maps SDK ni servicios de pago.
 - Colores siempre desde `MaterialTheme.colorScheme`. Campos de texto siempre con `AngelitoTextField`.
 - Si cambias `firestore.rules`, actualiza `firestore-tests/` y `docs/reglas-de-negocio.md` y corre las pruebas.
+
+## Pendientes (pegar al final de CLAUDE.md y borrar este archivo)
+
+- Al terminar cada fase, lee `docs/pendientes.md` y recuérdale al dueño lo que siga sin marcar,
+  sobre todo quitar el token de depuración de App Check antes de publicar.

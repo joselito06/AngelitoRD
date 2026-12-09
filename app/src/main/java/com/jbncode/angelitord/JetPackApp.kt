@@ -6,6 +6,7 @@ import com.google.firebase.appcheck.FirebaseAppCheck
 import com.google.firebase.remoteconfig.FirebaseRemoteConfig
 import com.google.firebase.remoteconfig.FirebaseRemoteConfigSettings
 import com.jbncode.angelitord.notifications.GroupChangesWorker
+import com.jbncode.angelitord.utils.MapStyle
 import dagger.hilt.android.HiltAndroidApp
 
 @HiltAndroidApp
@@ -41,7 +42,10 @@ class JetPackApp : Application() {
         // Valores por defecto (coinciden con tu versionName actual)
         val defaultValues = mapOf(
             "min_version_required" to "1.0.0",
-            "latest_version" to "1.0.0"
+            "latest_version" to "1.0.0",
+            // Estilo del mapa (OpenFreeMap), cambiable sin publicar [R-20]
+            MapStyle.KEY_LIGHT to MapStyle.DEFAULT_LIGHT,
+            MapStyle.KEY_DARK to MapStyle.DEFAULT_DARK
         )
         remoteConfig.setDefaultsAsync(defaultValues)
 

@@ -53,7 +53,7 @@ import androidx.compose.ui.unit.dp
 import com.jbncode.angelitord.models.EventLocation
 import com.jbncode.angelitord.ui.components.AppTopBar
 import com.jbncode.angelitord.ui.components.LocationDisplayCard
-import com.jbncode.angelitord.ui.components.OSMLocationPickerDialog
+import com.jbncode.angelitord.ui.components.LocationPickerDialog
 import com.jbncode.angelitord.viewmodel.GroupUiState
 import com.jbncode.angelitord.viewmodel.GroupViewModel
 import com.google.firebase.auth.FirebaseAuth
@@ -239,9 +239,9 @@ fun CreateGroupScreen(
             }
         }
 
-        // ✅ Diálogo de ubicación con OSM
+        // Elegir el lugar: MapLibre + OpenFreeMap (ElegirLugar) [R-20]
         if (showLocationPicker) {
-            OSMLocationPickerDialog(
+            LocationPickerDialog(
                 initialLocation = eventLocation,
                 onDismiss = { showLocationPicker = false },
                 onLocationSelected = { location ->

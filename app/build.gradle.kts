@@ -111,8 +111,8 @@ dependencies {
     implementation(libs.androidx.adaptive.layout)
     implementation(libs.androidx.adaptive.navigation)
 
-    //
-    implementation(libs.openstreetmap.oms)
+    // Mapa: MapLibre + OpenFreeMap, sin clave ni facturación [R-20]
+    implementation(libs.maplibre.android)
     implementation("com.google.android.gms:play-services-location:21.3.0")
     implementation("org.json:json:20251224")
 

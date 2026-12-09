@@ -59,7 +59,6 @@ import com.jbncode.angelitord.ui.components.JoinRequestsCard
 import com.jbncode.angelitord.ui.components.DrawNoticeBanner
 import com.jbncode.angelitord.utils.hasUnseenDraw
 import com.jbncode.angelitord.utils.toDrawState
-import com.jbncode.angelitord.ui.components.OSMEventLocationCard
 import com.jbncode.angelitord.ui.components.MyWishlistCard
 import com.jbncode.angelitord.ui.components.QrCode
 import com.jbncode.angelitord.ui.components.ReceiverWishlist

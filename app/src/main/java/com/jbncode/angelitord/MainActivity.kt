@@ -109,7 +109,6 @@ import com.google.android.gms.ads.MobileAds
 import com.google.firebase.BuildConfig
 import com.google.firebase.auth.FirebaseAuth
 import dagger.hilt.android.AndroidEntryPoint
-import org.osmdroid.config.Configuration
 import androidx.activity.compose.BackHandler
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
@@ -180,12 +179,6 @@ class MainActivity : ComponentActivity() {
         // Inicializar AdMob
         MobileAds.initialize(this) {}
 
-        // Configurar OpenStreetMap
-        Configuration.getInstance().apply {
-            userAgentValue = "AngelitoRD/1.0"
-            osmdroidBasePath = cacheDir
-            osmdroidTileCache = cacheDir.resolve("osm_tiles")
-        }
         // Borde a borde [UI-02]: barras del sistema transparentes; cada pantalla aplica
         // los insets con el padding de su Scaffold.
         enableEdgeToEdge()
