@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import com.jbncode.angelitord.R
 import com.jbncode.angelitord.ui.components.AppTopBar
 import com.jbncode.angelitord.ui.components.WhatsApp
+import com.jbncode.angelitord.utils.AppInfo
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -89,11 +90,11 @@ fun HelpAndSupportScreen(
             ContactMethodCard(
                 icon = Icons.Default.Email,
                 title = stringResource(R.string.help_email),
-                subtitle = "soporte.angelitord@gmail.com",
+                subtitle = AppInfo.SUPPORT_EMAIL,
                 description = stringResource(R.string.help_email_response),
                 onClick = {
                     val intent = Intent(Intent.ACTION_SENDTO).apply {
-                        data = Uri.parse("mailto:soporte.angelitord@gmail.com")
+                        data = Uri.parse("mailto:${AppInfo.SUPPORT_EMAIL}")
                         putExtra(Intent.EXTRA_SUBJECT, context.getString(R.string.help_email_subject))
                     }
                     context.startActivity(intent)
@@ -148,17 +149,23 @@ fun HelpAndSupportScreen(
             listOf(
                 R.string.help_q_create to R.string.help_a_create,
                 R.string.help_q_invite to R.string.help_a_invite,
+                R.string.help_q_qr to R.string.help_a_qr,
                 R.string.help_q_requests to R.string.help_a_requests,
                 R.string.help_q_draw to R.string.help_a_draw,
                 R.string.help_q_redraw to R.string.help_a_redraw,
                 R.string.help_q_who_gives to R.string.help_a_who_gives,
                 R.string.help_q_exclusions to R.string.help_a_exclusions,
                 R.string.help_q_edit to R.string.help_a_edit,
+                R.string.help_q_complete to R.string.help_a_complete,
+                R.string.help_q_repeat_year to R.string.help_a_repeat_year,
+                R.string.help_q_directions to R.string.help_a_directions,
                 R.string.help_q_leave to R.string.help_a_leave,
                 R.string.help_q_transfer to R.string.help_a_transfer,
                 R.string.help_q_abandoned to R.string.help_a_abandoned,
                 R.string.help_q_reminders to R.string.help_a_reminders,
+                R.string.help_q_angelito_changed to R.string.help_a_angelito_changed,
                 R.string.help_q_many to R.string.help_a_many,
+                R.string.help_q_theme to R.string.help_a_theme,
                 R.string.help_q_free to R.string.help_a_free,
                 R.string.help_q_secure to R.string.help_a_secure,
                 R.string.help_q_delete to R.string.help_a_delete

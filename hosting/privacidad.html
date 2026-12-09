@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Política de privacidad · Angelito RD</title>
+  <meta name="description" content="Qué datos usa Angelito RD, para qué y quién los ve.">
+  <!-- Mismo texto que privacy_* en app/src/main/res/values/strings.xml. Si cambias uno, cambia el otro
+       y AppInfo.LEGAL_LAST_UPDATED. -->
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: #FFF8F6; --text: #231919; --muted: #534343; --primary: #A8102A;
+      --card: #FFDADB; --on-card: #40000A; --line: #D8C1C0;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #1A1111; --text: #F1DEDD; --muted: #D8C1C0; --primary: #FFB3B6;
+        --card: #8C0A22; --on-card: #FFDADB; --line: #534343;
+      }
+    }
+    body { margin: 0; background: var(--bg); color: var(--text); font: 16px/1.6 Roboto, system-ui, sans-serif; }
+    main { max-width: 42rem; margin: 0 auto; padding: 1.5rem 1.25rem 3rem; }
+    h1 { font-size: 1.75rem; line-height: 1.25; margin: 0 0 .25rem; }
+    h2 { font-size: 1.15rem; color: var(--primary); margin: 2rem 0 .5rem; }
+    ul { padding-left: 1.25rem; margin: .5rem 0; }
+    li { margin: .35rem 0; }
+    a { color: var(--primary); }
+    .updated { color: var(--muted); font-size: .875rem; margin: 0 0 1.5rem; }
+    .card { background: var(--card); color: var(--on-card); border-radius: 16px; padding: 1rem 1.25rem; }
+    .card p { margin: .25rem 0 0; }
+    footer { border-top: 1px solid var(--line); margin-top: 2.5rem; padding-top: 1rem; color: var(--muted); font-size: .875rem; }
+  </style>
+</head>
+<body>
+  <main>
+    <h1>Política de privacidad</h1>
+    <p class="updated">Última actualización: 9 de diciembre de 2026</p>
+
+    <div class="card">
+      <strong>Tu privacidad importa</strong>
+      <p>Aquí explicamos qué datos usa Angelito RD, para qué y quién los ve.</p>
+    </div>
+
+    <h2>1. Qué datos guardamos</h2>
+    <ul>
+      <li>Tu cuenta: nombre y correo. La contraseña la guarda Firebase Authentication y nosotros no la vemos. Si entras con Google, recibimos tu nombre y tu correo de Google.</li>
+      <li>Tus grupos: nombre, fecha, hora, lugar, presupuesto y descripción del evento; quiénes son miembros; las solicitudes de entrada y las personas bloqueadas; las parejas que no pueden tocarse; y tu lista de deseos.</li>
+      <li>El sorteo: a quién le regalas y cuándo lo viste.</li>
+      <li>Datos técnicos: el identificador de notificaciones de tu teléfono, el día en que abriste la app por última vez y tus preferencias de notificaciones.</li>
+    </ul>
+    <p>No guardamos tu ubicación: si tocas “Ir a mi ubicación” al elegir el lugar, solo se usa para mover el mapa. El escáner de QR revisa la imagen en tu teléfono y no pide permiso de cámara. El tema y el modo de colores se guardan solo en tu teléfono. No pedimos tu número, tus contactos, tus fotos ni datos de pago.</p>
+
+    <h2>2. Para qué los usamos</h2>
+    <ul>
+      <li>Para que la app funcione: crear grupos, aceptar solicitudes, hacer el sorteo y mostrarte tu angelito.</li>
+      <li>Para avisarte: avisos dentro de la app, la revisión de tus grupos que hace el teléfono un par de veces al día y los recordatorios 7 días y 1 día antes del evento. A veces mandamos anuncios generales de la app.</li>
+      <li>Para mejorar la app: estadísticas de uso y reportes de fallos.</li>
+      <li>Para mostrar anuncios, que mantienen la app gratis.</li>
+    </ul>
+    <p>No vendemos tus datos ni los usamos para otra cosa.</p>
+
+    <h2>3. Quién ve tus datos</h2>
+    <ul>
+      <li>Los miembros de tu grupo ven tu nombre, tu lista de deseos, los datos del evento y las parejas que no pueden tocarse.</li>
+      <li>El organizador ve, además, las solicitudes, las personas bloqueadas y quién ya abrió su angelito, pero no a quién le tocó cada uno.</li>
+      <li>A quién le regalas solo lo ves tú. Si el organizador revela el sorteo desde el día del evento, todo el grupo ve quién le regaló a quién.</li>
+      <li>Quien tiene el código del grupo ve una vista previa: nombre del grupo, quién organiza, cuántos miembros hay y la fecha.</li>
+      <li>Tu correo no se le muestra a nadie, ni al organizador.</li>
+    </ul>
+
+    <h2>4. Servicios de terceros</h2>
+    <p>Estos servicios tratan datos según sus propias políticas:</p>
+    <ul>
+      <li>Google Firebase (Authentication, Firestore, Cloud Messaging, Remote Config, Crashlytics, Analytics y App Check): guarda tu cuenta y tus grupos, envía anuncios generales, mide el uso, reporta fallos y comprueba que las solicitudes vienen de la app original.</li>
+      <li>Google AdMob: muestra anuncios y puede usar el identificador de publicidad del teléfono.</li>
+      <li>Google Play services: inicio de sesión con Google y escáner de QR.</li>
+      <li>OpenFreeMap y OpenStreetMap: OpenFreeMap muestra el mapa. Si tu teléfono no encuentra una dirección, el texto que buscaste se envía a Nominatim (OpenStreetMap). No reciben tu nombre ni datos de tu cuenta.</li>
+      <li>Google Maps y Waze: si tocas esos botones, reciben las coordenadas del lugar del evento.</li>
+    </ul>
+    <p>Los servidores de Google pueden estar fuera de la República Dominicana.</p>
+
+    <h2>5. Seguridad</h2>
+    <ul>
+      <li>Todo viaja cifrado entre tu teléfono y los servidores.</li>
+      <li>Las reglas de la base de datos solo dejan leer un grupo a sus miembros, y cada persona solo puede leer su propio sorteo.</li>
+      <li>Ningún sistema es perfecto: cuida tu contraseña y cierra sesión en teléfonos prestados. Si pasa algo que afecte tus datos, te avisaremos en la app.</li>
+    </ul>
+
+    <h2>6. Cuánto tiempo los guardamos</h2>
+    <ul>
+      <li>Mientras tengas la cuenta.</li>
+      <li>Al eliminar la cuenta se borran enseguida tu cuenta y tus datos. En los grupos ya sorteados quedas como “Usuario eliminado”, sin nombre, para no romper el intercambio. Si organizabas un grupo, la administración pasa al miembro más antiguo.</li>
+      <li>Un grupo se borra cuando el organizador lo elimina.</li>
+      <li>Las estadísticas y los reportes de fallos los guarda Google según sus propios plazos.</li>
+    </ul>
+
+    <h2>7. Lo que puedes hacer</h2>
+    <ul>
+      <li>Cambiar tu nombre en Perfil.</li>
+      <li>Apagar los avisos y los recordatorios en Configuración &gt; Notificaciones.</li>
+      <li>Apagar las estadísticas en Configuración &gt; Privacidad &gt; Estadísticas de uso.</li>
+      <li>Restablecer o desactivar el identificador de publicidad en los ajustes de Google de tu teléfono.</li>
+      <li>Eliminar tu cuenta en Configuración &gt; Zona peligrosa &gt; Eliminar cuenta.</li>
+      <li>Pedirnos una copia de tus datos o que los corrijamos, según la Ley 172-13 de la República Dominicana, escribiendo al correo de soporte.</li>
+    </ul>
+
+    <h2>8. Menores de edad</h2>
+    <p>Angelito RD es para personas de 13 años o más. Si un menor de 13 años creó una cuenta, su madre, padre o tutor puede escribirnos y la borramos.</p>
+
+    <h2>9. Cambios a esta política</h2>
+    <p>Si la cambiamos, actualizamos la fecha de arriba y, si el cambio es importante, te avisamos en la app.</p>
+
+    <h2>10. Contacto</h2>
+    <p>Escríbenos a <a href="mailto:soporte.angelitord@gmail.com">soporte.angelitord@gmail.com</a> o desde la app en Configuración &gt; Ayuda y soporte. Respondemos en 24 a 48 horas.</p>
+
+    <div class="card" style="margin-top: 2rem">
+      <strong>Nuestro compromiso</strong>
+      <p>No vendemos tus datos y solo pedimos lo necesario para organizar tu Angelito.</p>
+    </div>
+
+    <footer>Angelito RD · <a href="terminos.html">Términos y condiciones</a></footer>
+  </main>
+</body>
+</html>

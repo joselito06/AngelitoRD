@@ -59,6 +59,7 @@ import com.jbncode.angelitord.models.MyJoinRequest
 import com.jbncode.angelitord.ui.components.GroupNoticeBanners
 import com.jbncode.angelitord.ui.components.NoticeBanner
 import com.jbncode.angelitord.utils.GroupNotices
+import com.jbncode.angelitord.utils.AppInfo
 import com.jbncode.angelitord.utils.formatEventDate
 import com.jbncode.angelitord.ui.components.AppTopBarWithLogo
 import com.jbncode.angelitord.ui.components.DrawNoticeBanner
@@ -1289,17 +1290,12 @@ fun ForceUpdateDialog(context: Context) {
             TextButton(
                 modifier = Modifier.fillMaxWidth(),
                 onClick = {
-                    /*val emailIntent = Intent(Intent.ACTION_SENDTO).apply {
-                        data = Uri.parse("mailto:soporte.angelito@gmail.com")
-                        putExtra(Intent.EXTRA_SUBJECT, "Problema con actualización - Angelito RD")
-                        putExtra(Intent.EXTRA_TEXT, "Hola, tengo problemas para actualizar a la versión $minVersion. Mi versión actual es ${R.string.app_version_name}.")
-                    }*/
                     // Codificamos el texto para que Gmail lo reconozca correctamente
                     val subject = Uri.encode(context.getString(R.string.update_email_subject))
                     val body = Uri.encode(context.getString(R.string.update_email_body, minVersion, versionIns))
 
                     // Construimos la URI completa con el esquema mailto
-                    val uriString = "mailto:soporte.angelito@gmail.com?subject=$subject&body=$body"
+                    val uriString = "mailto:${AppInfo.SUPPORT_EMAIL}?subject=$subject&body=$body"
 
                     val emailIntent = Intent(Intent.ACTION_SENDTO).apply {
                         data = Uri.parse(uriString)

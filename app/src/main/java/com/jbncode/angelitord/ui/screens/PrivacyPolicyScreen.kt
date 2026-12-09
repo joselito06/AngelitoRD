@@ -15,8 +15,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.jbncode.angelitord.R
 import com.jbncode.angelitord.ui.components.AppTopBar
-import java.text.SimpleDateFormat
-import java.util.*
+import com.jbncode.angelitord.utils.AppInfo
 
 /** Secciones en orden: título y texto, en strings.xml [UI-07] */
 private val privacySections = listOf(
@@ -38,8 +37,7 @@ fun PrivacyPolicyScreen(
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val lastUpdated = SimpleDateFormat("dd 'de' MMMM 'de' yyyy", Locale("es", "DO"))
-        .format(Date())
+    val lastUpdated = AppInfo.LEGAL_LAST_UPDATED
 
     Scaffold(
         topBar = {
@@ -92,7 +90,12 @@ fun PrivacyPolicyScreen(
             privacySections.forEach { (title, content) ->
                 PrivacySection(
                     title = stringResource(title),
-                    content = stringResource(content)
+                    // La sección de contacto lleva el único correo de soporte
+                    content = if (content == R.string.privacy_10_body) {
+                        stringResource(content, AppInfo.SUPPORT_EMAIL)
+                    } else {
+                        stringResource(content)
+                    }
                 )
             }
 

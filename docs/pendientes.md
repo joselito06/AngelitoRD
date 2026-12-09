@@ -8,11 +8,13 @@ Claude Agent: lee este archivo al terminar cada fase y recuérdale al dueño los
 - [ ] Confirmar App Check en la app de producción: Play Integrity configurado y, cuando las métricas
       muestren casi todo verificado, activar "Aplicar" para Firestore.
 - [ ] SHA-256 de producción en `hosting/.well-known/assetlinks.json` (hoy está en ceros) y desplegar Hosting.
-- [ ] Publicar la política de privacidad en Firebase Hosting (por ejemplo `/privacidad`) y poner ese enlace en Google Play.
-- [ ] Un solo correo de soporte en toda la app (hoy hay cuatro distintos).
+- [ ] Publicar la política de privacidad en Firebase Hosting y poner ese enlace en Google Play. Las páginas ya
+      están en `hosting/privacidad.html` y `hosting/terminos.html`: falta `firebase deploy --only hosting --project prod`
+      y poner `https://angelitord.web.app/privacidad.html` en Play Console.
+- [x] Un solo correo de soporte en toda la app: `AppInfo.SUPPORT_EMAIL` (soporte.angelitord@gmail.com).
 - [ ] Orden de publicación: app + `min_version_required` → reglas → migraciones con `--project`.
 - [ ] Borrar la clave de cuenta de servicio después de las migraciones.
-- [ ] Política de privacidad: mencionar que el mapa usa OpenFreeMap y que, si el teléfono no encuentra
+- [x] Política de privacidad: mencionar que el mapa usa OpenFreeMap y que, si el teléfono no encuentra
       una dirección, el texto buscado se envía a Nominatim (OpenStreetMap). Sin datos de la cuenta.
 - [ ] (Opcional) Crear `map_style_url` y `map_style_url_dark` en Remote Config solo si se quiere cambiar
       el estilo del mapa; si no existen, la app usa OpenFreeMap liberty y dark.

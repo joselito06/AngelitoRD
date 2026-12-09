@@ -180,7 +180,7 @@
     <string name="request_rejected_title">Solicitud rechazada</string>
     <string name="request_rejected_body">El organizador de “%1$s” rechazó tu solicitud.</string>
     <string name="join_help_title">¿Dónde está el código?</string>
-    <string name="join_help_body">El organizador lo ve en el grupo, en “Invitar amigos”, y te lo puede mandar por WhatsApp, SMS, correo o cualquier app.</string>
+    <string name="join_help_body">El organizador lo ve en su grupo, en la pantalla “Invitar al grupo”, y te lo puede mandar por WhatsApp, SMS, correo o cualquier app.</string>
 
     <!-- Código en el grupo (admin) [E-02, E-14] -->
     <string name="invite_code_label">Código para unirse</string>
@@ -761,7 +761,7 @@
     <string name="theme_device">Colores del teléfono</string>
     <string name="theme_device_note">Android 12 o más nuevo</string>
     <string name="appearance_storage_title">Cómo se guarda</string>
-    <string name="appearance_storage_body">Solo en este teléfono. No usa lecturas de Firebase ni cuesta nada.</string>
+    <string name="appearance_storage_body">Se guarda solo en este teléfono.</string>
     <string name="settings_version">Versión %1$s</string>
     <string name="settings_terms">Términos y condiciones</string>
     <string name="settings_privacy">Política de privacidad</string>
@@ -828,56 +828,68 @@
     <string name="help_faq">Preguntas frecuentes</string>
     <string name="help_faq_expanded">Abierta</string>
     <string name="help_faq_collapsed">Cerrada</string>
-    <!-- Preguntas frecuentes, según docs/reglas-de-negocio.md [T-05] -->
+    <!-- Preguntas frecuentes, según docs/reglas-de-negocio.md [T-05]. El orden está en HelpAndSupportScreen. -->
     <string name="help_q_create">¿Cómo creo un grupo?</string>
-    <string name="help_a_create">En la pantalla principal toca “Crear grupo” (o el botón “+” si ya tienes grupos). Escribe el nombre y, si quieres, el presupuesto, la fecha y el lugar del evento. Quedas como organizador.</string>
+    <string name="help_a_create">En Mis grupos toca “Nuevo grupo” (o “Crear grupo” si todavía no tienes ninguno). Escribe el nombre y, si quieres, el presupuesto, la fecha, la hora y el lugar del evento. Quedas como organizador.</string>
     <string name="help_q_invite">¿Cómo invito personas a mi grupo?</string>
-    <string name="help_a_invite">En tu grupo toca “Invitar amigos” y comparte el enlace, el código de 6 caracteres o el QR. Quien lo use te manda una solicitud y tú decides si entra. Si el código llega a quien no debe, genera uno nuevo: el anterior deja de funcionar.</string>
+    <string name="help_a_invite">En tu grupo toca “Compartir por WhatsApp” o “Mostrar código QR y más opciones” (cuando ya son 3, “Invitar a más personas”). Ahí están el enlace, el código de 6 caracteres y el QR. Quien los use te manda una solicitud y tú decides si entra. Si el código llega a quien no debe, toca “Generar código nuevo” en el menú del grupo: el anterior deja de funcionar.</string>
+    <string name="help_q_qr">¿Cómo me uno con el QR?</string>
+    <string name="help_a_qr">Toca “Unirme” y luego “Abrir el escáner”, y apunta al QR que te muestra quien organiza. No hace falta dar permiso de cámara: la imagen se revisa en tu teléfono. También puedes escanearlo con la cámara del teléfono, tocar el enlace que te mandaron o escribir el código de 6 caracteres.</string>
     <string name="help_q_requests">¿Por qué tengo que esperar a que me acepten?</string>
-    <string name="help_a_requests">Para que solo entre quien el organizador conoce. Con el código ves una vista previa del grupo y mandas la solicitud; mientras esperas la ves en tu pantalla principal y puedes cancelarla. Si te rechazan puedes volver a pedir, salvo que te bloqueen. Al hacer el sorteo o bloquear el grupo, las solicitudes pendientes se cancelan.</string>
+    <string name="help_a_requests">Para que solo entre quien el organizador conoce. Con el código ves una vista previa del grupo y tocas “Solicitar unirme”; mientras esperas, la ves en Mis grupos y puedes cancelarla. Si te rechazan puedes volver a pedir, salvo que te bloqueen. Al hacer el sorteo o bloquear el grupo, las solicitudes pendientes se cancelan.</string>
     <string name="help_q_draw">¿Cómo se hace el sorteo?</string>
     <string name="help_a_draw">Cuando hay al menos 3 participantes, el organizador toca “Realizar sorteo”. Cada persona le regala a otra, nadie se toca a sí mismo y todos dan y reciben. Al sortear, el grupo se cierra para personas nuevas.</string>
     <string name="help_q_redraw">¿Se puede repetir el sorteo?</string>
-    <string name="help_a_redraw">Sí. El organizador puede disolverlo y sortear de nuevo hasta el día del evento, mientras no se haya revelado. Antes de disolver, la app le dice cuántos ya vieron su angelito, y a todos les llega un aviso.</string>
+    <string name="help_a_redraw">Sí. El organizador toca “Disolver sorteo” en el menú y sortea de nuevo, hasta el día del evento mientras no se haya revelado. Antes de disolver, la app le dice cuántos ya vieron su angelito, y a todos les llega un aviso.</string>
     <string name="help_q_who_gives">¿Alguien puede ver a quién le tocó a quién?</string>
-    <string name="help_a_who_gives">No. Cada persona solo ve a quién le regala, y ni el organizador puede ver el sorteo en la app: solo ve quién ya abrió su angelito. Desde el día del evento, el organizador puede revelar la lista completa para todos.</string>
+    <string name="help_a_who_gives">No. Cada persona solo ve a quién le regala, y ni el organizador puede ver el sorteo en la app: solo ve quién ya abrió su angelito. Desde el día del evento, el organizador puede tocar “Revelar quién le regaló a quién” para que todos vean la lista completa.</string>
     <string name="help_q_exclusions">¿Puedo evitar que a una pareja le toque entre sí?</string>
     <string name="help_a_exclusions">Sí. Antes del sorteo, el organizador marca las parejas que no pueden tocarse en “Opciones del sorteo”. Ahí también puede elegir “Solo organizo” para no participar.</string>
     <string name="help_q_edit">¿Se puede cambiar el grupo después de crearlo?</string>
-    <string name="help_a_edit">Sí. El organizador puede cambiar el nombre, la fecha, el lugar, el presupuesto y la descripción, también después del sorteo; a los miembros les llega un aviso. Para cambiar quién participa hay que disolver el sorteo.</string>
+    <string name="help_a_edit">Sí. El organizador toca “Editar grupo” en el menú y puede cambiar el nombre, la fecha, la hora, el lugar, el presupuesto y la descripción, también después del sorteo; a los miembros les llega un aviso. Para cambiar quién participa hay que disolver el sorteo.</string>
+    <string name="help_q_complete">¿Cómo se termina el intercambio?</string>
+    <string name="help_a_complete">Desde el día del evento, el organizador puede tocar “Revelar quién le regaló a quién” para que todos lo vean, y después “Marcar como completado”. Si nadie lo marca, el grupo se completa solo 7 días después del evento (o 60 días después del sorteo si no tiene fecha). Al completarse pasa a Archivados y cualquiera puede salir.</string>
+    <string name="help_q_repeat_year">¿Podemos repetir el Angelito el próximo año?</string>
+    <string name="help_a_repeat_year">Sí. Cuando el grupo está completado, el organizador toca “Repetir el próximo año”. Se crea un grupo nuevo con el mismo nombre, presupuesto, hora, lugar y la fecha un año después, pero sin miembros: comparte el código nuevo para que cada uno vuelva a entrar.</string>
+    <string name="help_q_directions">¿Cómo llego al lugar del evento?</string>
+    <string name="help_a_directions">Si el organizador puso el lugar en el mapa, en el grupo verás el mapa con los botones “Google Maps” y “Waze”. Tócalos para abrir la ruta en esa app.</string>
     <string name="help_q_leave">¿Puedo salir de un grupo?</string>
-    <string name="help_a_leave">Antes del sorteo, cuando quieras. Después del sorteo no, porque se rompería la cadena de regalos: podrás salir 7 días después del evento, o 60 días después del sorteo si el grupo no tiene fecha.</string>
+    <string name="help_a_leave">Antes del sorteo, cuando quieras: toca “Salir del grupo” en el menú. Después del sorteo no, porque se rompería la cadena de regalos: podrás salir cuando el grupo se complete (lo marca el organizador, o pasan 7 días después del evento, o 60 días después del sorteo si el grupo no tiene fecha).</string>
     <string name="help_q_transfer">¿Puedo dejar de ser el organizador?</string>
     <string name="help_a_transfer">Sí. En el menú del grupo toca “Pasar administración”. Si sales del grupo, eliges a quién pasársela; si no eliges, pasa al miembro más antiguo. Si ya se hizo el sorteo, sigues participando y solo dejas la administración.</string>
     <string name="help_q_abandoned">¿Qué pasa si el organizador desaparece?</string>
-    <string name="help_a_abandoned">Si no abre la app en 30 días y el evento no ha pasado, cualquier miembro puede tocar “Reclamar administración” y seguir organizando. Si el evento ya pasó, el grupo se completa y cualquiera puede salir.</string>
+    <string name="help_a_abandoned">Si no abre la app en 30 días y el evento no ha pasado, cualquier miembro puede tocar “Reclamar administración” y seguir organizando. Si el evento pasó hace más de 7 días, el grupo se completa solo y cualquiera puede salir.</string>
     <string name="help_q_reminders">¿Me avisan antes del evento?</string>
-    <string name="help_a_reminders">Sí: 7 días y 1 día antes, a las 9:00 a. m., si tienes las notificaciones activadas. También te avisamos cuando se hace el sorteo.</string>
+    <string name="help_a_reminders">Sí: 7 días y 1 día antes, a las 9:00 a. m., si tienes encendido “Recordatorios del evento” en Configuración. También te avisamos cuando se hace el sorteo o llegan solicitudes; esos avisos pueden tardar unas horas, porque la app revisa tus grupos un par de veces al día.</string>
+    <string name="help_q_angelito_changed">¿Por qué me salió “Tu angelito cambió”?</string>
+    <string name="help_a_angelito_changed">La persona a la que le regalabas eliminó su cuenta. La app te pasó a quien ella le regalaba, sin que nadie vea el sorteo. Toca “Ver mi angelito” para saber a quién le regalas ahora. Si no se pudo arreglar solo, pídele al organizador que toque “Rehacer el sorteo”.</string>
     <string name="help_q_many">¿Puedo estar en varios grupos?</string>
-    <string name="help_a_many">¡Sí! Puedes estar en tantos grupos como quieras. Los que ya terminaron pasan a “Archivados”, al final de tu lista.</string>
+    <string name="help_a_many">¡Sí! Puedes estar en tantos grupos como quieras. Los que ya terminaron pasan a “Archivados”, al final de tu lista, y puedes ocultarlos con “Ocultar de mi lista”.</string>
+    <string name="help_q_theme">¿Puedo cambiar los colores o usar el modo oscuro?</string>
+    <string name="help_a_theme">Sí. Ve a Configuración &gt; Tema y colores. Elige un tema (Navidad clásica, Pino y nieve, Dorado de noche o Colores del teléfono) y el modo Claro, Oscuro o Sistema. Se guarda solo en este teléfono.</string>
     <string name="help_q_free">¿La aplicación es gratis?</string>
     <string name="help_a_free">Sí. Angelito RD es gratuita y se mantiene con anuncios.</string>
     <string name="help_q_secure">¿Mis datos están seguros?</string>
-    <string name="help_a_secure">Solo los miembros de un grupo pueden verlo, y tu correo no se le muestra a nadie. La lista de deseos y las exclusiones las ven los miembros del grupo. Lee la Política de Privacidad para más detalles.</string>
+    <string name="help_a_secure">Solo los miembros de un grupo pueden verlo, y tu correo no se le muestra a nadie, ni al organizador. A quién le regalas solo lo ves tú. La lista de deseos y las parejas que no pueden tocarse las ven los miembros del grupo. Lee la Política de privacidad para más detalles.</string>
     <string name="help_q_delete">¿Cómo elimino mi cuenta?</string>
     <string name="help_a_delete">Ve a Configuración &gt; Zona peligrosa &gt; Eliminar cuenta. Se borran tus datos; en los grupos ya sorteados aparecerás como “Usuario eliminado” para no romper el intercambio. No se puede deshacer.</string>
 
     <!-- Guía "Cómo funciona" [T-04] -->
     <string name="guide_title">Cómo funciona</string>
     <string name="guide_create">Crear</string>
-    <string name="guide_create_body">Crea un grupo con nombre y, si quieres, fecha, lugar y presupuesto. Quedas como organizador.</string>
+    <string name="guide_create_body">Toca “Nuevo grupo” y ponle nombre y, si quieres, fecha, hora, lugar y presupuesto. Quedas como organizador.</string>
     <string name="guide_invite">Invitar</string>
-    <string name="guide_invite_body">Comparte el enlace, el código o el QR desde “Invitar amigos”.</string>
+    <string name="guide_invite_body">Comparte el enlace, el código o el QR desde “Mostrar código QR y más opciones” en tu grupo. Los demás entran desde “Unirme”.</string>
     <string name="guide_requests">Solicitudes</string>
-    <string name="guide_requests_body">Quien usa el código manda una solicitud. El organizador la acepta, la rechaza o bloquea a la persona.</string>
+    <string name="guide_requests_body">Quien usa el código toca “Solicitar unirme”. El organizador la acepta, la rechaza o toca “Rechazar y bloquear”.</string>
     <string name="guide_draw">Sorteo</string>
-    <string name="guide_draw_body">Con 3 participantes o más, el organizador sortea. Puede marcar parejas que no se toquen y disolver el sorteo hasta el día del evento.</string>
+    <string name="guide_draw_body">Con 3 participantes o más, el organizador toca “Realizar sorteo”. Antes puede marcar parejas que no se toquen en “Opciones del sorteo”, y puede disolverlo hasta el día del evento.</string>
     <string name="guide_angelito">Mi angelito</string>
-    <string name="guide_angelito_body">Toca “Ver mi angelito”: solo tú ves a quién le regalas. El día del evento, el organizador puede revelar la lista completa.</string>
+    <string name="guide_angelito_body">Toca “Ver mi angelito”: solo tú ves a quién le regalas. Desde el día del evento, el organizador puede revelar la lista completa y marcar el grupo como completado.</string>
     <string name="guide_wishlist">Lista de deseos</string>
-    <string name="guide_wishlist_body">Escribe qué te gustaría recibir. Quien te regala la ve junto a tu nombre.</string>
+    <string name="guide_wishlist_body">En tu grupo, en “Mi lista de deseos”, escribe qué te gustaría recibir. Quien te regala la ve junto a tu nombre.</string>
     <string name="guide_leave">Salir y pasar la administración</string>
-    <string name="guide_leave_body">Antes del sorteo puedes salir cuando quieras; después, cuando el grupo se complete. El organizador puede pasarle la administración a otro miembro.</string>
+    <string name="guide_leave_body">Antes del sorteo puedes salir cuando quieras con “Salir del grupo”; después, cuando el grupo se complete. El organizador puede tocar “Pasar administración” para dejársela a otro miembro.</string>
     <string name="guide_show_intro">Ver la introducción otra vez</string>
 
     <!-- Introducción de la primera vez [T-01] -->
@@ -891,7 +903,7 @@
     <string name="intro_2_title">Invita con el código</string>
     <string name="intro_2_body">Comparte el enlace, el código de 6 caracteres o el QR. Tú decides quién entra.</string>
     <string name="intro_3_title">Sortea con un toque</string>
-    <string name="intro_3_body">Cuando sean 3 o más, quien organiza toca \"Realizar sorteo\". Cada uno verá solo a quién le regala.</string>
+    <string name="intro_3_body">Cuando sean 3 o más, quien organiza toca “Realizar sorteo”. Cada uno verá solo a quién le regala.</string>
     <string name="intro_4_title">Mira tu angelito y regala</string>
     <string name="intro_4_body">Abre tu angelito, mira su lista de deseos y prepara el regalo. ¡Te avisamos cuando se acerque el día!</string>
 
@@ -908,57 +920,58 @@
     <!-- Textos legales (comunes) [UI-07] -->
     <string name="legal_last_updated">Última actualización: %1$s</string>
 
-    <!-- Términos y Condiciones [UI-07] -->
-    <string name="terms_title">Términos y Condiciones</string>
-    <string name="terms_1_title">1. Aceptación de los Términos</string>
-    <string name="terms_1_body">Al acceder y utilizar Angelito RD (“la Aplicación”), usted acepta estar sujeto a estos Términos y Condiciones. Si no está de acuerdo con alguna parte de estos términos, no debe utilizar la Aplicación.\n\nLa Aplicación está diseñada para facilitar la organización de intercambios de regalos entre usuarios (“Angelitos”). El uso de esta aplicación es completamente voluntario y gratuito.</string>
-    <string name="terms_2_title">2. Uso de la Aplicación</string>
-    <string name="terms_2_body">2.1. Debe tener al menos 13 años de edad para usar esta Aplicación.\n\n2.2. Es responsable de mantener la confidencialidad de su cuenta y contraseña.\n\n2.3. Se compromete a proporcionar información veraz y actualizada al registrarse.\n\n2.4. No debe usar la Aplicación para actividades ilegales o no autorizadas.\n\n2.5. No debe intentar obtener acceso no autorizado a cualquier parte de la Aplicación.</string>
-    <string name="terms_3_title">3. Grupos y Sorteos</string>
-    <string name="terms_3_body">3.1. Puede crear grupos para organizar intercambios de regalos.\n\n3.2. Como administrador de un grupo, es responsable de la gestión del mismo.\n\n3.3. Los sorteos se realizan de forma aleatoria y automática.\n\n3.4. Una vez realizado un sorteo, no se puede deshacer automáticamente.\n\n3.5. La Aplicación no es responsable de los intercambios físicos de regalos entre usuarios.</string>
-    <string name="terms_4_title">4. Privacidad y Datos</string>
-    <string name="terms_4_body">4.1. Recopilamos y procesamos sus datos según nuestra Política de Privacidad.\n\n4.2. Sus datos se almacenan de forma segura en servidores de Firebase.\n\n4.3. No compartimos sus datos personales con terceros sin su consentimiento.\n\n4.4. Puede solicitar la eliminación de sus datos en cualquier momento.</string>
-    <string name="terms_5_title">5. Contenido del Usuario</string>
-    <string name="terms_5_body">5.1. Usted conserva todos los derechos sobre el contenido que publica.\n\n5.2. Al publicar contenido, nos otorga permiso para almacenarlo y mostrarlo.\n\n5.3. No debe publicar contenido ofensivo, ilegal o que infrinja derechos de terceros.\n\n5.4. Nos reservamos el derecho de eliminar contenido inapropiado.</string>
-    <string name="terms_6_title">6. Limitación de Responsabilidad</string>
-    <string name="terms_6_body">6.1. La Aplicación se proporciona “tal cual” sin garantías de ningún tipo.\n\n6.2. No somos responsables de pérdidas o daños derivados del uso de la Aplicación.\n\n6.3. No garantizamos que la Aplicación esté libre de errores o interrupciones.\n\n6.4. No somos responsables de disputas entre usuarios respecto a los regalos.</string>
-    <string name="terms_7_title">7. Modificaciones</string>
-    <string name="terms_7_body">7.1. Nos reservamos el derecho de modificar estos términos en cualquier momento.\n\n7.2. Las modificaciones entrarán en vigor al ser publicadas en la Aplicación.\n\n7.3. El uso continuado de la Aplicación constituye aceptación de los nuevos términos.</string>
-    <string name="terms_8_title">8. Terminación</string>
-    <string name="terms_8_body">8.1. Puede dejar de usar la Aplicación en cualquier momento.\n\n8.2. Podemos suspender o terminar su acceso si viola estos términos.\n\n8.3. Puede solicitar la eliminación permanente de su cuenta desde la configuración.</string>
-    <string name="terms_9_title">9. Ley Aplicable</string>
-    <string name="terms_9_body">Estos términos se rigen por las leyes de la República Dominicana. Cualquier disputa se resolverá en los tribunales competentes de Santo Domingo.</string>
+    <!-- Términos y condiciones [UI-07]. Mismo texto en hosting/terminos.html: si cambias uno, cambia el otro
+         y AppInfo.LEGAL_LAST_UPDATED. %1$s = AppInfo.SUPPORT_EMAIL -->
+    <string name="terms_title">Términos y condiciones</string>
+    <string name="terms_1_title">1. Aceptación</string>
+    <string name="terms_1_body">Al crear una cuenta o usar Angelito RD aceptas estos términos y la Política de privacidad. Si no estás de acuerdo, no uses la app.</string>
+    <string name="terms_2_title">2. Qué es Angelito RD</string>
+    <string name="terms_2_body">Una app gratuita para organizar intercambios de regalos (Angelito o amigo secreto): crear el grupo, invitar, hacer el sorteo y recordar la fecha.\n\nLa app no compra, vende ni entrega regalos, y no maneja dinero. El presupuesto que se pone en el grupo es solo una guía.</string>
+    <string name="terms_3_title">3. Tu cuenta</string>
+    <string name="terms_3_body">• Debes tener 13 años o más.\n• Usa un nombre que tus grupos reconozcan y un correo que sea tuyo.\n• Cuida tu contraseña: eres responsable de lo que se haga con tu cuenta.\n• Puedes cambiar tu nombre en Perfil.</string>
+    <string name="terms_4_title">4. Grupos y organizador</string>
+    <string name="terms_4_body">• Quien crea un grupo lo organiza: acepta o rechaza solicitudes, hace el sorteo, edita el grupo y puede eliminarlo.\n• Nadie entra sin que el organizador lo acepte. Comparte el código solo con personas que conoces.\n• El organizador puede pasar la administración a otro miembro. Si no abre la app en 30 días antes del evento, otro miembro puede reclamarla.\n• La fecha, el lugar y el presupuesto los acuerda el grupo; la app solo los muestra.</string>
+    <string name="terms_5_title">5. El sorteo</string>
+    <string name="terms_5_body">• Es al azar: nadie se toca a sí mismo, todos dan y reciben, y se respetan las parejas que no pueden tocarse.\n• El organizador puede disolverlo y repetirlo hasta el día del evento, mientras no se haya revelado.\n• Después del sorteo no se puede salir del grupo hasta que se complete: cuando el organizador lo marca, 7 días después del evento, o 60 días después del sorteo si no tiene fecha.\n• El sorteo se hace en el teléfono de quien organiza y la app no se lo muestra. No podemos garantizar el secreto si alguien usa una versión modificada de la app.</string>
+    <string name="terms_6_title">6. Uso correcto y contenido</string>
+    <string name="terms_6_body">• Lo que escribes (nombres de grupos, descripciones, listas de deseos) es tuyo y eres responsable de ello. Nos das permiso para guardarlo y mostrarlo a tus grupos.\n• No publiques contenido ofensivo o ilegal, ni datos de otras personas sin su permiso.\n• No intentes entrar a grupos ajenos, ver sorteos que no te tocan ni afectar el funcionamiento de la app.\n• Podemos borrar contenido o cuentas que no cumplan estos términos.</string>
+    <string name="terms_7_title">7. Anuncios y servicios de terceros</string>
+    <string name="terms_7_body">La app es gratis y se mantiene con anuncios de Google AdMob. Usa servicios de Google (Firebase y Google Play services) y los mapas de OpenFreeMap y OpenStreetMap. Los botones “Google Maps” y “Waze” abren esas apps. Cada servicio tiene sus propias condiciones.</string>
+    <string name="terms_8_title">8. Responsabilidad</string>
+    <string name="terms_8_body">• La app se ofrece tal como está. Hacemos lo posible para que funcione bien, pero no garantizamos que nunca tenga errores o interrupciones.\n• Los avisos y recordatorios pueden llegar con retraso: Android decide cuándo revisa la app tus grupos.\n• No somos responsables de los regalos, de lo que cada quien gaste ni de desacuerdos entre miembros.</string>
+    <string name="terms_9_title">9. Cambios, cierre de cuenta y ley</string>
+    <string name="terms_9_body">• Podemos cambiar estos términos. Cambiaremos la fecha de arriba y, si el cambio es importante, te avisaremos en la app.\n• Puedes dejar de usar la app y eliminar tu cuenta cuando quieras en Configuración &gt; Zona peligrosa &gt; Eliminar cuenta.\n• Estos términos se rigen por las leyes de la República Dominicana.</string>
     <string name="terms_10_title">10. Contacto</string>
-    <string name="terms_10_body">Si tiene preguntas sobre estos Términos y Condiciones, puede contactarnos a través de:\n\nEmail: soporte.angelito@gmail.com\n\nDentro de la aplicación: Configuración &gt; Ayuda y Soporte</string>
-    <string name="terms_footer">Al usar Angelito RD, usted acepta estos Términos y Condiciones.</string>
+    <string name="terms_10_body">Escríbenos a %1$s o desde la app en Configuración &gt; Ayuda y soporte. Respondemos en 24 a 48 horas.</string>
+    <string name="terms_footer">Al usar Angelito RD aceptas estos Términos y condiciones.</string>
 
-    <!-- Política de Privacidad [UI-07] -->
-    <string name="privacy_title">Política de Privacidad</string>
-    <string name="privacy_intro_title">🔒 Tu privacidad es importante</string>
-    <string name="privacy_intro_body">Esta política describe cómo recopilamos, usamos y protegemos tu información personal.</string>
-    <string name="privacy_1_title">1. Información que Recopilamos</string>
-    <string name="privacy_1_body">1.1. Información de Cuenta:\n• Nombre completo\n• Dirección de correo electrónico\n• Foto de perfil (opcional)\n\n1.2. Información de Uso:\n• Grupos que creas o a los que te unes\n• Interacciones dentro de la aplicación\n• Fecha y hora de uso\n\n1.3. Información Técnica:\n• Tipo de dispositivo\n• Sistema operativo\n• Dirección IP\n• Identificador del dispositivo\n\n1.4. No recopilamos:\n• Información financiera\n• Información sensible personal\n• Contactos del dispositivo (sin tu permiso)</string>
-    <string name="privacy_2_title">2. Cómo Usamos tu Información</string>
-    <string name="privacy_2_body">Usamos tu información para:\n\n2.1. Proporcionar el servicio:\n• Crear y gestionar tu cuenta\n• Facilitar los sorteos de Angelito\n• Enviar notificaciones relevantes\n\n2.2. Mejorar la aplicación:\n• Analizar patrones de uso\n• Identificar y corregir errores\n• Desarrollar nuevas funcionalidades\n\n2.3. Comunicarnos contigo:\n• Responder consultas de soporte\n• Enviar actualizaciones importantes\n• Solicitar retroalimentación\n\n2.4. Seguridad:\n• Prevenir fraudes\n• Proteger contra uso indebido\n• Cumplir con requisitos legales</string>
-    <string name="privacy_3_title">3. Compartir Información</string>
-    <string name="privacy_3_body">3.1. No vendemos tu información personal a terceros.\n\n3.2. Compartimos información limitada con:\n\n• Firebase/Google Cloud: Para almacenamiento y autenticación\n• Servicios de análisis: Datos anónimos para mejorar la app\n\n3.3. Podemos compartir información si:\n• Lo requiere la ley\n• Es necesario proteger nuestros derechos\n• Tienes tu consentimiento explícito\n\n3.4. Dentro de grupos:\n• Tu nombre y foto son visibles para otros miembros\n• Los administradores pueden ver tu email</string>
-    <string name="privacy_4_title">4. Seguridad de los Datos</string>
-    <!-- formatted="false": el "100%" no es un formato -->
-    <string name="privacy_4_body" formatted="false">4.1. Medidas de seguridad:\n• Cifrado SSL/TLS en todas las comunicaciones\n• Almacenamiento seguro en Firebase\n• Autenticación protegida\n• Acceso restringido a datos\n\n4.2. Tu responsabilidad:\n• Mantener tu contraseña segura\n• No compartir tu cuenta\n• Cerrar sesión en dispositivos compartidos\n\n4.3. Ningún sistema es 100% seguro. Te notificaremos si hay una brecha de seguridad que afecte tus datos.</string>
-    <string name="privacy_5_title">5. Tus Derechos</string>
-    <string name="privacy_5_body">Tienes derecho a:\n\n5.1. Acceder a tus datos:\n• Ver qué información tenemos sobre ti\n• Solicitar una copia de tus datos\n\n5.2. Corregir tus datos:\n• Actualizar información incorrecta\n• Modificar tu perfil\n\n5.3. Eliminar tus datos:\n• Borrar tu cuenta desde Configuración\n• Solicitar eliminación completa\n\n5.4. Controlar el uso:\n• Desactivar notificaciones\n• Limitar recopilación de datos\n• Exportar tus datos\n\n5.5. Para ejercer estos derechos, contacta con soporte@angelitord.com</string>
-    <string name="privacy_6_title">6. Retención de Datos</string>
-    <string name="privacy_6_body">6.1. Mantenemos tus datos mientras tu cuenta esté activa.\n\n6.2. Después de eliminar tu cuenta:\n• Datos personales: Eliminados en 30 días\n• Datos anónimos: Pueden retenerse para análisis\n• Datos requeridos por ley: Se mantienen según regulaciones\n\n6.3. Puedes solicitar eliminación inmediata contactándonos.</string>
-    <string name="privacy_7_title">7. Cookies y Tecnologías Similares</string>
-    <string name="privacy_7_body">7.1. Usamos tecnologías para:\n• Mantener tu sesión activa\n• Recordar preferencias\n• Analizar uso de la aplicación\n\n7.2. Puedes gestionar estas preferencias en la configuración de tu dispositivo.</string>
-    <string name="privacy_8_title">8. Privacidad de Menores</string>
-    <string name="privacy_8_body">8.1. La aplicación está diseñada para usuarios de 13 años en adelante.\n\n8.2. No recopilamos intencionalmente información de menores de 13 años.\n\n8.3. Si descubrimos que un menor de 13 años ha proporcionado información, la eliminaremos inmediatamente.\n\n8.4. Los padres pueden contactarnos para revisar o eliminar información de sus hijos.</string>
-    <string name="privacy_9_title">9. Cambios a esta Política</string>
-    <string name="privacy_9_body">9.1. Podemos actualizar esta política ocasionalmente.\n\n9.2. Te notificaremos de cambios significativos mediante:\n• Notificación en la aplicación\n• Correo electrónico\n• Mensaje al iniciar sesión\n\n9.3. La fecha de última actualización aparece al inicio de esta política.</string>
+    <!-- Política de privacidad [UI-07]. Mismo texto en hosting/privacidad.html: si cambias uno, cambia el otro
+         y AppInfo.LEGAL_LAST_UPDATED. %1$s = AppInfo.SUPPORT_EMAIL -->
+    <string name="privacy_title">Política de privacidad</string>
+    <string name="privacy_intro_title">Tu privacidad importa</string>
+    <string name="privacy_intro_body">Aquí explicamos qué datos usa Angelito RD, para qué y quién los ve.</string>
+    <string name="privacy_1_title">1. Qué datos guardamos</string>
+    <string name="privacy_1_body">• Tu cuenta: nombre y correo. La contraseña la guarda Firebase Authentication y nosotros no la vemos. Si entras con Google, recibimos tu nombre y tu correo de Google.\n• Tus grupos: nombre, fecha, hora, lugar, presupuesto y descripción del evento; quiénes son miembros; las solicitudes de entrada y las personas bloqueadas; las parejas que no pueden tocarse; y tu lista de deseos.\n• El sorteo: a quién le regalas y cuándo lo viste.\n• Datos técnicos: el identificador de notificaciones de tu teléfono, el día en que abriste la app por última vez y tus preferencias de notificaciones.\n\nNo guardamos tu ubicación: si tocas “Ir a mi ubicación” al elegir el lugar, solo se usa para mover el mapa. El escáner de QR revisa la imagen en tu teléfono y no pide permiso de cámara. El tema y el modo de colores se guardan solo en tu teléfono. No pedimos tu número, tus contactos, tus fotos ni datos de pago.</string>
+    <string name="privacy_2_title">2. Para qué los usamos</string>
+    <string name="privacy_2_body">• Para que la app funcione: crear grupos, aceptar solicitudes, hacer el sorteo y mostrarte tu angelito.\n• Para avisarte: avisos dentro de la app, la revisión de tus grupos que hace el teléfono un par de veces al día y los recordatorios 7 días y 1 día antes del evento. A veces mandamos anuncios generales de la app.\n• Para mejorar la app: estadísticas de uso y reportes de fallos.\n• Para mostrar anuncios, que mantienen la app gratis.\n\nNo vendemos tus datos ni los usamos para otra cosa.</string>
+    <string name="privacy_3_title">3. Quién ve tus datos</string>
+    <string name="privacy_3_body">• Los miembros de tu grupo ven tu nombre, tu lista de deseos, los datos del evento y las parejas que no pueden tocarse.\n• El organizador ve, además, las solicitudes, las personas bloqueadas y quién ya abrió su angelito, pero no a quién le tocó cada uno.\n• A quién le regalas solo lo ves tú. Si el organizador revela el sorteo desde el día del evento, todo el grupo ve quién le regaló a quién.\n• Quien tiene el código del grupo ve una vista previa: nombre del grupo, quién organiza, cuántos miembros hay y la fecha.\n• Tu correo no se le muestra a nadie, ni al organizador.</string>
+    <string name="privacy_4_title">4. Servicios de terceros</string>
+    <string name="privacy_4_body">Estos servicios tratan datos según sus propias políticas:\n\n• Google Firebase (Authentication, Firestore, Cloud Messaging, Remote Config, Crashlytics, Analytics y App Check): guarda tu cuenta y tus grupos, envía anuncios generales, mide el uso, reporta fallos y comprueba que las solicitudes vienen de la app original.\n• Google AdMob: muestra anuncios y puede usar el identificador de publicidad del teléfono.\n• Google Play services: inicio de sesión con Google y escáner de QR.\n• OpenFreeMap y OpenStreetMap: OpenFreeMap muestra el mapa. Si tu teléfono no encuentra una dirección, el texto que buscaste se envía a Nominatim (OpenStreetMap). No reciben tu nombre ni datos de tu cuenta.\n• Google Maps y Waze: si tocas esos botones, reciben las coordenadas del lugar del evento.\n\nLos servidores de Google pueden estar fuera de la República Dominicana.</string>
+    <string name="privacy_5_title">5. Seguridad</string>
+    <string name="privacy_5_body">• Todo viaja cifrado entre tu teléfono y los servidores.\n• Las reglas de la base de datos solo dejan leer un grupo a sus miembros, y cada persona solo puede leer su propio sorteo.\n• Ningún sistema es perfecto: cuida tu contraseña y cierra sesión en teléfonos prestados. Si pasa algo que afecte tus datos, te avisaremos en la app.</string>
+    <string name="privacy_6_title">6. Cuánto tiempo los guardamos</string>
+    <string name="privacy_6_body">• Mientras tengas la cuenta.\n• Al eliminar la cuenta se borran enseguida tu cuenta y tus datos. En los grupos ya sorteados quedas como “Usuario eliminado”, sin nombre, para no romper el intercambio. Si organizabas un grupo, la administración pasa al miembro más antiguo.\n• Un grupo se borra cuando el organizador lo elimina.\n• Las estadísticas y los reportes de fallos los guarda Google según sus propios plazos.</string>
+    <string name="privacy_7_title">7. Lo que puedes hacer</string>
+    <string name="privacy_7_body">• Cambiar tu nombre en Perfil.\n• Apagar los avisos y los recordatorios en Configuración &gt; Notificaciones.\n• Apagar las estadísticas en Configuración &gt; Privacidad &gt; Estadísticas de uso.\n• Restablecer o desactivar el identificador de publicidad en los ajustes de Google de tu teléfono.\n• Eliminar tu cuenta en Configuración &gt; Zona peligrosa &gt; Eliminar cuenta.\n• Pedirnos una copia de tus datos o que los corrijamos, según la Ley 172-13 de la República Dominicana, escribiendo al correo de soporte.</string>
+    <string name="privacy_8_title">8. Menores de edad</string>
+    <string name="privacy_8_body">Angelito RD es para personas de 13 años o más. Si un menor de 13 años creó una cuenta, su madre, padre o tutor puede escribirnos y la borramos.</string>
+    <string name="privacy_9_title">9. Cambios a esta política</string>
+    <string name="privacy_9_body">Si la cambiamos, actualizamos la fecha de arriba y, si el cambio es importante, te avisamos en la app.</string>
     <string name="privacy_10_title">10. Contacto</string>
-    <string name="privacy_10_body">Para preguntas sobre privacidad:\n\nEmail: privacidad.angelitord@gmail.com\nSoporte: soporte.angelitord@gmail.com\n\nEn la app: Configuración &gt; Ayuda y Soporte\n\nResponderemos dentro de 48 horas hábiles.</string>
-    <string name="privacy_footer_title">🛡️ Compromiso de Privacidad</string>
-    <string name="privacy_footer_body">Nos comprometemos a proteger tu privacidad y mantener tus datos seguros. Nunca venderemos tu información personal a terceros.</string>
+    <string name="privacy_10_body">Escríbenos a %1$s o desde la app en Configuración &gt; Ayuda y soporte. Respondemos en 24 a 48 horas.</string>
+    <string name="privacy_footer_title">Nuestro compromiso</string>
+    <string name="privacy_footer_body">No vendemos tus datos y solo pedimos lo necesario para organizar tu Angelito.</string>
 
     <!-- Validaciones del grupo (GroupValidation) [G-03, UI-07] -->
     <string name="validation_name_required">Escribe el nombre del grupo</string>
