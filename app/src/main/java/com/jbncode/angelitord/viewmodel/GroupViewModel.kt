@@ -6,6 +6,7 @@ import androidx.annotation.StringRes
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.jbncode.angelitord.R
+import com.jbncode.angelitord.models.AcceptProgress
 import com.jbncode.angelitord.models.AngelitoGroup
 import com.jbncode.angelitord.models.EventLocation
 import com.jbncode.angelitord.models.InvitePreview
@@ -14,6 +15,7 @@ import com.jbncode.angelitord.models.JoinRequestStatus
 import com.jbncode.angelitord.models.MyJoinRequest
 import com.jbncode.angelitord.models.MyRequestState
 import com.jbncode.angelitord.models.User
+import com.jbncode.angelitord.repository.ACCEPT_BATCH_SIZE
 import com.jbncode.angelitord.repository.AdminLeaveResult
 import com.jbncode.angelitord.repository.DissolveDrawResult
 import com.jbncode.angelitord.repository.UnitOfWork
@@ -46,6 +48,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -406,33 +409,85 @@ class GroupViewModel @Inject constructor(
         }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    /** Aceptar una o varias solicitudes, cada una en su transacción. [E-09] */
+    /**
+     * uid de las personas con una operación en curso (aceptar, rechazar, bloquear, expulsar).
+     * Su fila muestra un indicador en lugar de los botones, y un segundo toque no hace nada. [R-27]
+     */
+    private val _processingIds = MutableStateFlow<Set<String>>(emptySet())
+    val processingIds: StateFlow<Set<String>> = _processingIds.asStateFlow()
+
+    /** Progreso de "Aceptar todas"; null si no está en curso. [R-27] */
+    private val _acceptProgress = MutableStateFlow<AcceptProgress?>(null)
+    val acceptProgress: StateFlow<AcceptProgress?> = _acceptProgress.asStateFlow()
+
+    /** Marca los uid como en proceso; devuelve false si alguno ya lo estaba (doble toque). */
+    private fun startProcessing(ids: Set<String>): Boolean {
+        var started = false
+        _processingIds.update { current ->
+            started = current.none { it in ids }
+            if (started) current + ids else current
+        }
+        return started
+    }
+
+    private fun stopProcessing(ids: Collection<String>) {
+        _processingIds.update { it - ids.toSet() }
+    }
+
+    /**
+     * Aceptar una o varias solicitudes. [E-09, R-27]
+     * En transacciones de hasta [ACCEPT_BATCH_SIZE] personas (el grupo se lee una vez por
+     * transacción). Si una falla, sigue con las demás y al final dice cuáles no y por qué.
+     */
     fun acceptRequests(groupId: String, requests: List<JoinRequest>) {
         val adminId = firebaseAuth.currentUser?.uid ?: return
+        if (_acceptProgress.value != null) return
+        val toAccept = requests.distinctBy { it.userId }
+            .filter { it.userId !in _processingIds.value }
+        if (toAccept.isEmpty() || !startProcessing(toAccept.map { it.userId }.toSet())) return
+
+        val isBulk = toAccept.size > 1
         viewModelScope.launch {
-            _uiState.value = GroupUiState.Loading
-            requests.forEach { request ->
-                repository.angelitoRepository.acceptJoinRequest(groupId, request.userId, adminId)
-                    .onFailure { error ->
-                        _uiState.value = GroupUiState.Error(
-                            error.message ?: str(R.string.error_accept_request)
-                        )
-                        return@launch
-                    }
+            var accepted = 0
+            var done = 0
+            val failures = mutableListOf<AcceptFailure>()
+            try {
+                toAccept.chunked(ACCEPT_BATCH_SIZE).forEach { chunk ->
+                    if (isBulk) _acceptProgress.value = AcceptProgress(done + chunk.size, toAccept.size)
+                    repository.angelitoRepository.acceptJoinRequests(groupId, chunk, adminId)
+                        .onSuccess { result ->
+                            accepted += result.accepted.size
+                            chunk.filter { it.userId in result.skipped }.forEach {
+                                failures += AcceptFailure(it.name, result.skipped.getValue(it.userId))
+                            }
+                        }
+                        .onFailure { error ->
+                            val reason = error.message ?: str(R.string.error_accept_request)
+                            chunk.forEach { failures += AcceptFailure(it.name, reason) }
+                        }
+                    done += chunk.size
+                    stopProcessing(chunk.map { it.userId })
+                }
+            } finally {
+                stopProcessing(toAccept.map { it.userId })
+                _acceptProgress.value = null
             }
-            _uiState.value = GroupUiState.Initial
+            _uiState.value = GroupUiState.RequestsAccepted(accepted, failures)
         }
     }
 
-    /** Rechazar una solicitud y, si se pide, bloquear a la persona. [E-09, E-10] */
+    /** Rechazar una solicitud y, si se pide, bloquear a la persona. [E-09, E-10, R-27] */
     fun rejectRequest(groupId: String, request: JoinRequest, block: Boolean) {
+        if (_acceptProgress.value != null || !startProcessing(setOf(request.userId))) return
         viewModelScope.launch {
-            _uiState.value = GroupUiState.Loading
-            repository.angelitoRepository.rejectJoinRequest(groupId, request, block)
-                .onSuccess { _uiState.value = GroupUiState.Initial }
-                .onFailure { error ->
-                    _uiState.value = GroupUiState.Error(error.message ?: str(R.string.error_reject_request))
-                }
+            try {
+                repository.angelitoRepository.rejectJoinRequest(groupId, request, block)
+                    .onFailure { error ->
+                        _uiState.value = GroupUiState.Error(error.message ?: str(R.string.error_reject_request))
+                    }
+            } finally {
+                stopProcessing(listOf(request.userId))
+            }
         }
     }
 
@@ -543,20 +598,26 @@ class GroupViewModel @Inject constructor(
      * Remover miembro del grupo
      */
     fun removeMember(groupId: String, userId: String, requesterId: String) {
+        // Doble toque: la fila ya está en proceso [R-27]
+        if (!startProcessing(setOf(userId))) return
         if (userId == requesterId) leavingGroups += groupId
         viewModelScope.launch {
             _uiState.value = GroupUiState.Loading
 
-            repository.angelitoRepository.removeMemberFromGroup(groupId, userId, requesterId)
-                .onSuccess {
-                    notificationManager.unsubscribeFromGroup(groupId)
-                    _uiState.value = GroupUiState.MemberRemoved
-                    loadGroupDetails(groupId)
-                }
-                .onFailure { error ->
-                    leavingGroups -= groupId
-                    _uiState.value = GroupUiState.Error(error.message ?: str(R.string.error_remove_member))
-                }
+            try {
+                repository.angelitoRepository.removeMemberFromGroup(groupId, userId, requesterId)
+                    .onSuccess {
+                        notificationManager.unsubscribeFromGroup(groupId)
+                        _uiState.value = GroupUiState.MemberRemoved
+                        loadGroupDetails(groupId)
+                    }
+                    .onFailure { error ->
+                        leavingGroups -= groupId
+                        _uiState.value = GroupUiState.Error(error.message ?: str(R.string.error_remove_member))
+                    }
+            } finally {
+                stopProcessing(listOf(userId))
+            }
         }
     }
 
@@ -954,6 +1015,9 @@ class GroupViewModel @Inject constructor(
 /** Quién le regaló a quién en un grupo revelado: giverId -> receiverId. [V-02] */
 data class RevealedList(val groupId: String, val pairs: Map<String, String>)
 
+/** Una solicitud que no se pudo aceptar: nombre de la persona y motivo. [R-27] */
+data class AcceptFailure(val name: String, val reason: String)
+
 /** Pantalla de unirse: estado de la vista previa del código. [E-05, E-06] */
 sealed class JoinPreviewState {
     object Idle : JoinPreviewState()
@@ -976,6 +1040,8 @@ sealed class GroupUiState {
     data class DrawDissolved(val result: DissolveDrawResult) : GroupUiState()
     data class InviteCodeRegenerated(val code: String) : GroupUiState()
     object JoinRequestSent : GroupUiState()
+    /** Terminó de aceptar solicitudes: cuántas entraron y cuáles no (con el motivo). [R-27] */
+    data class RequestsAccepted(val accepted: Int, val failures: List<AcceptFailure>) : GroupUiState()
     data class AlreadyMember(val groupId: String) : GroupUiState()
     object GroupUpdated : GroupUiState()
     /** @param isFirstView primera vez que lo abre en este sorteo: con animación [A-04] */

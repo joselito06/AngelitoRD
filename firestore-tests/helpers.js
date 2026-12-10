@@ -391,6 +391,7 @@ export const app = {
       where("status", "==", "PENDING")));
     return snap.docs.map((d) => d.id);
   },
+  // Versión anterior de la app (una persona por transacción): las reglas la siguen permitiendo.
   async acceptJoinRequest(fs, groupId, requesterId, adminId) {
     await runTransaction(fs, async (tx) => {
       const g = (await tx.get(groupRef(fs, groupId))).data();
@@ -409,6 +410,39 @@ export const app = {
         [`memberNames.${requesterId}`]: req.name,
       });
       tx.delete(requestRef(fs, groupId, requesterId));
+    });
+  },
+  /**
+   * Aceptar varias (hasta 8) en una sola transacción: lee solo el grupo, una vez. Los
+   * nombres vienen de la lista de solicitudes que el admin ya tiene. Las que ya no están
+   * pendientes, o no caben, se saltan y se devuelven. [R-27]
+   */
+  async acceptJoinRequests(fs, groupId, requests, adminId) {
+    return runTransaction(fs, async (tx) => {
+      const g = (await tx.get(groupRef(fs, groupId))).data();
+      if (!g) throw new Error("Grupo no encontrado");
+      if (g.adminId !== adminId) throw new Error("Solo el administrador puede aceptar solicitudes");
+      if (isDrawn(g)) throw new Error("Este grupo ya hizo el sorteo");
+      if (g.isLocked) throw new Error("Este grupo está bloqueado");
+      const pending = g.pendingRequests ?? [];
+      const accepted = [];
+      const skipped = [];
+      for (const r of requests) {
+        if (!pending.includes(r.uid) || g.members.includes(r.uid)) skipped.push(r.uid);
+        else if (g.members.length + accepted.length >= MAX_GROUP_MEMBERS) skipped.push(r.uid);
+        else accepted.push(r);
+      }
+      if (accepted.length === 0) return { accepted: [], skipped };
+      const members = [...g.members, ...accepted.map((r) => r.uid)];
+      const updates = {
+        members,
+        status: members.length >= 3 ? "READY" : "PENDING",
+        pendingRequests: pending.filter((u) => !accepted.some((r) => r.uid === u)),
+      };
+      for (const r of accepted) updates[`memberNames.${r.uid}`] = r.name;
+      tx.update(groupRef(fs, groupId), updates);
+      for (const r of accepted) tx.delete(requestRef(fs, groupId, r.uid));
+      return { accepted: accepted.map((r) => r.uid), skipped };
     });
   },
   async rejectJoinRequest(fs, groupId, requesterId, name, block) {

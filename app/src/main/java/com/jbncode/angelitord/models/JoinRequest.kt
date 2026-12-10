@@ -30,6 +30,12 @@ enum class MyRequestState {
     CANCELLED
 }
 
+/**
+ * Progreso de "Aceptar todas" para el botón: "Aceptando [current] de [total]…". [R-27]
+ * [current] cuenta las que ya se aceptaron más las que van en la transacción en curso.
+ */
+data class AcceptProgress(val current: Int, val total: Int)
+
 data class MyJoinRequest(
     val groupId: String,
     val groupName: String,

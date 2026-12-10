@@ -91,6 +91,16 @@
     </plurals>
     <string name="request_accept">Aceptar</string>
     <string name="request_accept_all">Aceptar todas</string>
+    <!-- Aceptar varias con progreso [R-27] -->
+    <string name="request_accepting_progress">Aceptando %1$d de %2$d…</string>
+    <string name="request_processing">Procesando la solicitud de %1$s</string>
+    <plurals name="request_accepted_count">
+        <item quantity="one">Se aceptó 1 persona</item>
+        <item quantity="other">Se aceptaron %d personas</item>
+    </plurals>
+    <!-- %1$s = "Ana: motivo" separados por punto y coma -->
+    <string name="request_accept_failed">No se pudo aceptar a: %1$s</string>
+    <string name="request_accept_failed_item">%1$s (%2$s)</string>
     <string name="request_reject">Rechazar</string>
     <string name="request_reject_block">Rechazar y bloquear</string>
     <string name="blocked_title">Personas bloqueadas</string>

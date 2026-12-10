@@ -264,20 +264,35 @@ service cloud.firestore {
           && !existsAfter(requestPath(uid()));
       }
 
-      // Aceptar: el admin agrega a UNA persona, al final, que estaba en pendingRequests,
-      // y su solicitud se borra en la misma operación. Es la única forma de entrar. [E-07]
-      function newMember() {
-        return request.resource.data.members[request.resource.data.members.size() - 1];
+      // Aceptar: el admin agrega de 1 a 8 personas, al final, que estaban en
+      // pendingRequests, y sus solicitudes se borran en la misma operación. Es la única
+      // forma de entrar. [E-07, R-27]
+      // Máximo 8: las reglas no pueden recorrer listas (se revisa cada posición) y una
+      // operación de varios documentos tiene un límite de 20 lecturas. Igual que
+      // ACCEPT_BATCH_SIZE en AngelitoRepository.kt.
+      function requestGone(added, i) {
+        return added.size() <= i || !existsAfter(requestPath(added[i]));
+      }
+      function acceptedOk(before, after, added) {
+        return after == before.concat(added)
+          && added.toSet().size() == added.size()
+          && !before.hasAny(added)
+          && pendingBefore().hasAll(added)
+          && !pendingAfter().hasAny(added)
+          && requestGone(added, 0) && requestGone(added, 1) && requestGone(added, 2)
+          && requestGone(added, 3) && requestGone(added, 4) && requestGone(added, 5)
+          && requestGone(added, 6) && requestGone(added, 7);
       }
       function isAcceptingRequest() {
-        return isOpenForChanges()
+        let before = resource.data.members;
+        let after = request.resource.data.members;
+        return after.size() > before.size()
+          && after.size() <= before.size() + 8
+          && after.size() <= 50 // [G-10]
+          && isOpenForChanges()
           && resource.data.get('isLocked', false) != true
-          && request.resource.data.members == resource.data.members.concat([newMember()])
-          && request.resource.data.members.size() <= 50 // [G-10]
-          && newMember() in pendingBefore()
-          && !(newMember() in pendingAfter())
-          && !existsAfter(requestPath(newMember()))
-          && request.resource.data.status == statusFor(request.resource.data.members);
+          && request.resource.data.status == statusFor(after)
+          && acceptedOk(before, after, after[before.size():after.size()]);
       }
 
       // El admin puede quitar solicitudes, nunca inventarlas. Con el grupo bloqueado

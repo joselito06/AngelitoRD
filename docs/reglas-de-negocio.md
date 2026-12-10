@@ -63,6 +63,7 @@ Leyenda: ✅ ya funciona así · 🔧 existe pero hay que corregirlo · 🆕 por
 3. ✅ El solicitante ve "Esperando aprobación" en su pantalla principal y puede **cancelar** la solicitud. [E-08]
 4. ✅ El admin ve el contador en la tarjeta del grupo, recibe una notificación de la revisión periódica y responde con **Aceptar**, **Rechazar** o **Aceptar todas**. [E-09, N-04]
 5. ✅ Al aceptar, el admin agrega a la persona a `members` y recalcula el estado (`READY` si llega a 3). Se hace en una transacción y es la única forma de entrar. El solicitante recibe aviso (sección 11). [N-05]
+   - Se pueden aceptar **de 1 a 8 personas en la misma transacción** (al final de `members`, todas estaban en `pendingRequests` y todas sus solicitudes se borran en la misma operación). El máximo de 8 viene del límite de 20 lecturas de las reglas por operación de varios documentos; "Aceptar todas" con más de 8 hace varias transacciones. Si una persona ya no está pendiente o no cabe, se salta y se le dice al admin. [R-27]
 6. ✅ **Rechazar**: la persona puede volver a solicitar. **Rechazar y bloquear**: queda en la lista de bloqueados y no puede volver a solicitar, hasta que el admin la desbloquee. [E-10]
 7. ✅ Al **bloquear** el grupo o al **hacer el sorteo**, las solicitudes pendientes se cancelan. [E-12]
 8. ⏸️ **Aprobación automática** por grupo: **no se implementa por ahora** (decisión del 2026-12-06). La entrada sigue siendo solo con aprobación del admin. [E-13]

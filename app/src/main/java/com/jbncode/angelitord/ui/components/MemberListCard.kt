@@ -16,6 +16,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.PersonRemove
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledIconButton
@@ -33,13 +34,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jbncode.angelitord.R
+import com.jbncode.angelitord.models.AcceptProgress
 import com.jbncode.angelitord.models.JoinRequest
 import com.jbncode.angelitord.models.User
 
@@ -49,6 +53,7 @@ import com.jbncode.angelitord.models.User
  * Los nombres salen de memberNames (0 lecturas [P-01]).
  *
  * @param onRemove si no es null, el admin puede expulsar (antes del sorteo [M-03]).
+ * @param processingIds miembros con una operación en curso: fila atenuada con indicador [R-27].
  */
 @Composable
 fun MemberListCard(
@@ -58,6 +63,7 @@ fun MemberListCard(
     headerCount: String?,
     modifier: Modifier = Modifier,
     isLocked: Boolean = false,
+    processingIds: Set<String> = emptySet(),
     onRemove: ((User) -> Unit)? = null
 ) {
     val colors = MaterialTheme.colorScheme
@@ -78,6 +84,7 @@ fun MemberListCard(
                 member = member,
                 isAdmin = member.userId == adminId,
                 isMe = member.userId == currentUserId,
+                isProcessing = member.userId in processingIds,
                 onRemove = onRemove?.takeIf { member.userId != adminId }?.let { { it(member) } }
             )
             if (index < members.lastIndex) ListDivider()
@@ -86,7 +93,13 @@ fun MemberListCard(
 }
 
 @Composable
-private fun MemberRow(member: User, isAdmin: Boolean, isMe: Boolean, onRemove: (() -> Unit)?) {
+private fun MemberRow(
+    member: User,
+    isAdmin: Boolean,
+    isMe: Boolean,
+    isProcessing: Boolean,
+    onRemove: (() -> Unit)?
+) {
     val colors = MaterialTheme.colorScheme
     // "" en memberNames = cuenta eliminada [C-07, P-01]
     val name = if (member.isAnonymized) stringResource(R.string.member_deleted) else member.name
@@ -97,7 +110,13 @@ private fun MemberRow(member: User, isAdmin: Boolean, isMe: Boolean, onRemove: (
             .padding(start = 16.dp, end = if (onRemove != null) 4.dp else 16.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        UserAvatar(name = if (member.isAnonymized) "" else member.name, uid = member.userId, size = 36.dp)
+        val dim = Modifier.alpha(if (isProcessing) PROCESSING_ALPHA else 1f)
+        UserAvatar(
+            name = if (member.isAnonymized) "" else member.name,
+            uid = member.userId,
+            size = 36.dp,
+            modifier = dim
+        )
         Spacer(Modifier.width(12.dp))
         Text(
             text = if (isMe) stringResource(R.string.member_me, name) else name,
@@ -106,6 +125,7 @@ private fun MemberRow(member: User, isAdmin: Boolean, isMe: Boolean, onRemove: (
             modifier = Modifier
                 .weight(1f)
                 .padding(vertical = 8.dp)
+                .then(dim)
         )
         if (isAdmin) {
             SmallChip(
@@ -114,7 +134,12 @@ private fun MemberRow(member: User, isAdmin: Boolean, isMe: Boolean, onRemove: (
                 content = colors.onSecondaryContainer
             )
         }
-        if (onRemove != null) {
+        if (onRemove != null && isProcessing) {
+            // Mismo ancho que el botón (48 dp): la fila no salta [R-27]
+            Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
+                RowProgress(name)
+            }
+        } else if (onRemove != null) {
             IconButton(onClick = onRemove) {
                 // Con el nombre: TalkBack no dice solo "Expulsar" en cada fila [UI-08]
                 Icon(
@@ -139,18 +164,39 @@ fun JoinRequestsListCard(
     enabled: Boolean,
     onAccept: (List<JoinRequest>) -> Unit,
     onReject: (request: JoinRequest, block: Boolean) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    processingIds: Set<String> = emptySet(),
+    acceptProgress: AcceptProgress? = null
 ) {
     val colors = MaterialTheme.colorScheme
+    // Mientras corre "Aceptar todas", ningún botón de solicitudes responde [R-27]
+    val buttonsEnabled = enabled && acceptProgress == null
     AngelitoCard(modifier = modifier) {
         CardSectionHeader(title = stringResource(R.string.requests_header, requests.size)) {
-            if (requests.size > 1) {
-                TextButton(onClick = { onAccept(requests) }, enabled = enabled) {
+            if (acceptProgress != null) {
+                TextButton(onClick = {}, enabled = false) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(16.dp),
+                        strokeWidth = 2.dp,
+                        color = colors.primary
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        stringResource(R.string.request_accepting_progress, acceptProgress.current, acceptProgress.total),
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium
+                    )
+                }
+            } else if (requests.size > 1) {
+                val idle = requests.filter { it.userId !in processingIds }
+                TextButton(onClick = { onAccept(idle) }, enabled = buttonsEnabled && idle.isNotEmpty()) {
                     Text(stringResource(R.string.request_accept_all), fontSize = 14.sp, fontWeight = FontWeight.Medium)
                 }
             }
         }
         requests.forEachIndexed { index, request ->
+            val isProcessing = request.userId in processingIds
+            val dim = Modifier.alpha(if (isProcessing) PROCESSING_ALPHA else 1f)
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -158,12 +204,13 @@ fun JoinRequestsListCard(
                     .padding(start = 16.dp, end = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                UserAvatar(name = request.name, uid = request.userId, size = 36.dp)
+                UserAvatar(name = request.name, uid = request.userId, size = 36.dp, modifier = dim)
                 Spacer(Modifier.width(12.dp))
                 Column(
                     modifier = Modifier
                         .weight(1f)
                         .padding(vertical = 8.dp)
+                        .then(dim)
                         .semantics(mergeDescendants = true) {}
                 ) {
                     Text(request.name, fontSize = 15.sp, color = colors.onSurface)
@@ -175,57 +222,94 @@ fun JoinRequestsListCard(
                         )
                     }
                 }
-                var showRejectMenu by remember { mutableStateOf(false) }
-                Box {
-                    OutlinedIconButton(
-                        onClick = { showRejectMenu = true },
-                        enabled = enabled,
-                        border = BorderStroke(1.dp, colors.outline),
-                        modifier = Modifier.size(44.dp)
-                    ) {
-                        Icon(
-                            Icons.Default.Close,
-                            contentDescription = stringResource(R.string.request_reject_person, request.name),
-                            tint = colors.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp)
-                        )
+                if (isProcessing) {
+                    // Mismo ancho que los dos botones (44 + 12 + 44 dp): la fila no salta [R-27]
+                    Box(Modifier.width(100.dp).heightIn(min = 44.dp), contentAlignment = Alignment.Center) {
+                        RowProgress(request.name)
                     }
-                    DropdownMenu(expanded = showRejectMenu, onDismissRequest = { showRejectMenu = false }) {
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.request_reject)) },
-                            onClick = {
-                                showRejectMenu = false
-                                onReject(request, false)
-                            }
-                        )
-                        DropdownMenuItem(
-                            text = { Text(stringResource(R.string.request_reject_block), color = colors.error) },
-                            onClick = {
-                                showRejectMenu = false
-                                onReject(request, true)
-                            }
-                        )
-                    }
-                }
-                Spacer(Modifier.width(12.dp))
-                FilledIconButton(
-                    onClick = { onAccept(listOf(request)) },
-                    enabled = enabled,
-                    shape = CircleShape,
-                    colors = IconButtonDefaults.filledIconButtonColors(
-                        containerColor = colors.secondary,
-                        contentColor = colors.onSecondary
-                    ),
-                    modifier = Modifier.size(44.dp)
-                ) {
-                    Icon(
-                        Icons.Default.Check,
-                        contentDescription = stringResource(R.string.request_accept_person, request.name),
-                        modifier = Modifier.size(18.dp)
-                    )
+                } else {
+                    RequestButtons(request, buttonsEnabled, onAccept, onReject)
                 }
             }
             if (index < requests.lastIndex) ListDivider(start = 0.dp)
+        }
+    }
+}
+
+/** Indicador de 20 dp de una fila en proceso, con el nombre para TalkBack. [R-27, UI-08] */
+@Composable
+private fun RowProgress(name: String) {
+    val description = stringResource(R.string.request_processing, name)
+    CircularProgressIndicator(
+        modifier = Modifier
+            .size(20.dp)
+            .semantics { contentDescription = description },
+        strokeWidth = 2.dp,
+        color = MaterialTheme.colorScheme.primary
+    )
+}
+
+/** Atenuación de una fila en proceso (como un elemento desactivado de Material 3). */
+private const val PROCESSING_ALPHA = 0.38f
+
+/** Rechazar (con la opción de bloquear) y aceptar, botones redondos de 44 dp. */
+@Composable
+private fun RequestButtons(
+    request: JoinRequest,
+    enabled: Boolean,
+    onAccept: (List<JoinRequest>) -> Unit,
+    onReject: (request: JoinRequest, block: Boolean) -> Unit
+) {
+    val colors = MaterialTheme.colorScheme
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        var showRejectMenu by remember { mutableStateOf(false) }
+        Box {
+            OutlinedIconButton(
+                onClick = { showRejectMenu = true },
+                enabled = enabled,
+                border = BorderStroke(1.dp, colors.outline),
+                modifier = Modifier.size(44.dp)
+            ) {
+                Icon(
+                    Icons.Default.Close,
+                    contentDescription = stringResource(R.string.request_reject_person, request.name),
+                    tint = colors.onSurfaceVariant,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
+            DropdownMenu(expanded = showRejectMenu, onDismissRequest = { showRejectMenu = false }) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.request_reject)) },
+                    onClick = {
+                        showRejectMenu = false
+                        onReject(request, false)
+                    }
+                )
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.request_reject_block), color = colors.error) },
+                    onClick = {
+                        showRejectMenu = false
+                        onReject(request, true)
+                    }
+                )
+            }
+        }
+        Spacer(Modifier.width(12.dp))
+        FilledIconButton(
+            onClick = { onAccept(listOf(request)) },
+            enabled = enabled,
+            shape = CircleShape,
+            colors = IconButtonDefaults.filledIconButtonColors(
+                containerColor = colors.secondary,
+                contentColor = colors.onSecondary
+            ),
+            modifier = Modifier.size(44.dp)
+        ) {
+            Icon(
+                Icons.Default.Check,
+                contentDescription = stringResource(R.string.request_accept_person, request.name),
+                modifier = Modifier.size(18.dp)
+            )
         }
     }
 }

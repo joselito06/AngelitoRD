@@ -122,6 +122,9 @@ fun GroupDetailScreen(
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val seenDraws by viewModel.seenDraws.collectAsStateWithLifecycle()
     val joinRequests by viewModel.joinRequests.collectAsStateWithLifecycle()
+    // Filas en proceso y progreso de "Aceptar todas" [R-27]
+    val processingIds by viewModel.processingIds.collectAsStateWithLifecycle()
+    val acceptProgress by viewModel.acceptProgress.collectAsStateWithLifecycle()
     val notices by viewModel.groupNotices.collectAsStateWithLifecycle()
     val cycleNotices by viewModel.cycleNotices.collectAsStateWithLifecycle()
 
@@ -271,6 +274,28 @@ fun GroupDetailScreen(
             is GroupUiState.GroupRevealed -> {
                 snackbarHostState.showSnackbar(context.getString(R.string.reveal_done))
                 viewModel.resetState()
+            }
+            is GroupUiState.RequestsAccepted -> {
+                // "Se aceptaron 5 personas" y, si alguna falló, quién y por qué [R-27]
+                val result = uiState as GroupUiState.RequestsAccepted
+                viewModel.resetState()
+                val parts = buildList {
+                    if (result.accepted > 0) {
+                        add(context.resources.getQuantityString(
+                            R.plurals.request_accepted_count, result.accepted, result.accepted
+                        ))
+                    }
+                    if (result.failures.isNotEmpty()) {
+                        val who = result.failures.joinToString("; ") {
+                            context.getString(R.string.request_accept_failed_item, it.name, it.reason)
+                        }
+                        add(context.getString(R.string.request_accept_failed, who))
+                    }
+                }
+                snackbarHostState.showSnackbar(
+                    parts.joinToString(". "),
+                    duration = if (result.failures.isEmpty()) SnackbarDuration.Short else SnackbarDuration.Long
+                )
             }
             is GroupUiState.Error -> {
                 snackbarHostState.showSnackbar(
@@ -628,7 +653,9 @@ fun GroupDetailScreen(
                             enabled = uiState !is GroupUiState.Loading,
                             onAccept = { viewModel.acceptRequests(groupId, it) },
                             onReject = { request, block -> viewModel.rejectRequest(groupId, request, block) },
-                            modifier = card
+                            modifier = card,
+                            processingIds = processingIds,
+                            acceptProgress = acceptProgress
                         )
                     }
                 }
@@ -673,6 +700,7 @@ fun GroupDetailScreen(
                         currentUserId = currentUserId,
                         headerCount = if (isAdmin && isOpen) stringResource(R.string.requests_header_count, joinRequests.size) else null,
                         isLocked = groupData.isLocked && isOpen,
+                        processingIds = processingIds,
                         onRemove = if (isAdmin && isOpen) { member -> showRemoveMemberDialog = member.userId } else null,
                         modifier = card
                     )

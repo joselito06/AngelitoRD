@@ -300,6 +300,66 @@ describe("Solicitudes de entrada [E-07 a E-12]", () => {
     assert.deepEqual((await read(env, `angelito_groups/${G}`)).members, [A, B, C, D]);
   });
 
+  /** n personas con solicitud pendiente en un grupo abierto donde solo está A. */
+  async function pendingPeople(n) {
+    await openGroup([A]);
+    const people = Array.from({ length: n }, (_, i) => `p${i}`);
+    for (const uid of people) await app.requestToJoin(as(uid), CODE, G, uid);
+    return people.map((uid) => ({ uid, name: nameOf(uid) }));
+  }
+
+  test("✅ aceptar 8 a la vez en una sola transacción (límite de 20 lecturas) [R-27]", async () => {
+    const people = await pendingPeople(8);
+    const result = await assertSucceeds(app.acceptJoinRequests(as(A), G, people, A));
+    assert.equal(result.accepted.length, 8);
+    const g = await read(env, `angelito_groups/${G}`);
+    assert.deepEqual(g.members, [A, ...people.map((p) => p.uid)]);
+    assert.equal(g.status, "READY");
+    assert.deepEqual(g.pendingRequests, []);
+    for (const p of people) assert.equal(g.memberNames[p.uid], p.name);
+    assert.equal(await count(env, `angelito_groups/${G}/join_requests`), 0);
+  });
+
+  test("✅ aceptar 2 a la vez; la que ya no está pendiente se salta [R-27]", async () => {
+    const people = await pendingPeople(3);
+    await app.cancelJoinRequest(as("p1"), G, "p1");
+    const result = await assertSucceeds(app.acceptJoinRequests(as(A), G, people, A));
+    assert.deepEqual(result.accepted, ["p0", "p2"]);
+    assert.deepEqual(result.skipped, ["p1"]);
+    assert.deepEqual((await read(env, `angelito_groups/${G}`)).members, [A, "p0", "p2"]);
+  });
+
+  test("❌ aceptar 9 a la vez (máximo 8 por operación) [R-27]", async () => {
+    const people = await pendingPeople(9);
+    await assertFails(app.acceptJoinRequests(as(A), G, people, A));
+  });
+
+  test("❌ aceptar varias dejando la solicitud de una sin borrar [R-27]", async () => {
+    await pendingPeople(2);
+    const fs = as(A);
+    await assertFails(runTransaction(fs, async (tx) => {
+      await tx.get(gdoc(fs));
+      tx.update(gdoc(fs), {
+        members: [A, "p0", "p1"], status: "READY", pendingRequests: [],
+        "memberNames.p0": "p0", "memberNames.p1": "p1",
+      });
+      tx.delete(doc(fs, "angelito_groups", G, "join_requests", "p0"));
+    }));
+  });
+
+  test("❌ aceptar en lote a una persona que no solicitó [R-27]", async () => {
+    await pendingPeople(1);
+    const fs = as(A);
+    await assertFails(runTransaction(fs, async (tx) => {
+      await tx.get(gdoc(fs));
+      tx.update(gdoc(fs), {
+        members: [A, "p0", X], pendingRequests: [],
+        "memberNames.p0": "p0", [`memberNames.${X}`]: "X",
+      });
+      tx.delete(doc(fs, "angelito_groups", G, "join_requests", "p0"));
+    }));
+  });
+
   test("✅ rechazar: ve el rechazo y puede volver a solicitar", async () => {
     await openGroup();
     await app.requestToJoin(as(X), CODE, G, X);

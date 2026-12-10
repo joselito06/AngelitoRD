@@ -77,6 +77,18 @@ const val MAX_USER_NAME = 50
  */
 data class MyAssignment(val receiver: User?, val isFirstView: Boolean)
 
+/**
+ * Cuántas solicitudes se aceptan en una sola transacción. [R-27]
+ * Igual que el máximo de isAcceptingRequest en firestore.rules (límite de lecturas de las reglas).
+ */
+const val ACCEPT_BATCH_SIZE = 8
+
+/**
+ * Resultado de aceptar un grupo de solicitudes. [R-27]
+ * @param skipped uid -> motivo, de las que no se pudieron aceptar (ya no pendiente, grupo lleno).
+ */
+data class AcceptBatchResult(val accepted: List<String>, val skipped: Map<String, String>)
+
 class AngelitoRepository @Inject constructor(
     private val firestore: FirebaseFirestore,
     private val preferencesManager: PreferencesManager,
@@ -272,17 +284,26 @@ class AngelitoRepository @Inject constructor(
     }
 
     /**
-     * Aceptar una solicitud: la única forma de entrar a un grupo. [E-07, E-11]
-     * En una transacción: agrega a la persona, recalcula el estado y borra la solicitud.
+     * Aceptar solicitudes: la única forma de entrar a un grupo. [E-07, E-11]
+     * Hasta [ACCEPT_BATCH_SIZE] en una sola transacción: el grupo se lee
+     * una vez, no una por persona. Los nombres vienen de la lista que el admin ya tiene en vivo
+     * (0 lecturas extra); pendingRequests del grupo dice cuáles siguen pendientes, porque las
+     * reglas lo cambian siempre junto con join_requests. [E-09, R-27]
+     *
+     * Las que ya no están pendientes, o no caben, se saltan y van en [AcceptBatchResult.skipped].
+     * Si el grupo no acepta a nadie (sorteado, bloqueado, no soy admin) devuelve el error.
      */
-    suspend fun acceptJoinRequest(groupId: String, requesterId: String, adminId: String): Result<Unit> = try {
+    suspend fun acceptJoinRequests(
+        groupId: String,
+        requests: List<JoinRequest>,
+        adminId: String
+    ): Result<AcceptBatchResult> = try {
+        require(requests.size <= ACCEPT_BATCH_SIZE)
         val groupRef = groupsCollection.document(groupId)
-        val requestRef = joinRequestsCollection(groupId).document(requesterId)
 
-        firestore.runTransaction { transaction ->
+        val result = firestore.runTransaction { transaction ->
             val group = transaction.get(groupRef).toObject<AngelitoGroup>()
                 ?: throw Exception(str(R.string.repo_group_not_found))
-            val request = transaction.get(requestRef).toObject<JoinRequest>()
 
             if (group.adminId != adminId) {
                 throw Exception(str(R.string.repo_only_admin_accept))
@@ -293,26 +314,33 @@ class AngelitoRepository @Inject constructor(
             if (group.isLocked) {
                 throw Exception(str(R.string.repo_group_locked))
             }
-            if (group.members.size >= MAX_GROUP_MEMBERS) {
-                throw Exception(str(R.string.repo_group_full, MAX_GROUP_MEMBERS))
-            }
-            if (request == null || requesterId !in group.pendingRequests) {
-                throw Exception(str(R.string.repo_request_not_pending))
-            }
 
-            val updatedMembers = group.members + requesterId
-            transaction.update(
-                groupRef,
-                mapOf(
-                    "members" to updatedMembers,
-                    "status" to if (updatedMembers.size >= 3) GroupStatus.READY else GroupStatus.PENDING,
-                    "pendingRequests" to group.pendingRequests - requesterId,
-                    memberNameField(requesterId) to request.name
-                )
+            val accepted = mutableListOf<JoinRequest>()
+            val skipped = linkedMapOf<String, String>()
+            requests.distinctBy { it.userId }.forEach { request ->
+                when {
+                    request.userId !in group.pendingRequests || request.userId in group.members ->
+                        skipped[request.userId] = str(R.string.repo_request_not_pending)
+                    group.members.size + accepted.size >= MAX_GROUP_MEMBERS ->
+                        skipped[request.userId] = str(R.string.repo_group_full, MAX_GROUP_MEMBERS)
+                    else -> accepted += request
+                }
+            }
+            if (accepted.isEmpty()) return@runTransaction AcceptBatchResult(emptyList(), skipped)
+
+            val acceptedIds = accepted.map { it.userId }
+            val updatedMembers = group.members + acceptedIds
+            val updates = mutableMapOf<String, Any>(
+                "members" to updatedMembers,
+                "status" to if (updatedMembers.size >= 3) GroupStatus.READY else GroupStatus.PENDING,
+                "pendingRequests" to group.pendingRequests - acceptedIds.toSet()
             )
-            transaction.delete(requestRef)
+            accepted.forEach { updates[memberNameField(it.userId)] = it.name }
+            transaction.update(groupRef, updates)
+            acceptedIds.forEach { transaction.delete(joinRequestsCollection(groupId).document(it)) }
+            AcceptBatchResult(acceptedIds, skipped)
         }.await()
-        Result.success(Unit)
+        Result.success(result)
     } catch (e: Exception) {
         Result.failure(e)
     }
