@@ -1075,7 +1075,7 @@ fun GroupsList(
 
     LazyColumn(
         modifier = Modifier.fillMaxSize(),
-        contentPadding = PaddingValues(16.dp),
+        contentPadding = PaddingValues(16.dp, 16.dp, 16.dp, 88.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         // Grupos que el organizador eliminó [G-07]
