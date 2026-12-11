@@ -170,6 +170,21 @@ class MainActivity : AppCompatActivity() {
         handleIntent(intent)
     }
 
+    /**
+     * Único lugar que pide valores a Remote Config: solo con la app abierta, nunca desde un
+     * Worker. La librería respeta el intervalo mínimo (6 h en release): dentro de ese plazo
+     * responde con lo guardado en el teléfono y no gasta consulta. Si llegan valores nuevos,
+     * se revisa otra vez la versión mínima. [R-34]
+     */
+    private fun fetchRemoteConfig() {
+        val version = getString(R.string.app_version_name)
+        com.google.firebase.remoteconfig.FirebaseRemoteConfig.getInstance()
+            .fetchAndActivate()
+            .addOnSuccessListener(this) { activated ->
+                if (activated) settingsViewModel.checkVersion(version)
+            }
+    }
+
     override fun onStart() {
         super.onStart()
         // Última actividad, como máximo una vez al día [C-10]
@@ -178,11 +193,14 @@ class MainActivity : AppCompatActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         // Pantalla de inicio con el logo [UI-09]: antes de super.onCreate.
-        // La sesión y la versión mínima se leen al instante (Firebase Auth y Remote Config
-        // ya cargados en JetPackApp), así que no hace falta retenerla más.
+        // La sesión y la versión mínima se leen al instante (Firebase Auth y los valores de
+        // Remote Config ya activados), así que no hace falta retenerla más.
         installSplashScreen()
         super.onCreate(savedInstanceState)
-        if (savedInstanceState == null) handleIntent(intent)
+        if (savedInstanceState == null) {
+            handleIntent(intent)
+            fetchRemoteConfig()
+        }
 
         // Inicializar AdMob
         MobileAds.initialize(this) {}

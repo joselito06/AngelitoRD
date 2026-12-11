@@ -47,11 +47,11 @@ class JetPackApp : Application() {
         val remoteConfig: FirebaseRemoteConfig =
             FirebaseRemoteConfig.getInstance()
 
-        // Cada cuánto se pueden pedir valores nuevos a Remote Config. [CF-04]
-        // Debug: 30 s para probar cambios rápido. Release: 1 hora, para no pasar
-        // los límites de Remote Config (con 30 s se bloquean las consultas).
+        // Cada cuánto se pueden pedir valores nuevos a Remote Config. [CF-04, R-34]
+        // Debug: 30 s para probar cambios rápido. Release: 6 horas (máximo 4 consultas
+        // por usuario al día; el plan Spark permite 100,000 por día al proyecto).
         val configSettings = FirebaseRemoteConfigSettings.Builder()
-            .setMinimumFetchIntervalInSeconds(if (BuildConfig.DEBUG) 30L else 3600L)
+            .setMinimumFetchIntervalInSeconds(if (BuildConfig.DEBUG) 30L else 21_600L)
             .build()
         remoteConfig.setConfigSettingsAsync(configSettings)
 
@@ -67,7 +67,9 @@ class JetPackApp : Application() {
         )
         remoteConfig.setDefaultsAsync(defaultValues)
 
-        // Cargar los valores desde la nube
-        remoteConfig.fetchAndActivate()
+        // Aquí NO se piden valores a la nube: onCreate también corre cuando WorkManager
+        // despierta la app en segundo plano y gastaría consultas sin que nadie la use.
+        // El fetch está en MainActivity.fetchRemoteConfig; Workers y pantallas solo leen
+        // los valores ya activados (o los de arriba por defecto). [R-34]
     }
 }

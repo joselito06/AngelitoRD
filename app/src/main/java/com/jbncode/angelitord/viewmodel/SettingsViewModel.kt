@@ -88,7 +88,7 @@ class SettingsViewModel @Inject constructor(
     fun checkVersion(currentVersion: String) {
         val remoteConfig = FirebaseRemoteConfig.getInstance()
 
-        // Obtenemos los valores (fetchAndActivate ya se hizo en JetPackApp)
+        // Valores ya activados (el fetch solo lo hace MainActivity.fetchRemoteConfig) [R-34]
         val minRequiredVersion = remoteConfig.getString("min_version_required")
         //val currentVersion = BuildConfig.VERSION_NAME
 
