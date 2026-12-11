@@ -158,6 +158,46 @@
     <string name="wishlist_receiver">Su lista de deseos</string>
     <string name="wishlist_label">Qué te gustaría recibir</string>
     <string name="wishlist_receiver_empty">Todavía no ha escrito su lista. Vuelve a mirar más adelante.</string>
+    <!-- Sugerencias de la lista de deseos [R-28]: van dentro de la app (sin lecturas) -->
+    <string name="wishlist_suggestions">Ideas</string>
+    <string name="wishlist_details">Datos útiles</string>
+    <string-array name="wishlist_suggestions">
+        <item>Perfume</item>
+        <item>Ropa</item>
+        <item>Zapatos</item>
+        <item>Cartera o bolso</item>
+        <item>Reloj</item>
+        <item>Audífonos</item>
+        <item>Bocina bluetooth</item>
+        <item>Accesorios para el celular</item>
+        <item>Libro</item>
+        <item>Chocolates y dulces</item>
+        <item>Vino</item>
+        <item>Termo o vaso</item>
+        <item>Taza</item>
+        <item>Maquillaje</item>
+        <item>Cuidado de la piel</item>
+        <item>Pijama</item>
+        <item>Gorra</item>
+        <item>Billetera</item>
+        <item>Velas aromáticas</item>
+        <item>Planta</item>
+        <item>Artículos de cocina</item>
+        <item>Juego de mesa</item>
+        <item>Juguete</item>
+        <item>Tarjeta de regalo</item>
+        <item>Experiencia (cena, spa, cine)</item>
+    </string-array>
+    <!-- Chip y etiqueta que se guarda en el texto ("Talla de ropa: M") -->
+    <string name="wishlist_detail_clothes_chip">Mi talla de ropa</string>
+    <string name="wishlist_detail_clothes">Talla de ropa</string>
+    <string name="wishlist_detail_shoes_chip">Mi talla de zapatos</string>
+    <string name="wishlist_detail_shoes">Talla de zapatos</string>
+    <string name="wishlist_detail_color_chip">Mi color favorito</string>
+    <string name="wishlist_detail_color">Color favorito</string>
+    <string name="wishlist_detail_hint">Déjalo vacío para quitarlo de la lista.</string>
+    <string name="wishlist_too_long">No cabe: la lista tiene un máximo de %1$d caracteres. Borra algo primero.</string>
+    <string name="wishlist_detail_ok">Listo</string>
 
     <!-- Cuántos vieron su angelito, al disolver [S-07] -->
     <string name="dissolve_viewed_none">Nadie ha visto su angelito todavía.</string>
