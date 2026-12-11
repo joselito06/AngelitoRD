@@ -1,6 +1,9 @@
 package com.jbncode.angelitord
 
 import android.app.Application
+import android.content.res.Resources
+import android.os.Build
+import com.jbncode.angelitord.utils.LanguageManager
 import com.google.firebase.FirebaseApp
 import com.google.firebase.appcheck.FirebaseAppCheck
 import com.google.firebase.remoteconfig.FirebaseRemoteConfig
@@ -13,8 +16,20 @@ import dagger.hilt.android.HiltAndroidApp
 @HiltAndroidApp
 class JetPackApp : Application() {
 
+    /**
+     * Android 12 o menos: los textos que no salen de una actividad (ViewModels, Worker,
+     * notificaciones) en el idioma elegido en la app. En Android 13+ lo hace el sistema. [R-30]
+     */
+    override fun getResources(): Resources {
+        val base = super.getResources()
+        val context = baseContext ?: return base
+        return LanguageManager.localizedResources(context, base)
+    }
+
     override fun onCreate() {
         super.onCreate()
+        // Fechas y números en el idioma de la app (Android 12 o menos) [R-30]
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) LanguageManager.applyDefaultLocale(this)
 
         // Inicializar Firebase
         FirebaseApp.initializeApp(this)

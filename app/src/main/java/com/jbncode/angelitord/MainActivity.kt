@@ -5,7 +5,7 @@ import android.content.Intent
 import android.graphics.Color
 import android.net.Uri
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import androidx.appcompat.app.AppCompatActivity
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -140,7 +140,9 @@ import kotlin.getValue
 private const val PROFILE_ROUTE = "profile"
 
 @AndroidEntryPoint
-class MainActivity : ComponentActivity() {
+// AppCompatActivity (no ComponentActivity): así AppCompatDelegate.setApplicationLocales cambia
+// el idioma sin reiniciar, también en Android 12 o menos [R-30]
+class MainActivity : AppCompatActivity() {
     val settingsViewModel: SettingsViewModel by viewModels()
     // El tema escucha directamente las preferencias (única fuente de verdad del modo oscuro) [R-07]
     @Inject lateinit var preferencesManager: PreferencesManager

@@ -1,0 +1,1073 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- English [R-30]. Same order as values/strings.xml (Spanish, the main language).
+     "Angelito" stays as a proper name: it is the Dominican name for Secret Santa. -->
+<resources>
+
+    <!-- Notification permission [N-03] -->
+    <string name="notification_permission_title">Want us to tell you about the draw?</string>
+    <string name="notification_permission_message">Turn on notifications to know when your groups do the draw, when the event date or place changes, and when the exchange day is getting close.</string>
+    <string name="notification_permission_accept">Turn on</string>
+    <string name="notification_permission_later">Not now</string>
+    <string name="notification_permission_denied">Notifications are off for AngelitoRD. You can turn them on in your phone settings.</string>
+    <string name="notification_permission_open_settings">Open settings</string>
+
+    <!-- Delete account [C-06, C-07, C-08] -->
+    <string name="delete_account_title">Delete account permanently</string>
+    <string name="delete_account_intro">This can’t be undone:</string>
+    <string name="delete_account_item_data">• Your personal data and settings are deleted.</string>
+    <string name="delete_account_item_admin">• In groups you run, the oldest member becomes the admin. If you’re the only member, the group is deleted.</string>
+    <string name="delete_account_item_drawn">• In groups that already did the draw, you’ll show up as “Deleted user” so the exchange doesn’t break.</string>
+    <string name="delete_account_item_open">• You leave all other groups automatically.</string>
+    <string name="delete_account_no_recovery">You won’t be able to recover your account after deleting it</string>
+    <string name="delete_account_password_label">Your password</string>
+    <string name="delete_account_password_hint">For your security, confirm your password.</string>
+    <string name="delete_account_confirm">Delete my account</string>
+    <string name="delete_account_cancel">Cancel</string>
+
+    <!-- Notification channel and test notification [UI-07] -->
+    <string name="notification_channel_name">Angelito notifications</string>
+    <string name="notification_channel_description">Notifications about draws and group updates</string>
+    <string name="notification_test_title">🎉 Test notification</string>
+    <string name="notification_test_text">Notifications are working</string>
+    <string name="notification_test_big_text">Great! Your notifications are working perfectly. You’ll get notified about draws, group updates and more.</string>
+
+    <!-- Event reminders [N-08] -->
+    <string name="reminder_week_title">One week to go! 🎁</string>
+    <plurals name="reminder_days_body">
+        <item quantity="one">The “%1$s” exchange is in %2$d day. Got the gift yet?</item>
+        <item quantity="other">The “%1$s” exchange is in %2$d days. Got the gift yet?</item>
+    </plurals>
+    <string name="reminder_tomorrow_title">The exchange is tomorrow! 🎄</string>
+    <string name="reminder_tomorrow_body">Don’t forget the gift for “%1$s”.</string>
+
+    <!-- Draw notices [N-01, N-06] -->
+    <string name="draw_notice_unseen">The draw is done! See your Angelito</string>
+    <string name="draw_notice_drawn_title">The draw is done! 🎁</string>
+    <string name="draw_notice_drawn_body">In “%1$s” you can now see who you’re giving a gift to.</string>
+    <string name="draw_notice_dissolved_title">The draw was undone</string>
+    <string name="draw_notice_dissolved_body">The draw in “%1$s” was undone. Wait for the admin to draw again.</string>
+
+    <!-- Join with a code [E-02, E-05, E-06] -->
+    <string name="join_title">Join a group</string>
+    <string name="scan_title">Scan QR code</string>
+    <string name="scan_body">Point at the QR the organizer shows you</string>
+    <string name="scan_button">Open the scanner</string>
+    <string name="scan_not_invite">That QR isn’t an Angelito RD invite.</string>
+    <string name="scan_failed">Couldn’t open the scanner. Make sure Google Play services is up to date, or type the code.</string>
+    <string name="join_or_type">or type the code</string>
+    <string name="join_use_copied">Use the copied code</string>
+    <string name="join_preview_admin_members">Organized by %1$s · %2$s</string>
+    <string name="join_preview_exchange">Exchange: %1$s</string>
+    <string name="join_request_hint_named">%1$s will get your request and we’ll let you know when you’re accepted</string>
+    <string name="join_subtitle">Type the 6-character code the organizer shared with you</string>
+    <string name="join_code_field">Group code</string>
+    <string name="join_paste">Paste</string>
+    <string name="join_paste_detected">Paste copied code %1$s</string>
+    <string name="join_searching">Looking for the group…</string>
+    <string name="join_not_found">We couldn’t find a group with that code. Check it’s typed right or ask the organizer for the new code.</string>
+    <string name="join_preview_organizer">Organizer: %1$s</string>
+    <plurals name="join_preview_members">
+        <item quantity="one">%d member</item>
+        <item quantity="other">%d members</item>
+    </plurals>
+    <string name="join_preview_date">Date: %1$s</string>
+    <string name="join_preview_closed">This group isn’t taking new members (the draw is done, it’s locked or it’s full).</string>
+    <string name="join_button">Ask to join</string>
+    <string name="join_joining">Sending request…</string>
+    <string name="join_request_hint">The organizer will get your request and decide if you can join.</string>
+
+    <!-- My requests, on the home screen [E-08] -->
+    <string name="my_request_waiting">⏳ Waiting for approval</string>
+    <string name="my_request_rejected">The organizer declined your request. You can ask again with the code.</string>
+    <string name="my_request_cancelled">The request was cancelled: the group isn’t taking new members.</string>
+    <string name="my_request_cancel">Cancel request</string>
+    <string name="my_request_dismiss">Remove</string>
+
+    <!-- Requests, for the admin [E-09, E-10] -->
+    <plurals name="requests_pending">
+        <item quantity="one">%d request to answer</item>
+        <item quantity="other">%d requests to answer</item>
+    </plurals>
+    <string name="request_accept">Accept</string>
+    <string name="request_accept_all">Accept all</string>
+    <string name="request_accepting_progress">Accepting %1$d of %2$d…</string>
+    <string name="request_processing">Processing %1$s’s request</string>
+    <plurals name="request_accepted_count">
+        <item quantity="one">1 person accepted</item>
+        <item quantity="other">%d people accepted</item>
+    </plurals>
+    <string name="request_accept_failed">Couldn’t accept: %1$s</string>
+    <string name="request_reject">Decline</string>
+    <string name="request_reject_block">Decline and block</string>
+    <string name="blocked_title">Blocked people</string>
+    <string name="blocked_body">They can’t ask to join this group again.</string>
+    <string name="blocked_unblock">Unblock</string>
+    <string name="blocked_no_name">No name</string>
+    <string name="remove_member_body">Remove %1$s from the group? They won’t be able to ask to join again unless you remove them from blocked people.</string>
+
+    <!-- Hand over admin and leave as admin [M-06 to M-09, N-07] -->
+    <string name="admin_transfer">Hand over admin</string>
+    <string name="admin_transfer_body">Choose who will run the group. You stay as a member.</string>
+    <string name="admin_transfer_done">Done. You’re no longer the admin of this group.</string>
+    <string name="admin_leave">Leave group</string>
+    <string name="admin_leave_body">Before leaving, choose who will run the group. If you don’t pick anyone, it will be the oldest member.</string>
+    <string name="admin_leave_drawn_body">The draw is already done: you’re still taking part and you only stop being the admin. To leave completely, undo the draw first.</string>
+    <string name="admin_leave_alone_body">There’s nobody else in the group. If you leave, it will be deleted.</string>
+    <string name="admin_leave_alone_confirm">Leave and delete</string>
+    <string name="admin_notice">You’re now the admin of this group</string>
+    <string name="admin_notice_dismiss">Got it</string>
+    <string name="admin_received_title">You’re now the admin</string>
+    <string name="admin_received_body">You’re now the admin of “%1$s”.</string>
+
+    <!-- Changes after the draw and deleted groups [G-05, G-07] -->
+    <string name="detail_date">date</string>
+    <string name="detail_place">place</string>
+    <string name="detail_budget">budget</string>
+    <string name="group_changed_notice">The organizer changed: %1$s</string>
+    <string name="short_handed_notice">Not enough people for the draw anymore: someone left or deleted their account. Invite someone else.</string>
+    <string name="cycle_changed_title">Your Angelito changed.</string>
+    <string name="cycle_changed_body">The person you had deleted their account. Tap “See my Angelito” to find out who you’re giving a gift to now.</string>
+    <string name="cycle_stuck_title">Your Angelito deleted their account.</string>
+    <string name="cycle_stuck_body">The draw couldn’t fix itself. Ask the organizer to redo the draw.</string>
+    <string name="cycle_close">Close notice</string>
+    <string name="deleted_member_title">Someone deleted their account</string>
+    <plurals name="deleted_member_body">
+        <item quantity="one">%d person deleted their account after the draw. Whoever was giving them a gift now gives to someone else: it fixes itself when they open the group, without anyone seeing the draw. If you prefer, redo the draw.</item>
+        <item quantity="other">%d people deleted their accounts after the draw. Whoever was giving them a gift now gives to someone else: it fixes itself when they open the group, without anyone seeing the draw. If you prefer, redo the draw.</item>
+    </plurals>
+    <string name="deleted_member_redo">Redo the draw</string>
+    <string name="group_deleted_title">Group deleted</string>
+    <string name="group_deleted_notice">The organizer deleted the group “%1$s”.</string>
+
+    <!-- Google [C-11] -->
+    <string name="google_continue">Continue with Google</string>
+    <string name="google_sign_up">Sign up with Google</string>
+    <string name="delete_account_google_hint">For your security, we’ll ask you to choose your Google account to delete it.</string>
+
+    <!-- Wishlist [A-02] -->
+    <string name="wishlist_mine">My wishlist</string>
+    <string name="wishlist_mine_empty">Write what you’d like to get, your size or your favorite colors. The person giving you a gift will see it.</string>
+    <string name="wishlist_edit">Edit</string>
+    <string name="wishlist_write">Write</string>
+    <string name="wishlist_save">Save</string>
+    <string name="wishlist_receiver">Their wishlist</string>
+    <string name="wishlist_label">What you’d like to get</string>
+    <string name="wishlist_receiver_empty">They haven’t written their list yet. Check back later.</string>
+    <!-- Wishlist suggestions [R-28] -->
+    <string name="wishlist_suggestions">Ideas</string>
+    <string name="wishlist_details">Useful details</string>
+    <string-array name="wishlist_suggestions">
+        <item>Perfume</item>
+        <item>Clothes</item>
+        <item>Shoes</item>
+        <item>Purse or bag</item>
+        <item>Watch</item>
+        <item>Headphones</item>
+        <item>Bluetooth speaker</item>
+        <item>Phone accessories</item>
+        <item>Book</item>
+        <item>Chocolates and candy</item>
+        <item>Wine</item>
+        <item>Tumbler or travel mug</item>
+        <item>Mug</item>
+        <item>Makeup</item>
+        <item>Skin care</item>
+        <item>Pajamas</item>
+        <item>Cap</item>
+        <item>Wallet</item>
+        <item>Scented candles</item>
+        <item>Plant</item>
+        <item>Kitchen items</item>
+        <item>Board game</item>
+        <item>Toy</item>
+        <item>Gift card</item>
+        <item>Experience (dinner, spa, movies)</item>
+    </string-array>
+    <string name="wishlist_detail_clothes_chip">My clothing size</string>
+    <string name="wishlist_detail_clothes">Clothing size</string>
+    <string name="wishlist_detail_shoes_chip">My shoe size</string>
+    <string name="wishlist_detail_shoes">Shoe size</string>
+    <string name="wishlist_detail_color_chip">My favorite color</string>
+    <string name="wishlist_detail_color">Favorite color</string>
+    <string name="wishlist_detail_hint">Leave it empty to remove it from the list.</string>
+    <string name="wishlist_too_long">It doesn’t fit: the list can have up to %1$d characters. Delete something first.</string>
+    <string name="wishlist_detail_ok">Done</string>
+    <!-- Store links in the wishlist [R-29] -->
+    <string name="wishlist_link_invalid">Only links from well-known stores are allowed, like Amazon, Temu or Shein</string>
+    <string name="wishlist_link_too_many">You can add up to %1$d links to your list</string>
+    <string name="wishlist_link_chip">See on %1$s</string>
+    <string name="wishlist_link_title">You’re about to open %1$s outside the app</string>
+    <string name="wishlist_link_body">It will open in your browser. Before buying, check it’s the store you expected.</string>
+    <string name="wishlist_link_open">Open</string>
+    <string name="wishlist_link_no_browser">There’s no browser to open the link</string>
+
+    <!-- How many saw their Angelito, when undoing the draw [S-07] -->
+    <string name="dissolve_viewed_none">Nobody has seen their Angelito yet.</string>
+    <plurals name="dissolve_viewed">
+        <item quantity="one">%1$d of %2$d has already seen their Angelito.</item>
+        <item quantity="other">%1$d of %2$d have already seen their Angelito.</item>
+    </plurals>
+
+    <!-- Abandoned or completed group [M-10, M-13] -->
+    <string name="claim_admin">Claim admin</string>
+    <string name="claim_admin_body">If the admin hasn’t opened the app in 30 days, you become the admin and can undo the draw, redo it or delete the group.</string>
+    <string name="claim_admin_confirm">Claim</string>
+    <string name="group_hide">Hide from my list</string>
+    <string name="group_unhide">Show in my list</string>
+    <string name="groups_show_hidden">See hidden groups (%1$d)</string>
+    <string name="groups_hide_hidden">Don’t show hidden ones</string>
+    <string name="groups_archived">Archived (%1$d)</string>
+    <string name="groups_archived_expanded">Open</string>
+    <string name="groups_archived_collapsed">Closed</string>
+
+    <!-- Request notifications [N-04, N-05] -->
+    <string name="requests_notice_title">Someone wants to join your group</string>
+    <plurals name="requests_notice_body">
+        <item quantity="one">%1$d new request in “%2$s”.</item>
+        <item quantity="other">%1$d new requests in “%2$s”.</item>
+    </plurals>
+    <string name="request_accepted_title">You’re in! 🎁</string>
+    <string name="request_accepted_body">You’re now part of “%1$s”.</string>
+    <string name="request_rejected_title">Request declined</string>
+    <string name="request_rejected_body">The organizer of “%1$s” declined your request.</string>
+    <string name="join_help_title">Where’s the code?</string>
+    <string name="join_help_body">The organizer sees it in their group, on the “Invite to group” screen, and can send it to you by WhatsApp, text, email or any app.</string>
+
+    <!-- Code in the group (admin) [E-02, E-14] -->
+    <string name="invite_code_label">Code to join</string>
+    <string name="invite_qr_description">QR code to join the group</string>
+    <string name="invite_qr_hint">They can scan it with their phone camera</string>
+    <string name="invite_code_generating">Creating code…</string>
+    <string name="invite_code_regenerate">Create new code</string>
+    <string name="invite_code_regenerate_title">Create a new code?</string>
+    <string name="invite_code_regenerate_body">The current code will stop working. People already in the group aren’t affected.</string>
+    <string name="invite_code_regenerate_confirm">Create</string>
+    <string name="invite_code_regenerated">New code: %1$s. The old one no longer works.</string>
+    <string name="invite_code_copied">Code copied</string>
+    <!-- Invite [R-10] -->
+    <string name="invite_title">Invite to group</string>
+    <string name="invite_qr_scan_hint">They can scan it with the camera or from the app</string>
+    <string name="invite_code_short">Code</string>
+    <string name="invite_copy">Copy</string>
+    <string name="invite_whatsapp">Send by WhatsApp</string>
+    <string name="invite_other_app">Other app</string>
+    <string name="invite_copy_link">Copy link</string>
+    <string name="invite_link_copied">Link copied</string>
+    <string name="invite_regenerate_hint">Use it if the code reached the wrong person. The current one will stop working.</string>
+
+    <!-- Invite message [E-16] -->
+    <string name="invite_message">🎁 You’re invited to an Angelito (Secret Santa)! 🎁\n\n%1$s invites you to the group “%2$s”.\n\n1️⃣ Download Angelito RD:\n%3$s\n\n2️⃣ Tap “Join group” and type the code:\n🔑 %4$s\n\n🎄 It’s going to be fun! 🎄</string>
+    <string name="invite_subject">Angelito RD invite – %1$s</string>
+    <string name="invite_chooser">Share invite via…</string>
+
+    <!-- Members [P-01, C-07] -->
+    <string name="member_deleted">Deleted user</string>
+
+    <!-- Undo draw [S-12, S-13] -->
+    <string name="dissolve_done">Draw undone. The group is ready to draw again.</string>
+    <string name="dissolve_still_locked">Draw undone. The group is still locked, like before the draw. Unlock it if you want more people to join.</string>
+    <plurals name="dissolve_removed_anonymized">
+        <item quantity="one">1 deleted user was removed from the group.</item>
+        <item quantity="other">%d deleted users were removed from the group.</item>
+    </plurals>
+
+    <!-- Common [UI-07] -->
+    <string name="common_cancel">Cancel</string>
+    <string name="common_send">Send</string>
+    <string name="common_email">Email</string>
+    <string name="common_email_placeholder">example@email.com</string>
+    <string name="common_email_invalid">Invalid email</string>
+    <string name="common_password">Password</string>
+    <string name="common_password_placeholder">At least 6 characters</string>
+    <string name="common_password_show">Show password</string>
+    <string name="common_password_hide">Hide password</string>
+    <string name="common_logo_description">Angelito RD logo</string>
+    <string name="common_fill_all_fields">Please fill in all fields</string>
+    <string name="common_network_error">Connection error. Check your internet</string>
+    <string name="common_error_detail">Error: %1$s</string>
+    <string name="common_back">Back</string>
+
+    <!-- Email verification [C-12] -->
+    <string name="verify_title">Verify your email</string>
+    <string name="verify_body">We sent a link to %1$s. Open it to confirm the email is yours; if you don’t see it, check spam. You can keep using the app in the meantime.</string>
+    <string name="verify_resend">Resend</string>
+    <string name="verify_resend_wait">Resend (%1$d)</string>
+    <string name="verify_done">I’ve verified it</string>
+    <string name="verify_later">Not now</string>
+    <string name="verify_sent">Done: we sent another link to %1$s.</string>
+    <string name="verify_too_many">We’ve already sent several emails. Wait a few minutes and try again.</string>
+    <string name="verify_error">Couldn’t send the email. Check your connection and try again.</string>
+    <string name="verify_still_pending">It doesn’t show as verified yet. Open the link in the email and try again.</string>
+
+    <!-- Sign in and Create account [R-01] -->
+    <string name="login_tagline">Your gift exchange, hassle-free</string>
+    <string name="signup_tagline">Create your account in a minute</string>
+    <string name="login_tab">Sign in</string>
+    <string name="login_forgot_password">Forgot your password?</string>
+    <string name="login_button">Sign in</string>
+    <string name="login_or_email">or with your email</string>
+    <string name="login_create_account">Create account</string>
+    <string name="signup_tab">Sign up</string>
+    <string name="login_email">Email</string>
+    <string name="login_terms_notice">By continuing you accept the %1$s and the %2$s</string>
+    <string name="login_terms">Terms</string>
+    <string name="login_privacy">Privacy Policy</string>
+
+    <!-- Reset password [UI-07] -->
+    <string name="forgot_title">Reset password</string>
+    <string name="forgot_body">Enter your email and we’ll send you a link to reset your password.</string>
+    <string name="forgot_check_spam">Check your inbox and spam</string>
+
+    <!-- Account messages [UI-07] -->
+    <string name="auth_welcome">Welcome!</string>
+    <string name="auth_sign_in_error">Couldn’t sign in</string>
+    <string name="auth_wrong_password">Wrong password</string>
+    <string name="auth_user_not_found">User not found</string>
+    <string name="auth_google_error">Couldn’t sign in with Google. Try again</string>
+    <string name="auth_google_unavailable">Google sign-in isn’t available</string>
+    <string name="auth_google_no_account">There’s no Google account on this phone</string>
+    <string name="auth_google_connection">Couldn’t connect to Google. Try again</string>
+    <string name="auth_name_too_short">Your name must have at least 3 characters</string>
+    <string name="auth_password_too_short">Your password must have at least 8 characters</string>
+    <string name="auth_passwords_mismatch">The passwords don’t match</string>
+    <string name="auth_account_created">Account created!</string>
+    <string name="auth_sign_up_error">Couldn’t create the account</string>
+    <string name="auth_email_in_use">This email is already registered</string>
+    <string name="auth_enter_email">Enter your email</string>
+    <string name="auth_reset_sent">We sent an email to %1$s with steps to reset your password. Please check your inbox and spam folder.</string>
+    <string name="auth_reset_no_account">There’s no account with this email</string>
+    <string name="auth_reset_invalid_email">The email isn’t valid</string>
+    <string name="auth_reset_error">Couldn’t send the email: %1$s</string>
+
+    <!-- Text fields [R-05, R-06] -->
+    <string name="field_date">Exchange date</string>
+    <string name="field_date_placeholder">Choose date</string>
+    <string name="field_date_past">That date has passed: choose a future one</string>
+    <string name="field_time">Time (optional)</string>
+    <string name="field_time_placeholder">Choose time</string>
+    <string name="field_time_clear">Remove</string>
+
+    <!-- Create account [UI-07, R-01] -->
+    <string name="signup_name">Your name</string>
+    <string name="signup_confirm_password">Confirm password</string>
+    <string name="signup_password_hint">At least 8 characters</string>
+
+    <!-- Home screen [UI-07] -->
+    <string name="home_fab_description">Create or join a group</string>
+    <string name="home_options_title">What would you like to do?</string>
+    <string name="home_create_group">Create group</string>
+    <string name="home_create_group_hint">You’ll be the admin</string>
+    <string name="home_join_group">Join group</string>
+    <string name="home_join_group_hint">Enter the shared code</string>
+    <string name="home_empty_title">You don’t have any groups yet</string>
+    <string name="home_empty_body">Create a group to organize your Angelito, or join your family’s or friends’ group with the code they shared.</string>
+    <string name="home_empty_join">Join with a code</string>
+    <string name="home_delete_title">Delete group</string>
+    <string name="home_delete_body">Are you sure you want to delete this group?</string>
+    <string name="home_delete_warning">This can’t be undone.</string>
+    <string name="common_delete">Delete</string>
+    <string name="group_card_admin">Admin</string>
+    <string name="group_status_pending">⏳ Waiting</string>
+    <string name="group_status_ready">✅ Ready</string>
+    <string name="group_status_assigned">🎁 Drawn</string>
+    <string name="group_status_revealed">👀 Revealed</string>
+    <string name="group_status_completed">✨ Completed</string>
+
+    <!-- Group card and countdown [UI-05, V-05] -->
+    <string name="countdown_today">It’s today! 🎉</string>
+    <string name="countdown_tomorrow">It’s tomorrow!</string>
+    <plurals name="countdown_days">
+        <item quantity="one">%d day to go</item>
+        <item quantity="other">%d days to go</item>
+    </plurals>
+    <string name="countdown_passed">It was on %1$s</string>
+    <plurals name="card_missing_members">
+        <item quantity="one">%d more person needed to draw</item>
+        <item quantity="other">%d more people needed to draw</item>
+    </plurals>
+
+    <!-- Required update [CF-04, UI-07] -->
+    <string name="update_title">Update required</string>
+    <string name="update_body">To keep enjoying Angelito RD, you need to install the latest version.</string>
+    <string name="update_required_version">Required version: %1$s</string>
+    <string name="update_help">If you have trouble, try uninstalling the current version and installing the new one, or contact support.</string>
+    <string name="update_button">Update on Google Play</string>
+    <string name="update_contact">Contact support</string>
+    <string name="update_email_subject">Update problem - Angelito RD</string>
+    <string name="update_email_body">Hi, I’m having trouble updating to version %1$s.\nMy current version is: %2$s</string>
+    <string name="common_no_email_app">No email app found</string>
+
+    <!-- Profile menu and top bar [UI-07] -->
+    <string name="menu_profile_description">Your account menu</string>
+    <string name="menu_user_fallback">User</string>
+    <string name="menu_profile">My profile</string>
+    <string name="menu_profile_hint">See and edit your info</string>
+    <string name="menu_settings">Settings</string>
+    <string name="menu_settings_hint">App preferences</string>
+    <string name="menu_sign_out">Sign out</string>
+    <string name="menu_sign_out_hint">Leave your account</string>
+    <string name="menu_stat_groups">Groups</string>
+    <string name="common_menu">Menu</string>
+
+    <!-- Create and edit group [UI-07] -->
+    <string name="create_title">Create Angelito group</string>
+    <string name="edit_title">Edit group</string>
+    <string name="edit_heading">Change info</string>
+    <string name="group_form_name">Group name</string>
+    <string name="group_form_name_placeholder">E.g. Christmas Angelito 2025</string>
+    <string name="group_form_budget">Budget</string>
+    <string name="group_form_date">Date</string>
+    <string name="group_form_description">Description (optional)</string>
+    <string name="group_form_description_placeholder">E.g. Christmas gift exchange</string>
+    <string name="group_form_location">Event location</string>
+    <string name="group_form_remove_location">Remove location</string>
+    <string name="create_button">Create group</string>
+    <string name="create_loading">Creating…</string>
+    <string name="create_info_title">ℹ️ Info</string>
+    <string name="create_info_body">• You’ll be the group admin\n• You can invite friends to the group\n• You need at least 3 people\n• The draw happens when you’re ready</string>
+    <string name="edit_save">Save changes</string>
+    <string name="edit_saving">Saving…</string>
+    <string name="edit_info">You can change the group info anytime before the exchange.</string>
+    <string name="common_accept">OK</string>
+
+    <!-- Location on the map [UI-07] -->
+    <string name="location_add">Add event location</string>
+    <string name="location_edit">Edit location</string>
+    <string name="location_place_name">Place name</string>
+    <string name="location_place_name_placeholder">E.g. Maria’s house</string>
+    <string name="location_back">Back</string>
+    <string name="location_search_placeholder">Search address or place</string>
+    <string name="location_search">Search</string>
+    <string name="location_search_empty">We couldn’t find that place. Try another address or move the map to the spot.</string>
+    <string name="location_search_error">Couldn’t search. Check your connection and try again.</string>
+    <string name="location_go_my_location">Go to my location</string>
+    <string name="location_use_place">Use this place</string>
+    <string name="location_map_description">Map. Move it to put the pin on the event place, or search the address above</string>
+
+    <!-- Group detail [UI-07] -->
+    <string name="detail_loading">Loading…</string>
+    <string name="detail_menu">More options</string>
+    <string name="detail_edit">Edit group</string>
+    <string name="detail_dissolve">Undo draw</string>
+    <string name="detail_lock">Lock group</string>
+    <string name="detail_unlock">Unlock group</string>
+    <string name="detail_delete">Delete group</string>
+    <string name="detail_leave">Leave group</string>
+    <string name="detail_draw">Do the draw</string>
+    <string name="detail_deleted_ok">Group deleted</string>
+    <string name="detail_member_removed_ok">Member removed</string>
+    <string name="detail_locked_ok">Group locked</string>
+    <string name="detail_unlocked_ok">Group unlocked</string>
+    <string name="detail_draw_ok">The draw is done!</string>
+    <string name="detail_updated_ok">Group updated</string>
+    <string name="detail_members_title">Members (%1$d)</string>
+    <string name="detail_locked_badge">Locked</string>
+    <string name="detail_admin_fallback">Admin</string>
+    <string name="detail_budget_value">Budget: RD$ %1$d</string>
+    <!-- Group steps and what’s next [UI-03, T-03] -->
+    <string name="steps_create">Create</string>
+    <string name="steps_invite">Invite</string>
+    <string name="steps_draw">Draw</string>
+    <string name="steps_exchange">Exchange</string>
+    <string name="steps_description">Step %1$d of %2$d: %3$s</string>
+    <string name="steps_all_done">All steps done</string>
+    <string name="next_title">What’s next</string>
+    <plurals name="next_invite_admin">
+        <item quantity="one">%d more person needed to draw. Share the code or the QR from “Invite friends”.</item>
+        <item quantity="other">%d more people needed to draw. Share the code or the QR from “Invite friends”.</item>
+    </plurals>
+    <string name="next_invite_admin_more">Invite more people from “Invite friends”.</string>
+    <plurals name="next_wait_members">
+        <item quantity="one">%d more person needed for the draw. If you know someone who wants to join, ask the organizer for the code.</item>
+        <item quantity="other">%d more people needed for the draw. If you know someone who wants to join, ask the organizer for the code.</item>
+    </plurals>
+    <plurals name="next_draw_admin">
+        <item quantity="one">There’s %d of you. When everyone’s in, tap “Do the draw”. After the draw nobody else can join.</item>
+        <item quantity="other">There are %d of you. When everyone’s in, tap “Do the draw”. After the draw nobody else can join.</item>
+    </plurals>
+    <string name="next_wait_draw">There are enough people. Wait for the organizer to do the draw.</string>
+    <string name="next_see_angelito">The draw is done! Tap “See my Angelito” to find out who you’re giving a gift to and see their wishlist.</string>
+    <string name="next_prepare_gift">Get your gift ready and remember: it’s a secret.</string>
+    <string name="next_reveal_admin">Exchange day is here! Once the gifts are handed out, tap “Reveal” below so everyone sees who gave to whom.</string>
+    <string name="next_see_reveal">Who gave to whom has been revealed! See the full list below.</string>
+
+    <!-- Reveal [V-02] -->
+    <string name="reveal_title">Reveal who gave to whom</string>
+    <string name="reveal_ready">Once the gifts are handed out, reveal the full list to everyone.</string>
+    <string name="reveal_needs_date">Set the event date to be able to reveal who gave to whom.</string>
+    <string name="reveal_from_date">You can reveal who gave to whom from the event day (%1$s).</string>
+    <string name="reveal_button">Reveal</string>
+    <string name="reveal_confirm_title">Reveal who gave to whom?</string>
+    <string name="reveal_confirm_body">All members will see the full draw. This can’t be undone and the draw can’t be undone anymore.</string>
+    <string name="reveal_done">Done! Everyone can now see who gave to whom.</string>
+    <string name="revealed_title">🎉 Who gave to whom</string>
+    <string name="revealed_show">See the full list</string>
+    <string name="revealed_loading">Loading the list…</string>
+    <string name="revealed_my_giver">Your Angelito was: %1$s</string>
+    <string name="revealed_pair">%1$s gave a gift to %2$s</string>
+    <string name="revealed_you">You</string>
+
+    <!-- My Angelito: event info and animation [A-03, A-04] -->
+    <string name="assignment_budget">Budget</string>
+    <string name="assignment_date">Date</string>
+    <string name="assignment_place">Place</string>
+    <string name="assignment_skip_animation">Skip the animation</string>
+    <string name="next_finished">The exchange is over! This group is now in Archived, at the end of your list.</string>
+
+    <!-- Who has seen their Angelito, for the admin [M-14] -->
+    <string name="viewed_title">Who has seen their Angelito?</string>
+    <string name="viewed_title_short">Saw their Angelito</string>
+    <string name="viewed_count">%1$d of %2$d</string>
+    <string name="viewed_all">Everyone has seen it</string>
+    <string name="viewed_missing">Still missing: %1$s</string>
+    <string name="list_and">and</string>
+    <string name="viewed_privacy">You only see who opened it, never who they got.</string>
+    <string name="viewed_show">See who</string>
+    <string name="viewed_hide">Hide the list</string>
+    <string name="viewed_yes">Seen</string>
+    <string name="viewed_no">Not yet</string>
+    <string name="detail_admin_actions">Admin actions</string>
+    <string name="detail_copy_code">Copy code</string>
+    <string name="detail_invite">Invite friends</string>
+    <string name="detail_locked_body">The group is locked. Nobody else can join.</string>
+    <string name="detail_my_angelito">🎁 Your Angelito</string>
+    <string name="detail_see_angelito">See my Angelito</string>
+    <string name="detail_member_admin">Admin</string>
+    <string name="detail_remove_member">Remove %1$s</string>
+    <string name="detail_share_title">Share invite</string>
+    <string name="detail_share_email">Email</string>
+    <string name="detail_share_copy">Copy code</string>
+    <string name="detail_share_other">Other apps</string>
+    <string name="detail_delete_body">Are you sure you want to delete this group?</string>
+    <string name="detail_delete_warning">This can’t be undone and the group will be deleted for all members.</string>
+    <string name="detail_leave_body">Are you sure you want to leave this group?</string>
+    <string name="detail_leave_warning">You won’t be able to join again unless the admin invites you again.</string>
+    <string name="detail_leave_confirm">Leave</string>
+    <string name="detail_remove_title">Remove member</string>
+    <string name="detail_remove_confirm">Remove</string>
+    <string name="detail_assignment_title">Your Angelito</string>
+    <string name="detail_assignment_prepare">Get a special gift ready for this person! 🎁</string>
+    <string name="detail_assignment_secret">Remember: it’s a secret, don’t tell anyone!</string>
+    <string name="common_understood">Got it</string>
+    <string name="detail_dissolve_body">Are you sure you want to undo the current draw?</string>
+    <string name="detail_dissolve_effects">• All current assignments will be deleted\n• The group will go back to “Ready to draw”\n• The group will stay open or locked, as it was before the draw\n• You can do a new draw afterwards</string>
+    <string name="detail_dissolve_warning">Members will lose their current assignments</string>
+    <string name="detail_place_title">Event place</string>
+
+    <!-- Redesigned group detail [R-13, R-14, R-17, R-18] -->
+    <string name="next_step_label">NEXT STEP</string>
+    <string name="step_invite_progress">%1$d of %2$d minimum members</string>
+    <string name="step_invite_code">Group code</string>
+    <string name="step_invite_whatsapp">Share on WhatsApp</string>
+    <string name="step_invite_more">Show QR code and more options</string>
+    <string name="step_locked_title">The group is locked</string>
+    <string name="step_locked_body">Nobody can ask to join. Unlock it to invite more people.</string>
+    <string name="step_wait_members_title">Waiting for more people</string>
+    <string name="step_draw_title">All set for the draw</string>
+    <plurals name="step_draw_body">
+        <item quantity="one">There’s %d member. Each person will only see who they’re giving a gift to, and nobody else can join while the draw lasts.</item>
+        <item quantity="other">There are %d members. Each person will only see who they’re giving a gift to, and nobody else can join while the draw lasts.</item>
+    </plurals>
+    <string name="step_invite_more_people">Invite more people</string>
+    <string name="step_wait_draw_title">Waiting for the draw</string>
+    <string name="step_new_draw_title">The draw is done!</string>
+    <string name="step_see_title">Find out who you’re giving to</string>
+    <string name="step_see_body">Nobody else can see it.</string>
+    <string name="step_see_body_countdown">Nobody else can see it. %1$s</string>
+    <string name="step_gift_title">Get your gift ready</string>
+    <string name="step_gift_body">It’s a secret: don’t tell anyone.</string>
+    <string name="step_gift_body_countdown">It’s a secret: don’t tell anyone. %1$s</string>
+    <string name="step_admin_label">JUST FOR YOU (ADMIN)</string>
+    <string name="step_reveal_title">Exchange day is here</string>
+    <string name="step_reveal_button">Reveal who gave to whom</string>
+    <string name="step_organizer_title">The draw is done</string>
+    <string name="step_revealed_title">The draw has been revealed!</string>
+    <string name="step_revealed_body">Everyone can now see who gave to whom.</string>
+    <string name="step_revealed_button">See who gave to whom</string>
+    <string name="completed_chip">Completed</string>
+    <string name="completed_title">The exchange is over</string>
+    <string name="completed_body">The group moved to Archived and can’t be changed anymore.</string>
+    <string name="completed_body_date">It was on %1$s. The group moved to Archived and can’t be changed anymore.</string>
+    <plurals name="completed_members">
+        <item quantity="one">member</item>
+        <item quantity="other">members</item>
+    </plurals>
+    <plurals name="completed_viewed">
+        <item quantity="one">saw their Angelito</item>
+        <item quantity="other">saw their Angelito</item>
+    </plurals>
+    <string name="completed_budget">RD$ each</string>
+    <string name="completed_see_pairs">See who gave to whom</string>
+
+    <!-- Drawn, revealed and completed [R-11, R-15] -->
+    <string name="angelito_label">YOUR ANGELITO</string>
+    <string name="angelito_label_new">THE DRAW IS DONE!</string>
+    <string name="angelito_body">Tap to find out who you’re giving a gift to. Nobody else can see it.</string>
+    <string name="angelito_body_seen">You already know who you’re giving to. Open it anytime to see their wishlist.</string>
+    <string name="admin_day_title_today">The exchange is today</string>
+    <string name="admin_day_title_past">The exchange was on %1$s</string>
+    <string name="admin_day_body">Have the gifts been handed out? Once you complete it, it moves to Archived and anyone can leave the group.</string>
+    <string name="complete_button">Mark as completed</string>
+    <string name="complete_revealed_body">Have all the gifts been handed out? Complete it to archive it.</string>
+    <string name="complete_confirm_title">Mark as completed?</string>
+    <string name="complete_confirm_body">The group moves to Archived and anyone can leave. This can’t be undone.</string>
+    <string name="complete_confirm">Complete</string>
+    <string name="complete_done">Done! The group moved to Archived.</string>
+    <string name="revealed_banner_label">THE DRAW HAS BEEN REVEALED!</string>
+    <string name="revealed_banner_giver">Your Angelito was</string>
+    <string name="repeat_title">Do it again next year</string>
+    <string name="repeat_hint">Admin only · same group for %1$d</string>
+    <string name="repeat_confirm_title">Do it again next year?</string>
+    <string name="repeat_confirm_body">A new group for %1$d is created with the same name, budget, time and place. Members join again with the new code: share it from the group.</string>
+    <string name="repeat_confirm">Create group</string>
+
+    <!-- Adaptive navigation [R-03] -->
+    <string name="nav_groups">Groups</string>
+    <string name="nav_join">Join</string>
+    <string name="nav_profile">Profile</string>
+    <string name="nav_help">Help</string>
+    <string name="detail_pick_group">Choose a group to see its details</string>
+
+    <!-- My groups [R-13] -->
+    <string name="home_title">My groups</string>
+    <string name="home_new_group">New group</string>
+    <string name="home_section_active">ACTIVE · %1$d</string>
+    <string name="home_section_requests">REQUESTS SENT · %1$d</string>
+    <string name="home_archived">Archived · %1$d</string>
+    <string name="home_next_draw">Next step: do the draw</string>
+    <string name="home_see_angelito">See who your Angelito is</string>
+    <string name="home_tomorrow">tomorrow</string>
+    <string name="home_today">today</string>
+    <plurals name="home_in_days">
+        <item quantity="one">in %d day</item>
+        <item quantity="other">in %d days</item>
+    </plurals>
+    <plurals name="home_missing_short">
+        <item quantity="one">%d more needed</item>
+        <item quantity="other">%d more needed</item>
+    </plurals>
+    <plurals name="home_requests_to_review">
+        <item quantity="one">You have %d request to review</item>
+        <item quantity="other">You have %d requests to review</item>
+    </plurals>
+    <string name="chip_pending">Waiting</string>
+    <string name="chip_ready">Ready to draw</string>
+    <string name="chip_assigned">Drawn</string>
+    <string name="chip_revealed">Revealed</string>
+    <string name="chip_request_waiting">Waiting for approval</string>
+    <string name="chip_request_rejected">Declined</string>
+    <string name="chip_request_cancelled">Cancelled</string>
+    <string name="home_request_waiting_body">The organizer will review your request. We’ll let you know here when you’re accepted.</string>
+    <string name="members_header">Members · %1$d</string>
+    <string name="member_me">%1$s (you)</string>
+    <string name="member_admin_chip">Admin</string>
+    <string name="requests_header">Requests · %1$d</string>
+    <string name="requests_header_count">Requests: %1$d</string>
+    <string name="request_reject_person">Decline %1$s</string>
+    <string name="request_accept_person">Accept %1$s</string>
+    <string name="blocked_header">Blocked · %1$d</string>
+    <string name="info_date">Date</string>
+    <string name="info_budget">Budget</string>
+
+    <!-- Draw confirmation sheet [R-26] -->
+    <string name="draw_sheet_title">Do the draw?</string>
+    <plurals name="draw_sheet_participants">
+        <item quantity="one">%d participant</item>
+        <item quantity="other">%d participants</item>
+    </plurals>
+    <string name="draw_sheet_exclusions">Can’t get each other</string>
+    <string name="draw_sheet_exclusions_none">No pairs</string>
+    <plurals name="draw_sheet_exclusions_summary">
+        <item quantity="one">%1$d pair: %2$s</item>
+        <item quantity="other">%1$d pairs: %2$s</item>
+    </plurals>
+    <string name="draw_sheet_organizer_hint">I don’t give or get a gift</string>
+    <string name="draw_sheet_point_secret">Each person will only see who they’re giving to. You won’t see the draw either.</string>
+    <string name="draw_sheet_point_locked">Nobody else can join while the draw lasts.</string>
+    <string name="draw_sheet_point_undo">If needed, you can undo it and draw again.</string>
+    <string name="draw_sheet_confirm">Draw now</string>
+
+    <!-- Event map in the detail [UI-07] -->
+    <string name="event_map_title">Event location</string>
+    <string name="event_map_marker">Event</string>
+
+    <!-- Share the app and support [UI-07] -->
+    <string name="share_code_clip_label">Angelito code</string>
+    <string name="share_app_message">🎁 Check out Angelito RD! 🎁\n\nOrganize gift exchanges (Secret Santa) in an easy and fun way.\n\n✨ Create groups\n🎲 Do automatic draws\n🎯 Set budgets\n📍 Share the location\n\nDownload it now!\n%1$s\n\n🎄 Make your Angelito perfect! 🎄</string>
+    <string name="share_app_subject">Try Angelito RD!</string>
+    <string name="share_app_chooser">Share Angelito RD via…</string>
+    <string name="support_email_subject">Question about Angelito RD</string>
+    <string name="common_no_browser">Couldn’t open the browser</string>
+
+    <!-- GroupViewModel messages when the error has no text [UI-07] -->
+    <string name="error_load_groups">Couldn’t load groups</string>
+    <string name="error_load_group">Couldn’t load the group</string>
+    <string name="error_generate_code">Couldn’t create the code</string>
+    <string name="error_find_code">Couldn’t look up the code</string>
+    <string name="error_send_request">Couldn’t send the request</string>
+    <string name="error_accept_request">Couldn’t accept the request</string>
+    <string name="error_reject_request">Couldn’t decline the request</string>
+    <string name="error_unblock">Couldn’t unblock</string>
+    <string name="error_unknown">Unknown error</string>
+    <string name="error_remove_member">Couldn’t remove the member</string>
+    <string name="error_save_wishlist">Couldn’t save your list</string>
+    <string name="error_transfer_admin">Couldn’t hand over admin</string>
+    <string name="error_claim_admin">Couldn’t claim admin</string>
+    <string name="error_leave_group">Couldn’t leave the group</string>
+    <string name="error_toggle_lock">Couldn’t change the group status</string>
+    <string name="error_draw">Couldn’t do the draw</string>
+    <string name="error_get_assignment">Couldn’t get your Angelito</string>
+    <string name="error_delete_group">Couldn’t delete the group</string>
+    <string name="error_dissolve">Couldn’t undo the draw</string>
+
+    <!-- Profile [UI-07] -->
+    <string name="profile_title">My profile</string>
+    <plurals name="profile_stat_groups">
+        <item quantity="one">group</item>
+        <item quantity="other">groups</item>
+    </plurals>
+    <plurals name="profile_stat_drawn">
+        <item quantity="one">drawn</item>
+        <item quantity="other">drawn</item>
+    </plurals>
+    <string name="profile_stat_member_since">member since</string>
+    <string name="profile_verified">Verified</string>
+    <string name="profile_your_name">Your name</string>
+    <string name="profile_name_help">This is how your groups will see you</string>
+    <string name="profile_settings">Settings</string>
+    <string name="profile_change_password">Change password</string>
+    <string name="profile_current_password">Current password</string>
+    <string name="profile_new_password">New password</string>
+    <string name="profile_change">Change</string>
+    <string name="common_save">Save</string>
+    <string name="profile_load_error">Couldn’t load your profile</string>
+    <string name="profile_name_length">Your name must have between 3 and %1$d characters</string>
+    <string name="profile_name_updated">Name updated</string>
+    <string name="profile_name_update_error">Couldn’t update your name</string>
+    <string name="common_not_signed_in">You’re not signed in</string>
+    <string name="profile_password_updated">Password updated</string>
+    <string name="profile_wrong_current_password">Wrong current password</string>
+
+    <!-- Settings [UI-07] -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_notifications">Notifications</string>
+    <string name="settings_notifications_hint">Request and draw alerts</string>
+    <string name="settings_reminders">Event reminders</string>
+    <string name="settings_reminders_hint">7 days and 1 day before</string>
+    <string name="settings_vibration">Vibration</string>
+    <string name="settings_sound">Sound</string>
+    <string name="settings_section_account">Account</string>
+    <string name="settings_profile_hint">Your name and details</string>
+    <string name="settings_section_privacy">Privacy</string>
+    <string name="settings_analytics">Usage statistics</string>
+    <string name="settings_analytics_hint">Usage data to improve the app</string>
+    <string name="settings_section_help">Help</string>
+    <string name="settings_guide">How it works</string>
+    <string name="settings_guide_hint">Guide and intro</string>
+    <string name="settings_footer">AngelitoRD · version %1$s</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_theme_row">Theme and colors</string>
+    <string name="appearance_summary_light">light mode</string>
+    <string name="appearance_summary_dark">dark mode</string>
+    <string name="appearance_summary_system">same as phone</string>
+    <!-- App language [R-30] -->
+    <string name="settings_language">Language</string>
+    <string name="language_system">Same as phone</string>
+
+    <!-- Appearance [R-08, R-09] -->
+    <string name="appearance_title">Appearance</string>
+    <string name="appearance_mode">MODE</string>
+    <string name="appearance_mode_light">Light</string>
+    <string name="appearance_mode_dark">Dark</string>
+    <string name="appearance_mode_system">System</string>
+    <string name="appearance_mode_note">Applies right away, without closing the app.</string>
+    <string name="appearance_color">COLOR THEME</string>
+    <string name="theme_classic">Classic Christmas</string>
+    <string name="theme_classic_note">Red, green and gold</string>
+    <string name="theme_pine">Pine and snow</string>
+    <string name="theme_pine_note">Pine green and ice blue</string>
+    <string name="theme_gold">Gold at night</string>
+    <string name="theme_gold_note">Elegant and dark</string>
+    <string name="theme_device">Phone colors</string>
+    <string name="theme_device_note">Android 12 or newer</string>
+    <string name="appearance_storage_title">How it’s saved</string>
+    <string name="appearance_storage_body">It’s only saved on this phone.</string>
+    <string name="settings_version">Version %1$s</string>
+    <string name="settings_terms">Terms and conditions</string>
+    <string name="settings_privacy">Privacy Policy</string>
+    <string name="settings_help">Help and support</string>
+    <string name="settings_help_hint">Email and WhatsApp</string>
+    <string name="settings_danger_zone">Danger zone</string>
+    <string name="settings_delete_account">Delete account</string>
+    <string name="settings_delete_account_hint">Deletes your account and your data</string>
+    <!-- SettingsViewModel messages -->
+    <string name="settings_notifications_blocked">Notifications are blocked in your system settings. Please turn them on in Settings &gt; Apps &gt; Angelito RD</string>
+    <string name="settings_notifications_on">Notifications on ✓</string>
+    <string name="settings_notifications_off">Notifications off</string>
+    <string name="settings_notifications_error">Couldn’t update notifications: %1$s</string>
+    <string name="settings_vibration_on">Vibration on ✓</string>
+    <string name="settings_vibration_off">Vibration off</string>
+    <string name="settings_sound_on">Sound on ✓</string>
+    <string name="settings_sound_off">Sound off</string>
+    <string name="settings_analytics_on">Analytics on ✓</string>
+    <string name="settings_analytics_off">Analytics off</string>
+    <string name="settings_test_disabled">Notifications are off. Please turn them on first.</string>
+    <string name="settings_test_sent">Test notification sent ✓</string>
+    <string name="settings_test_error">Couldn’t send the notification: %1$s</string>
+    <string name="delete_account_enter_password">Enter your password to confirm</string>
+    <string name="delete_account_wrong_google">Choose the same Google account you signed in with</string>
+    <string name="delete_account_too_many">Too many tries. Wait a few minutes and try again</string>
+    <string name="delete_account_network">Connection error. Check your internet and try again</string>
+    <string name="delete_account_data_error">Couldn’t delete your data. Your account wasn’t deleted; try again</string>
+    <string name="delete_account_relogin">For your security, sign out, sign back in and try again</string>
+    <string name="delete_account_error">Couldn’t delete the account. Try again</string>
+
+    <!-- About [UI-07] -->
+    <string name="about_title">About</string>
+    <string name="about_tagline">🎁 The best app for your Angelito</string>
+    <string name="about_description">Angelito RD is the perfect app to organize your Christmas gift exchange (Secret Santa) with friends, family and coworkers. Create groups, invite people and do the draw in an easy and fun way.</string>
+    <string name="about_features">Features</string>
+    <string name="about_feature_groups">Create groups</string>
+    <string name="about_feature_groups_body">Organize exchanges with your family, friends or coworkers</string>
+    <string name="about_feature_draw">Automatic draws</string>
+    <string name="about_feature_draw_body">Random and fair for everyone taking part</string>
+    <string name="about_feature_notifications">Notifications</string>
+    <string name="about_feature_notifications_body">Stay up to date with your groups</string>
+    <string name="about_feature_secure">Private and secure</string>
+    <string name="about_feature_secure_body">Your data is protected with Firebase</string>
+    <string name="about_made_in">Made with ❤️ in the Dominican Republic</string>
+    <string name="about_follow">Follow us</string>
+    <string name="about_email">Email</string>
+    <string name="about_web">Web</string>
+    <string name="about_share">Share</string>
+    <string name="about_licenses">Open source licenses</string>
+
+    <!-- Help and support [UI-07] -->
+    <string name="help_title">Help and support</string>
+    <string name="help_need_help">Need help?</string>
+    <string name="help_intro">We’re here to help. Contact us any of these ways.</string>
+    <string name="help_contact">Contact us</string>
+    <string name="help_email">Email</string>
+    <string name="help_email_response">Reply within 24–48 hours</string>
+    <string name="help_email_subject">Angelito RD support</string>
+    <string name="help_phone">Phone</string>
+    <string name="help_no_contact">No contact</string>
+    <string name="help_hours">Mon–Fri: 9 AM – 6 PM</string>
+    <string name="help_faq">FAQ</string>
+    <string name="help_faq_expanded">Expanded</string>
+    <string name="help_faq_collapsed">Collapsed</string>
+    <!-- FAQ, based on docs/reglas-de-negocio.md [T-05] -->
+    <string name="help_q_create">How do I create a group?</string>
+    <string name="help_a_create">In My groups, tap “New group” (or “Create group” if you don’t have any yet). Type the name and, if you want, the budget, date, time and place of the event. You’ll be the organizer.</string>
+    <string name="help_q_invite">How do I invite people to my group?</string>
+    <string name="help_a_invite">In your group, tap “Share on WhatsApp” or “Show QR code and more options” (once there are 3 of you, “Invite more people”). There you’ll find the link, the 6-character code and the QR. Whoever uses them sends you a request and you decide if they get in. If the code reaches the wrong person, tap “Create new code” in the group menu: the old one stops working.</string>
+    <string name="help_q_qr">How do I join with the QR?</string>
+    <string name="help_a_qr">Tap “Join”, then “Open the scanner”, and point at the QR the organizer shows you. You don’t need to allow camera access: the image is checked on your phone. You can also scan it with your phone camera, tap the link they sent you or type the 6-character code.</string>
+    <string name="help_q_requests">Why do I have to wait to be accepted?</string>
+    <string name="help_a_requests">So only people the organizer knows get in. With the code you see a preview of the group and tap “Ask to join”; while you wait, you see it in My groups and can cancel it. If you’re declined you can ask again, unless you’re blocked. When the draw is done or the group is locked, pending requests are cancelled.</string>
+    <string name="help_q_draw">How does the draw work?</string>
+    <string name="help_a_draw">When there are at least 3 people, the organizer taps “Do the draw”. Each person gives a gift to someone else, nobody gets themselves, and everyone gives and gets. Once the draw is done, the group is closed to new people.</string>
+    <string name="help_q_redraw">Can the draw be redone?</string>
+    <string name="help_a_redraw">Yes. The organizer taps “Undo draw” in the menu and draws again, up to the event day as long as it hasn’t been revealed. Before undoing it, the app tells them how many have already seen their Angelito, and everyone gets a notice.</string>
+    <string name="help_q_who_gives">Can anyone see who got whom?</string>
+    <string name="help_a_who_gives">No. Each person only sees who they’re giving to, and not even the organizer can see the draw in the app: they only see who has opened their Angelito. From the event day, the organizer can tap “Reveal who gave to whom” so everyone sees the full list.</string>
+    <string name="help_q_exclusions">Can I keep a couple from getting each other?</string>
+    <string name="help_a_exclusions">Yes. Before the draw, the organizer marks the pairs who can’t get each other in “Draw options”. There they can also choose “Organizer only” to not take part.</string>
+    <string name="help_q_edit">Can the group be changed after creating it?</string>
+    <string name="help_a_edit">Yes. The organizer taps “Edit group” in the menu and can change the name, date, time, place, budget and description, even after the draw; members get a notice. To change who takes part, the draw has to be undone.</string>
+    <string name="help_q_complete">How does the exchange end?</string>
+    <string name="help_a_complete">From the event day, the organizer can tap “Reveal who gave to whom” so everyone sees it, and then “Mark as completed”. If nobody marks it, the group completes itself 7 days after the event (or 60 days after the draw if it has no date). Once completed, it moves to Archived and anyone can leave.</string>
+    <string name="help_q_repeat_year">Can we do the Angelito again next year?</string>
+    <string name="help_a_repeat_year">Yes. When the group is completed, the organizer taps “Do it again next year”. A new group is created with the same name, budget, time, place and the date one year later, but with no members: share the new code so everyone joins again.</string>
+    <string name="help_q_directions">How do I get to the event place?</string>
+    <string name="help_a_directions">If the organizer put the place on the map, you’ll see the map in the group with the “Google Maps” and “Waze” buttons. Tap them to open the route in that app.</string>
+    <string name="help_q_leave">Can I leave a group?</string>
+    <string name="help_a_leave">Before the draw, whenever you want: tap “Leave group” in the menu. After the draw you can’t, because the gift chain would break: you can leave once the group is completed (the organizer marks it, or 7 days pass after the event, or 60 days after the draw if the group has no date).</string>
+    <string name="help_q_transfer">Can I stop being the organizer?</string>
+    <string name="help_a_transfer">Yes. In the group menu, tap “Hand over admin”. If you leave the group, you choose who gets it; if you don’t choose, it goes to the oldest member. If the draw is already done, you keep taking part and only stop being the admin.</string>
+    <string name="help_q_abandoned">What if the organizer disappears?</string>
+    <string name="help_a_abandoned">If they don’t open the app for 30 days and the event hasn’t happened yet, any member can tap “Claim admin” and keep organizing. If the event was more than 7 days ago, the group completes itself and anyone can leave.</string>
+    <string name="help_q_reminders">Will I get a reminder before the event?</string>
+    <string name="help_a_reminders">Yes: 7 days and 1 day before, at 9:00 AM, if “Event reminders” is on in Settings. We also let you know when the draw is done or requests come in; those notices can take a few hours, because the app checks your groups a couple of times a day.</string>
+    <string name="help_q_angelito_changed">Why did I get “Your Angelito changed”?</string>
+    <string name="help_a_angelito_changed">The person you were giving to deleted their account. The app gave you the person they were giving to, without anyone seeing the draw. Tap “See my Angelito” to find out who you’re giving to now. If it couldn’t fix itself, ask the organizer to tap “Redo the draw”.</string>
+    <string name="help_q_many">Can I be in several groups?</string>
+    <string name="help_a_many">Yes! You can be in as many groups as you want. The ones that are over move to “Archived”, at the end of your list, and you can hide them with “Hide from my list”.</string>
+    <string name="help_q_theme">Can I change the colors or use dark mode?</string>
+    <string name="help_a_theme">Yes. Go to Settings &gt; Theme and colors. Choose a theme (Classic Christmas, Pine and snow, Gold at night or Phone colors) and the Light, Dark or System mode. It’s only saved on this phone. You can also change the language in Settings &gt; Language.</string>
+    <string name="help_q_free">Is the app free?</string>
+    <string name="help_a_free">Yes. Angelito RD is free and supported by ads.</string>
+    <string name="help_q_secure">Is my data safe?</string>
+    <string name="help_a_secure">Only members of a group can see it, and your email isn’t shown to anyone, not even the organizer. Only you see who you’re giving to. The wishlist and the pairs who can’t get each other are seen by the group members. Read the Privacy Policy for more details.</string>
+    <string name="help_q_wishlist_links">Can I add links to my wishlist?</string>
+    <string name="help_a_wishlist_links">Yes, but only from well-known stores, like Amazon, Temu, Shein, Walmart or Mercado Libre, and starting with https://. You can add up to 3. The person giving you a gift sees them as a “See on Amazon” button and they open in their browser, never inside the app. Links from other pages can’t be saved.</string>
+    <string name="help_q_delete">How do I delete my account?</string>
+    <string name="help_a_delete">Go to Settings &gt; Danger zone &gt; Delete account. Your data is deleted; in groups that already did the draw you’ll show up as “Deleted user” so the exchange doesn’t break. This can’t be undone.</string>
+
+    <!-- "How it works" guide [T-04] -->
+    <string name="guide_title">How it works</string>
+    <string name="guide_create">Create</string>
+    <string name="guide_create_body">Tap “New group” and give it a name and, if you want, a date, time, place and budget. You’ll be the organizer.</string>
+    <string name="guide_invite">Invite</string>
+    <string name="guide_invite_body">Share the link, the code or the QR from “Show QR code and more options” in your group. Others join from “Join”.</string>
+    <string name="guide_requests">Requests</string>
+    <string name="guide_requests_body">Whoever uses the code taps “Ask to join”. The organizer accepts it, declines it or taps “Decline and block”.</string>
+    <string name="guide_draw">Draw</string>
+    <string name="guide_draw_body">With 3 or more people, the organizer taps “Do the draw”. Before that, they can mark pairs who can’t get each other in “Draw options”, and they can undo it up to the event day.</string>
+    <string name="guide_angelito">My Angelito</string>
+    <string name="guide_angelito_body">Tap “See my Angelito”: only you see who you’re giving to. From the event day, the organizer can reveal the full list and mark the group as completed.</string>
+    <string name="guide_wishlist">Wishlist</string>
+    <string name="guide_wishlist_body">In your group, in “My wishlist”, write what you’d like to get. The person giving you a gift sees it next to your name.</string>
+    <string name="guide_leave">Leave and hand over admin</string>
+    <string name="guide_leave_body">Before the draw you can leave anytime with “Leave group”; after it, once the group is completed. The organizer can tap “Hand over admin” to give it to another member.</string>
+    <string name="guide_show_intro">See the intro again</string>
+
+    <!-- First-time intro [T-01]. Here we explain once what "Angelito" means. -->
+    <string name="intro_skip">Skip</string>
+    <string name="intro_next">Next</string>
+    <string name="intro_start">Start</string>
+    <string name="intro_page_description">Page %1$d of %2$d</string>
+    <string name="intro_step">STEP %1$d OF %2$d</string>
+    <string name="intro_1_title">Create or join a group</string>
+    <string name="intro_1_body">Angelito is what we call Secret Santa in the Dominican Republic. Organize one for your family, friends or work, or join someone else’s with their code.</string>
+    <string name="intro_2_title">Invite with the code</string>
+    <string name="intro_2_body">Share the link, the 6-character code or the QR. You decide who gets in.</string>
+    <string name="intro_3_title">Draw with one tap</string>
+    <string name="intro_3_body">When there are 3 or more of you, the organizer taps “Do the draw”. Each person will only see who they’re giving to.</string>
+    <string name="intro_4_title">See your Angelito and give</string>
+    <string name="intro_4_body">Your Angelito is the person you give a gift to. Open it, check their wishlist and get the gift ready. We’ll remind you when the day gets close!</string>
+
+    <!-- First-time tips for the admin [T-02] -->
+    <string name="tip_invite_title">Start by inviting</string>
+    <string name="tip_invite_body">Tap here to share the link or the code. Once there are at least 3 of you, you can do the draw.</string>
+    <string name="tip_draw_title">You can draw now!</string>
+    <string name="tip_draw_body">When everyone’s in, tap here. After the draw nobody else can join.</string>
+    <string name="tip_got_it">Got it</string>
+    <string name="help_videos">Video tutorials</string>
+    <string name="help_videos_body">Learn to use the app step by step</string>
+    <string name="help_videos_button">See tutorials</string>
+
+    <!-- Legal texts (common) [UI-07, R-30] -->
+    <string name="legal_last_updated">Last updated: %1$s</string>
+    <string name="legal_translation_notice">This is a translation. If there is any difference, the Spanish version prevails.</string>
+
+    <!-- Terms and conditions. %1$s = AppInfo.SUPPORT_EMAIL -->
+    <string name="terms_title">Terms and conditions</string>
+    <string name="terms_1_title">1. Acceptance</string>
+    <string name="terms_1_body">By creating an account or using Angelito RD you accept these terms and the Privacy Policy. If you don’t agree, don’t use the app.</string>
+    <string name="terms_2_title">2. What Angelito RD is</string>
+    <string name="terms_2_body">A free app to organize gift exchanges (Angelito, also known as Secret Santa): create the group, invite people, do the draw and remember the date.\n\nThe app doesn’t buy, sell or deliver gifts, and doesn’t handle money. The budget set in the group is only a guide.</string>
+    <string name="terms_3_title">3. Your account</string>
+    <string name="terms_3_body">• You must be 13 or older.\n• Use a name your groups will recognize and an email that’s yours.\n• Take care of your password: you’re responsible for what’s done with your account.\n• You can change your name in Profile.</string>
+    <string name="terms_4_title">4. Groups and organizer</string>
+    <string name="terms_4_body">• Whoever creates a group organizes it: they accept or decline requests, do the draw, edit the group and can delete it.\n• Nobody gets in without the organizer accepting them. Only share the code with people you know.\n• The organizer can hand over admin to another member. If they don’t open the app for 30 days before the event, another member can claim it.\n• The group agrees on the date, place and budget; the app only shows them.</string>
+    <string name="terms_5_title">5. The draw</string>
+    <string name="terms_5_body">• It’s random: nobody gets themselves, everyone gives and gets, and the pairs who can’t get each other are respected.\n• The organizer can undo it and redo it up to the event day, as long as it hasn’t been revealed.\n• After the draw you can’t leave the group until it’s completed: when the organizer marks it, 7 days after the event, or 60 days after the draw if it has no date.\n• The draw is done on the organizer’s phone and the app doesn’t show it to them. We can’t guarantee secrecy if someone uses a modified version of the app.</string>
+    <string name="terms_6_title">6. Proper use and content</string>
+    <string name="terms_6_body">• What you write (group names, descriptions, wishlists) is yours and you’re responsible for it. You give us permission to store it and show it to your groups.\n• Don’t post offensive or illegal content, or other people’s data without their permission.\n• Don’t try to get into other people’s groups, see draws that aren’t yours or affect how the app works.\n• We may delete content or accounts that don’t follow these terms.</string>
+    <string name="terms_7_title">7. Ads and third-party services</string>
+    <string name="terms_7_body">The app is free and supported by Google AdMob ads. It uses Google services (Firebase and Google Play services) and maps from OpenFreeMap and OpenStreetMap. The “Google Maps” and “Waze” buttons open those apps. Each service has its own terms.</string>
+    <string name="terms_8_title">8. Liability</string>
+    <string name="terms_8_body">• The app is provided as is. We do our best for it to work well, but we don’t guarantee it will never have errors or interruptions.\n• Notices and reminders may arrive late: Android decides when the app checks your groups.\n• We’re not responsible for the gifts, for what each person spends or for disagreements between members.</string>
+    <string name="terms_9_title">9. Changes, closing your account and law</string>
+    <string name="terms_9_body">• We may change these terms. We’ll update the date above and, if the change is important, we’ll let you know in the app.\n• You can stop using the app and delete your account anytime in Settings &gt; Danger zone &gt; Delete account.\n• These terms are governed by the laws of the Dominican Republic.</string>
+    <string name="terms_10_title">10. Contact</string>
+    <string name="terms_10_body">Write to us at %1$s or from the app in Settings &gt; Help and support. We reply within 24 to 48 hours.</string>
+    <string name="terms_footer">By using Angelito RD you accept these Terms and conditions.</string>
+
+    <!-- Privacy Policy. %1$s = AppInfo.SUPPORT_EMAIL -->
+    <string name="privacy_title">Privacy Policy</string>
+    <string name="privacy_intro_title">Your privacy matters</string>
+    <string name="privacy_intro_body">Here we explain what data Angelito RD uses, what for and who sees it.</string>
+    <string name="privacy_1_title">1. What data we store</string>
+    <string name="privacy_1_body">• Your account: name and email. Your password is stored by Firebase Authentication and we never see it. If you sign in with Google, we get your Google name and email.\n• Your groups: name, date, time, place, budget and description of the event; who the members are; join requests and blocked people; the pairs who can’t get each other; and your wishlist.\n• The draw: who you’re giving to and when you saw it.\n• Technical data: your phone’s notification ID, the last day you opened the app and your notification preferences.\n\nWe don’t store your location: if you tap “Go to my location” when choosing the place, it’s only used to move the map. The QR scanner checks the image on your phone and doesn’t ask for camera access. The theme, color mode and language are only saved on your phone. We don’t ask for your phone number, contacts, photos or payment details.</string>
+    <string name="privacy_2_title">2. What we use it for</string>
+    <string name="privacy_2_body">• To make the app work: create groups, accept requests, do the draw and show you your Angelito.\n• To let you know things: notices inside the app, the group check your phone does a couple of times a day, and reminders 7 days and 1 day before the event. Sometimes we send general announcements about the app.\n• To improve the app: usage statistics and crash reports.\n• To show ads, which keep the app free.\n\nWe don’t sell your data or use it for anything else.</string>
+    <string name="privacy_3_title">3. Who sees your data</string>
+    <string name="privacy_3_body">• Members of your group see your name, your wishlist, the event details and the pairs who can’t get each other.\n• The organizer also sees requests, blocked people and who has opened their Angelito, but not who got whom.\n• Only you see who you’re giving to. If the organizer reveals the draw from the event day, the whole group sees who gave to whom.\n• Anyone with the group code sees a preview: group name, who organizes it, how many members there are and the date.\n• Your email isn’t shown to anyone, not even the organizer.</string>
+    <string name="privacy_4_title">4. Third-party services</string>
+    <string name="privacy_4_body">These services handle data under their own policies:\n\n• Google Firebase (Authentication, Firestore, Cloud Messaging, Remote Config, Crashlytics, Analytics and App Check): stores your account and groups, sends general announcements, measures usage, reports crashes and checks that requests come from the original app.\n• Google AdMob: shows ads and may use the phone’s advertising ID.\n• Google Play services: Google sign-in and QR scanner.\n• OpenFreeMap and OpenStreetMap: OpenFreeMap shows the map. If your phone can’t find an address, the text you searched is sent to Nominatim (OpenStreetMap). They don’t get your name or account details.\n• Google Maps and Waze: if you tap those buttons, they get the coordinates of the event place.\n\nGoogle’s servers may be outside the Dominican Republic.</string>
+    <string name="privacy_5_title">5. Security</string>
+    <string name="privacy_5_body">• Everything travels encrypted between your phone and the servers.\n• The database rules only let a group’s members read it, and each person can only read their own draw.\n• No system is perfect: take care of your password and sign out on borrowed phones. If something happens that affects your data, we’ll let you know in the app.</string>
+    <string name="privacy_6_title">6. How long we keep it</string>
+    <string name="privacy_6_body">• As long as you have the account.\n• When you delete your account, your account and data are deleted right away. In groups that already did the draw you stay as “Deleted user”, with no name, so the exchange doesn’t break. If you organized a group, the oldest member becomes the admin.\n• A group is deleted when the organizer deletes it.\n• Statistics and crash reports are kept by Google under its own timeframes.</string>
+    <string name="privacy_7_title">7. What you can do</string>
+    <string name="privacy_7_body">• Change your name in Profile.\n• Turn off notices and reminders in Settings &gt; Notifications.\n• Turn off statistics in Settings &gt; Privacy &gt; Usage statistics.\n• Reset or turn off the advertising ID in your phone’s Google settings.\n• Delete your account in Settings &gt; Danger zone &gt; Delete account.\n• Ask us for a copy of your data or to correct it, under Law 172-13 of the Dominican Republic, by writing to the support email.</string>
+    <string name="privacy_8_title">8. Minors</string>
+    <string name="privacy_8_body">Angelito RD is for people 13 or older. If a child under 13 created an account, their parent or guardian can write to us and we’ll delete it.</string>
+    <string name="privacy_9_title">9. Changes to this policy</string>
+    <string name="privacy_9_body">If we change it, we’ll update the date above and, if the change is important, we’ll let you know in the app.</string>
+    <string name="privacy_10_title">10. Contact</string>
+    <string name="privacy_10_body">Write to us at %1$s or from the app in Settings &gt; Help and support. We reply within 24 to 48 hours.</string>
+    <string name="privacy_footer_title">Our commitment</string>
+    <string name="privacy_footer_body">We don’t sell your data and we only ask for what’s needed to organize your Angelito.</string>
+
+    <!-- Group validations (GroupValidation) [G-03, UI-07] -->
+    <string name="validation_name_required">Type the group name</string>
+    <string name="validation_name_too_long">The name can have up to %1$d characters</string>
+    <string name="validation_budget_positive">The budget must be more than 0</string>
+    <string name="validation_date_passed">The event date has passed</string>
+
+    <!-- Repository errors [UI-07] -->
+    <string name="repo_group_not_found">Group not found</string>
+    <string name="repo_only_admin_code">Only the admin can create the code</string>
+    <string name="repo_code_failed">Couldn’t create the code. Try again</string>
+    <string name="repo_request_denied">Couldn’t send the request. The group isn’t taking requests, the code changed or the organizer doesn’t let you join</string>
+    <string name="repo_only_admin_accept">Only the admin can accept requests</string>
+    <string name="repo_already_drawn">This group already did the draw and isn’t taking new members</string>
+    <string name="repo_group_locked">This group is locked and isn’t taking new members</string>
+    <string name="repo_group_full">The group already has the maximum of %1$d members</string>
+    <string name="repo_request_not_pending">This request is no longer pending</string>
+    <string name="repo_no_permission_remove">You don’t have permission to remove this member</string>
+    <string name="repo_admin_must_transfer">The admin must hand over admin first</string>
+    <string name="repo_user_not_in_group">The user isn’t in the group</string>
+    <string name="repo_cannot_leave_drawn">You can’t leave after the draw has been done</string>
+    <string name="repo_person_not_in_group">That person is no longer in the group</string>
+    <string name="repo_claim_too_soon">Not yet: the admin must go %1$d days without opening the app and it has been %2$d</string>
+    <string name="repo_not_admin_anymore">You’re no longer the admin of this group</string>
+    <string name="repo_only_admin_lock">Only the admin can lock or unlock the group</string>
+    <string name="repo_not_ready">The group isn’t ready for the draw</string>
+    <string name="repo_min_members">You need at least 3 members</string>
+    <string name="repo_draw_failed">Couldn’t create a valid draw. Try again</string>
+    <string name="repo_not_assigned">The Angelitos haven’t been assigned yet</string>
+    <string name="repo_no_assignment">You don’t have an Angelito in this group</string>
+    <string name="repo_only_admin_dissolve">Only the admin can undo the draw</string>
+    <string name="repo_no_draw">There’s no draw to undo</string>
+    <string name="repo_dissolve_after_event">The draw can’t be undone after the event date</string>
+    <string name="repo_only_admin_edit">Only the admin can edit the group</string>
+    <string name="repo_user_not_found">User not found</string>
+    <string name="repo_min_participants">You need at least 3 participants, not counting you (you’re only organizing)</string>
+    <string name="repo_exclusions_stuck">Can’t draw: %1$s is excluded with everyone else. Remove one of their exclusions.</string>
+    <string name="repo_exclusions_impossible">Can’t draw with these exclusions: there’s no way for everyone to give and get. Remove a pair and try again.</string>
+    <string name="repo_draw_settings_closed">Draw options can only be changed before the draw</string>
+    <string name="repo_too_many_exclusions">The group already has the maximum of %1$d exclusions</string>
+    <string name="repo_only_admin_reveal">Only the admin can reveal</string>
+    <string name="repo_no_draw_to_reveal">There’s no draw to reveal</string>
+    <string name="repo_reveal_needs_date">To reveal, first set the event date</string>
+    <string name="repo_reveal_too_soon">You can reveal from the event day (%1$s)</string>
+    <string name="repo_only_admin_complete">Only the admin can mark it as completed</string>
+    <string name="repo_no_draw_to_complete">Only a group that did the draw can be completed</string>
+    <string name="repo_complete_needs_date">To complete it, first set the event date</string>
+    <string name="repo_complete_too_soon">You can mark it as completed from the event day (%1$s)</string>
+    <string name="repo_dissolve_revealed">Who gave to whom has been revealed: the draw can’t be undone</string>
+    <string name="error_draw_settings">Couldn’t change the draw options</string>
+
+    <!-- Draw options: organizer only and exclusions [S-09, S-10] -->
+    <string name="draw_settings_title">Draw options</string>
+    <string name="organizer_only">Organizer only</string>
+    <string name="organizer_only_hint">You don’t give or get a gift; you’re still the admin. You need 3 participants not counting you.</string>
+    <string name="exclusions_title">Pairs who can’t get each other</string>
+    <string name="exclusions_empty">None. Use it for couples or people who live together.</string>
+    <string name="exclusion_pair">%1$s and %2$s</string>
+    <string name="exclusion_remove">Remove the exclusion between %1$s and %2$s</string>
+    <string name="exclusion_add">Add pair</string>
+    <string name="exclusion_add_title">Add pair</string>
+    <string name="exclusion_add_body">Choose two people who shouldn’t give gifts to each other.</string>
+    <string name="exclusion_already">That pair is already on the list</string>
+    <string name="exclusions_visible_hint">Members can see this list.</string>
+    <string name="next_organizer_only">You’re only organizing: you don’t have an Angelito. Below you can see who has already seen theirs.</string>
+    <string name="error_update_group">Couldn’t update the group</string>
+    <string name="error_reveal">Couldn’t reveal</string>
+    <string name="error_complete">Couldn’t mark as completed</string>
+    <string name="error_load_reveal">Couldn’t load the list</string>
+</resources>

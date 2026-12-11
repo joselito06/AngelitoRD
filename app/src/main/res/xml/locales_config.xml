@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Idiomas de la app [R-30]. Android 13+ los muestra en Ajustes > Apps > Idioma.
+     Deben coincidir con AppLanguage.kt y con las carpetas values-xx. -->
+<locale-config xmlns:android="http://schemas.android.com/apk/res/android">
+    <locale android:name="es" />
+    <locale android:name="en" />
+    <locale android:name="fr" />
+    <locale android:name="pt-BR" />
+    <locale android:name="it" />
+</locale-config>

@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">AngelitoRD</string>
+    <string name="app_name" translatable="false">AngelitoRD</string>
 
     <!-- Permiso de notificaciones [N-03] -->
     <string name="notification_permission_title">¿Te avisamos del sorteo?</string>
@@ -100,7 +100,7 @@
     </plurals>
     <!-- %1$s = "Ana: motivo" separados por punto y coma -->
     <string name="request_accept_failed">No se pudo aceptar a: %1$s</string>
-    <string name="request_accept_failed_item">%1$s (%2$s)</string>
+    <string name="request_accept_failed_item" translatable="false">%1$s (%2$s)</string>
     <string name="request_reject">Rechazar</string>
     <string name="request_reject_block">Rechazar y bloquear</string>
     <string name="blocked_title">Personas bloqueadas</string>
@@ -289,7 +289,7 @@
     <string name="common_password_show">Mostrar contraseña</string>
     <string name="common_password_hide">Ocultar contraseña</string>
     <string name="common_logo_description">Logo de Angelito RD</string>
-    <string name="common_app_title">Angelito RD</string>
+    <string name="common_app_title" translatable="false">Angelito RD</string>
     <string name="common_fill_all_fields">Por favor completa todos los campos</string>
     <string name="common_network_error">Error de conexión. Verifica tu internet</string>
     <string name="common_error_detail">Error: %1$s</string>
@@ -316,6 +316,8 @@
     <string name="login_button">Entrar</string>
     <string name="login_or_email">o con tu correo</string>
     <string name="login_create_account">Crear cuenta</string>
+    <!-- Pestaña (corta) [R-30] -->
+    <string name="signup_tab">Crear cuenta</string>
     <string name="login_email">Correo electrónico</string>
     <!-- %1$s = login_terms, %2$s = login_privacy (son enlaces) -->
     <string name="login_terms_notice">Al continuar aceptas los %1$s y la %2$s</string>
@@ -349,8 +351,8 @@
     <string name="auth_reset_error">Error al enviar correo: %1$s</string>
 
     <!-- Campos de texto, AngelitoTextField [R-05, R-06] -->
-    <string name="field_counter">%1$d / %2$d</string>
-    <string name="field_currency">RD$</string>
+    <string name="field_counter" translatable="false">%1$d / %2$d</string>
+    <string name="field_currency" translatable="false">RD$</string>
     <string name="field_date">Fecha del intercambio</string>
     <string name="field_date_placeholder">Elegir fecha</string>
     <string name="field_date_past">La fecha ya pasó: elige una futura</string>
@@ -396,9 +398,9 @@
         <item quantity="one">Falta %d persona para sortear</item>
         <item quantity="other">Faltan %d personas para sortear</item>
     </plurals>
-    <string name="card_budget">RD$ %1$s</string>
+    <string name="card_budget" translatable="false">RD$ %1$s</string>
     <!-- %1$s = fecha, %2$s = cuenta regresiva -->
-    <string name="card_date_countdown">%1$s · %2$s</string>
+    <string name="card_date_countdown" translatable="false">%1$s · %2$s</string>
 
     <!-- Actualización obligatoria [CF-04, UI-07] -->
     <string name="update_title">Actualización necesaria</string>
@@ -421,10 +423,10 @@
     <string name="menu_sign_out">Cerrar sesión</string>
     <string name="menu_sign_out_hint">Salir de tu cuenta</string>
     <string name="menu_stat_groups">Grupos</string>
-    <string name="menu_stat_angelito">Angelito</string>
+    <string name="menu_stat_angelito" translatable="false">Angelito</string>
     <string name="common_menu">Menú</string>
-    <string name="logo_angelito">Angelito</string>
-    <string name="logo_rd">" RD"</string>
+    <string name="logo_angelito" translatable="false">Angelito</string>
+    <string name="logo_rd" translatable="false">" RD"</string>
 
     <!-- Crear y editar grupo [UI-07] -->
     <string name="create_title">Crear grupo de Angelito</string>
@@ -450,7 +452,7 @@
     <!-- Ubicación en el mapa [UI-07] -->
     <string name="location_add">Agregar ubicación del evento</string>
     <string name="location_edit">Editar ubicación</string>
-    <string name="location_coordinates">%1$.6f, %2$.6f</string>
+    <string name="location_coordinates" translatable="false">%1$.6f, %2$.6f</string>
     <!-- Elegir el lugar (ElegirLugar) [R-20, R-25] -->
     <string name="location_place_name">Nombre del lugar</string>
     <string name="location_place_name_placeholder">Ej: Casa de María</string>
@@ -555,10 +557,10 @@
     <string name="detail_member_admin">Administrador</string>
     <string name="detail_remove_member">Expulsar a %1$s</string>
     <string name="detail_share_title">Compartir invitación</string>
-    <string name="detail_share_whatsapp">WhatsApp</string>
+    <string name="detail_share_whatsapp" translatable="false">WhatsApp</string>
     <string name="detail_share_email">Correo electrónico</string>
-    <string name="detail_share_sms">SMS</string>
-    <string name="detail_share_telegram">Telegram</string>
+    <string name="detail_share_sms" translatable="false">SMS</string>
+    <string name="detail_share_telegram" translatable="false">Telegram</string>
     <string name="detail_share_copy">Copiar código</string>
     <string name="detail_share_other">Otras apps</string>
     <string name="detail_delete_body">¿Estás seguro de que deseas eliminar este grupo?</string>
@@ -612,8 +614,15 @@
     <string name="completed_title">El intercambio terminó</string>
     <string name="completed_body">El grupo pasó a Archivados y ya no admite cambios.</string>
     <string name="completed_body_date">Fue el %1$s. El grupo pasó a Archivados y ya no admite cambios.</string>
-    <string name="completed_members">miembros</string>
-    <string name="completed_viewed">vieron su angelito</string>
+    <!-- Etiquetas debajo de un número: cambian con la cantidad [R-30] -->
+    <plurals name="completed_members">
+        <item quantity="one">miembro</item>
+        <item quantity="other">miembros</item>
+    </plurals>
+    <plurals name="completed_viewed">
+        <item quantity="one">vio su angelito</item>
+        <item quantity="other">vieron su angelito</item>
+    </plurals>
     <string name="completed_budget">RD$ c/u</string>
     <string name="completed_see_pairs">Ver quién le regaló a quién</string>
 
@@ -688,16 +697,16 @@
     <string name="blocked_header">Bloqueados · %1$d</string>
     <string name="info_date">Fecha</string>
     <string name="info_budget">Presupuesto</string>
-    <string name="info_budget_value">RD$%1$s</string>
-    <string name="info_google_maps">Google Maps</string>
-    <string name="info_waze">Waze</string>
+    <string name="info_budget_value" translatable="false">RD$%1$s</string>
+    <string name="info_google_maps" translatable="false">Google Maps</string>
+    <string name="info_waze" translatable="false">Waze</string>
     <!-- Crédito obligatorio de los datos del mapa [R-24] -->
-    <string name="map_credit_osm">© OpenFreeMap © OpenStreetMap</string>
+    <string name="map_credit_osm" translatable="false">© OpenFreeMap © OpenStreetMap</string>
 
     <!-- Hoja de confirmación del sorteo (Etapa3-ConfirmarSorteo) [R-26] -->
     <string name="draw_sheet_title">¿Realizar el sorteo?</string>
     <!-- %1$s = nombre del grupo, %2$s = draw_sheet_participants -->
-    <string name="draw_sheet_subtitle">%1$s · %2$s</string>
+    <string name="draw_sheet_subtitle" translatable="false">%1$s · %2$s</string>
     <plurals name="draw_sheet_participants">
         <item quantity="one">%d participante</item>
         <item quantity="other">%d participantes</item>
@@ -797,10 +806,13 @@
     <string name="settings_appearance">Apariencia</string>
     <string name="settings_theme_row">Tema y colores</string>
     <!-- %1$s = nombre del tema, %2$s = appearance_summary_* -->
-    <string name="settings_theme_summary">%1$s · %2$s</string>
+    <string name="settings_theme_summary" translatable="false">%1$s · %2$s</string>
     <string name="appearance_summary_light">modo claro</string>
     <string name="appearance_summary_dark">modo oscuro</string>
     <string name="appearance_summary_system">según el teléfono</string>
+    <!-- Idioma de la app [R-30]. Los nombres de los idiomas van en su propio idioma (AppLanguage.kt) -->
+    <string name="settings_language">Idioma</string>
+    <string name="language_system">Según el teléfono</string>
 
     <!-- Apariencia (diseño Temas) [R-08, R-09] -->
     <string name="appearance_title">Apariencia</string>
@@ -864,7 +876,7 @@
     <string name="about_feature_secure">Privado y seguro</string>
     <string name="about_feature_secure_body">Tus datos están protegidos con Firebase</string>
     <string name="about_made_in">Desarrollado con ❤️ en República Dominicana</string>
-    <string name="about_copyright">© 2024 Angelito RD</string>
+    <string name="about_copyright" translatable="false">© 2024 Angelito RD</string>
     <string name="about_follow">Síguenos</string>
     <string name="about_email">Email</string>
     <string name="about_web">Web</string>
@@ -879,7 +891,7 @@
     <string name="help_email">Email</string>
     <string name="help_email_response">Respuesta en 24–48 horas</string>
     <string name="help_email_subject">Soporte Angelito RD</string>
-    <string name="help_whatsapp">WhatsApp</string>
+    <string name="help_whatsapp" translatable="false">WhatsApp</string>
     <string name="help_phone">Teléfono</string>
     <string name="help_no_contact">Sin contacto</string>
     <string name="help_hours">Lun-Vie: 9AM - 6PM</string>
@@ -924,7 +936,7 @@
     <string name="help_q_many">¿Puedo estar en varios grupos?</string>
     <string name="help_a_many">¡Sí! Puedes estar en tantos grupos como quieras. Los que ya terminaron pasan a “Archivados”, al final de tu lista, y puedes ocultarlos con “Ocultar de mi lista”.</string>
     <string name="help_q_theme">¿Puedo cambiar los colores o usar el modo oscuro?</string>
-    <string name="help_a_theme">Sí. Ve a Configuración &gt; Tema y colores. Elige un tema (Navidad clásica, Pino y nieve, Dorado de noche o Colores del teléfono) y el modo Claro, Oscuro o Sistema. Se guarda solo en este teléfono.</string>
+    <string name="help_a_theme">Sí. Ve a Configuración &gt; Tema y colores. Elige un tema (Navidad clásica, Pino y nieve, Dorado de noche o Colores del teléfono) y el modo Claro, Oscuro o Sistema. Se guarda solo en este teléfono. También puedes cambiar el idioma en Configuración &gt; Idioma.</string>
     <string name="help_q_free">¿La aplicación es gratis?</string>
     <string name="help_a_free">Sí. Angelito RD es gratuita y se mantiene con anuncios.</string>
     <string name="help_q_secure">¿Mis datos están seguros?</string>
@@ -979,6 +991,9 @@
 
     <!-- Textos legales (comunes) [UI-07] -->
     <string name="legal_last_updated">Última actualización: %1$s</string>
+    <!-- Vacío en español (es el texto original). En las traducciones: "Esto es una traducción;
+         si hay diferencias, vale la versión en español" [R-30] -->
+    <string name="legal_translation_notice"></string>
 
     <!-- Términos y condiciones [UI-07]. Mismo texto en hosting/terminos.html: si cambias uno, cambia el otro
          y AppInfo.LEGAL_LAST_UPDATED. %1$s = AppInfo.SUPPORT_EMAIL -->
@@ -1011,7 +1026,7 @@
     <string name="privacy_intro_title">Tu privacidad importa</string>
     <string name="privacy_intro_body">Aquí explicamos qué datos usa Angelito RD, para qué y quién los ve.</string>
     <string name="privacy_1_title">1. Qué datos guardamos</string>
-    <string name="privacy_1_body">• Tu cuenta: nombre y correo. La contraseña la guarda Firebase Authentication y nosotros no la vemos. Si entras con Google, recibimos tu nombre y tu correo de Google.\n• Tus grupos: nombre, fecha, hora, lugar, presupuesto y descripción del evento; quiénes son miembros; las solicitudes de entrada y las personas bloqueadas; las parejas que no pueden tocarse; y tu lista de deseos.\n• El sorteo: a quién le regalas y cuándo lo viste.\n• Datos técnicos: el identificador de notificaciones de tu teléfono, el día en que abriste la app por última vez y tus preferencias de notificaciones.\n\nNo guardamos tu ubicación: si tocas “Ir a mi ubicación” al elegir el lugar, solo se usa para mover el mapa. El escáner de QR revisa la imagen en tu teléfono y no pide permiso de cámara. El tema y el modo de colores se guardan solo en tu teléfono. No pedimos tu número, tus contactos, tus fotos ni datos de pago.</string>
+    <string name="privacy_1_body">• Tu cuenta: nombre y correo. La contraseña la guarda Firebase Authentication y nosotros no la vemos. Si entras con Google, recibimos tu nombre y tu correo de Google.\n• Tus grupos: nombre, fecha, hora, lugar, presupuesto y descripción del evento; quiénes son miembros; las solicitudes de entrada y las personas bloqueadas; las parejas que no pueden tocarse; y tu lista de deseos.\n• El sorteo: a quién le regalas y cuándo lo viste.\n• Datos técnicos: el identificador de notificaciones de tu teléfono, el día en que abriste la app por última vez y tus preferencias de notificaciones.\n\nNo guardamos tu ubicación: si tocas “Ir a mi ubicación” al elegir el lugar, solo se usa para mover el mapa. El escáner de QR revisa la imagen en tu teléfono y no pide permiso de cámara. El tema, el modo de colores y el idioma se guardan solo en tu teléfono. No pedimos tu número, tus contactos, tus fotos ni datos de pago.</string>
     <string name="privacy_2_title">2. Para qué los usamos</string>
     <string name="privacy_2_body">• Para que la app funcione: crear grupos, aceptar solicitudes, hacer el sorteo y mostrarte tu angelito.\n• Para avisarte: avisos dentro de la app, la revisión de tus grupos que hace el teléfono un par de veces al día y los recordatorios 7 días y 1 día antes del evento. A veces mandamos anuncios generales de la app.\n• Para mejorar la app: estadísticas de uso y reportes de fallos.\n• Para mostrar anuncios, que mantienen la app gratis.\n\nNo vendemos tus datos ni los usamos para otra cosa.</string>
     <string name="privacy_3_title">3. Quién ve tus datos</string>

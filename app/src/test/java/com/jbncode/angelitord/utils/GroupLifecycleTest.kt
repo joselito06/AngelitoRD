@@ -8,11 +8,13 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.Instant
 import java.time.LocalDate
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 class GroupLifecycleTest {
 
     private val event = Instant.parse("2027-12-24T00:00:00Z").toEpochMilli()
+    private val RD = Locale.forLanguageTag("es-DO")
     private fun days(n: Long) = TimeUnit.DAYS.toMillis(n)
 
     @Test
@@ -90,14 +92,23 @@ class GroupLifecycleTest {
 
     @Test
     fun `la hora se muestra con a m y p m`() {
-        assertTrue(formatEventTime(19 * 60).startsWith("7:00"))
-        assertTrue(formatEventTime(9 * 60 + 30).startsWith("9:30"))
-        assertTrue(formatEventTime(0).startsWith("12:00"))
+        assertTrue(formatEventTime(19 * 60, RD).startsWith("7:00"))
+        assertTrue(formatEventTime(9 * 60 + 30, RD).startsWith("9:30"))
+        assertTrue(formatEventTime(0, RD).startsWith("12:00"))
+    }
+
+    @Test
+    fun `la hora y los numeros siguen el idioma de la app R-30`() {
+        assertTrue(formatEventTime(19 * 60, Locale.US).startsWith("7:00"))
+        assertTrue(formatEventTime(19 * 60, Locale.FRANCE).startsWith("19:00"))
+        assertEquals("1,500", formatBudget(1500.0, RD))
+        assertEquals("1,500", formatBudget(1500.0, Locale.US))
+        assertEquals("1.500", formatBudget(1500.0, Locale.ITALY))
     }
 
     @Test
     fun `el dia corto empieza en mayuscula y usa el dia UTC`() {
-        val day = formatEventDay(event) // viernes 24 de diciembre de 2027
+        val day = formatEventDay(event, RD) // viernes 24 de diciembre de 2027
         assertTrue(day, day.first().isUpperCase())
         assertTrue(day, day.contains("24"))
     }
@@ -139,7 +150,8 @@ class GroupLifecycleTest {
 
     @Test
     fun `muestra el dia elegido, no el anterior`() {
-        assertEquals("24/12/2027", formatEventDate(event))
+        assertTrue(formatEventDate(event, RD).startsWith("24 dic"))
+        assertEquals("Dec 24, 2027", formatEventDate(event, Locale.US))
     }
 
     @Test

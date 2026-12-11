@@ -1,6 +1,8 @@
 package com.jbncode.angelitord.utils
 
+import android.text.format.DateFormat
 import com.jbncode.angelitord.models.AngelitoGroup
+import java.time.format.FormatStyle
 import com.jbncode.angelitord.models.GroupStatus
 import java.time.Instant
 import java.time.LocalDate
@@ -50,9 +52,13 @@ fun canReveal(eventDate: Long?, now: Long = System.currentTimeMillis()): Boolean
 fun hasEventPassed(eventDate: Long?, now: Long = System.currentTimeMillis()): Boolean =
     eventDate != null && now > eventDate + TimeUnit.HOURS.toMillis(EVENT_DAY_HOURS)
 
-/** dd/MM/yyyy. Siempre en UTC: con la hora del teléfono saldría el día anterior. */
-fun formatEventDate(eventDate: Long): String =
-    DateTimeFormatter.ofPattern("dd/MM/yyyy").withZone(ZoneOffset.UTC).format(Instant.ofEpochMilli(eventDate))
+/**
+ * Fecha media en el idioma de la app ("24 dic 2027", "Dec 24, 2027") [R-30]. Siempre en UTC:
+ * con la hora del teléfono saldría el día anterior.
+ */
+fun formatEventDate(eventDate: Long, locale: Locale = appLocale()): String =
+    DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM).withLocale(locale).withZone(ZoneOffset.UTC)
+        .format(Instant.ofEpochMilli(eventDate))
 
 /**
  * Días que faltan para el evento: 0 = hoy, 1 = mañana, negativo = ya pasó. [V-05]
@@ -94,23 +100,36 @@ fun AngelitoGroup.isRevealed(): Boolean =
  * "Mié 24 dic": día de la semana, día y mes abreviado. En UTC, como formatEventDate (con la
  * hora del teléfono saldría el día anterior). Para tarjetas; en campos se usa formatEventDate.
  */
-fun formatEventDay(eventDate: Long): String =
-    DateTimeFormatter.ofPattern("EEE d MMM", SPANISH_RD).withZone(ZoneOffset.UTC)
+fun formatEventDay(eventDate: Long, locale: Locale = appLocale()): String =
+    DateTimeFormatter.ofPattern(dayPattern(locale, "EEE d MMM", "EEEdMMM"), locale).withZone(ZoneOffset.UTC)
         .format(Instant.ofEpochMilli(eventDate))
         .replace(".", "")
-        .replaceFirstChar { it.uppercase() }
+        .replaceFirstChar { it.titlecase(locale) }
 
-/** "miércoles 24 de diciembre" (vista previa al unirse). En UTC, como formatEventDate. */
-fun formatEventLongDay(eventDate: Long): String =
-    DateTimeFormatter.ofPattern("EEEE d 'de' MMMM", SPANISH_RD).withZone(ZoneOffset.UTC)
+/**
+ * "miércoles 24 de diciembre" / "Wednesday, December 24" (vista previa al unirse) [R-30].
+ * En UTC, como formatEventDate.
+ */
+fun formatEventLongDay(eventDate: Long, locale: Locale = appLocale()): String =
+    DateTimeFormatter.ofPattern(dayPattern(locale, "EEEE d 'de' MMMM", "EEEEdMMMM"), locale)
+        .withZone(ZoneOffset.UTC)
         .format(Instant.ofEpochMilli(eventDate))
 
-/** "7:00 p. m." a partir de los minutos desde la medianoche. */
-fun formatEventTime(minutes: Int): String =
-    DateTimeFormatter.ofPattern("h:mm a", SPANISH_RD)
+/**
+ * La hora con el formato del idioma ("7:00 p. m.", "7:00 PM", "19:00") a partir de los
+ * minutos desde la medianoche [R-30].
+ */
+fun formatEventTime(minutes: Int, locale: Locale = appLocale()): String =
+    DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale)
         .format(LocalTime.of(minutes / 60, minutes % 60))
 
-private val SPANISH_RD: Locale = Locale.forLanguageTag("es-DO")
+/**
+ * Patrón de día sin año: en español, el del diseño ("Mié 24 dic"); en los demás idiomas, el
+ * que recomienda Android para ese idioma ("Wed, Dec 24", "mer. 24 déc."). [R-30]
+ */
+private fun dayPattern(locale: Locale, spanish: String, skeleton: String): String =
+    if (locale.language == "es") spanish
+    else runCatching { DateFormat.getBestDateTimePattern(locale, skeleton) }.getOrNull() ?: spanish
 
 /**
  * El estado que ve el usuario. [V-03]

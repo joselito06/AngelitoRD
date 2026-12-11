@@ -361,7 +361,8 @@ private fun AuthTabs(selected: AuthTab, onSelect: (AuthTab) -> Unit) {
         )
         VerticalDivider(color = outline, modifier = Modifier.fillMaxHeight())
         AuthTabItem(
-            text = stringResource(R.string.login_create_account),
+            // Texto corto para la pestaña: con letra grande no pasa a dos líneas [R-30]
+            text = stringResource(R.string.signup_tab),
             selected = selected == AuthTab.SignUp,
             onClick = { onSelect(AuthTab.SignUp) },
             modifier = Modifier.weight(1f)

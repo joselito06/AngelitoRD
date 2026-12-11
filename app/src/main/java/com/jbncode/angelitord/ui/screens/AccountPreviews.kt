@@ -5,7 +5,9 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import com.jbncode.angelitord.R
 import com.jbncode.angelitord.ui.components.AppTopBar
 import com.jbncode.angelitord.ui.theme.AngelitoRDTheme
 
@@ -16,9 +18,15 @@ import com.jbncode.angelitord.ui.theme.AngelitoRDTheme
 @Composable
 private fun SettingsSample() {
     Column {
-        AppTopBar(title = "Configuración", onNavigationClick = {}, navigationIcon = Icons.AutoMirrored.Filled.KeyboardArrowLeft, useStyledTitle = false)
+        AppTopBar(title = stringResource(R.string.settings_title), onNavigationClick = {}, navigationIcon = Icons.AutoMirrored.Filled.KeyboardArrowLeft, useStyledTitle = false)
         SettingsContent(
-            themeSummary = "Navidad clásica · según el teléfono",
+            themeSummary = stringResource(
+                R.string.settings_theme_summary,
+                stringResource(R.string.theme_classic),
+                stringResource(R.string.appearance_summary_system)
+            ),
+            languageSummary = stringResource(R.string.language_system),
+            onLanguageClick = {},
             notificationsEnabled = true,
             remindersEnabled = true,
             vibrationEnabled = true,
@@ -37,7 +45,7 @@ private fun SettingsSample() {
 @Composable
 private fun ProfileSample() {
     Column {
-        AppTopBar(title = "Mi perfil", onNavigationClick = {}, navigationIcon = Icons.AutoMirrored.Filled.KeyboardArrowLeft, useStyledTitle = false)
+        AppTopBar(title = stringResource(R.string.profile_title), onNavigationClick = {}, navigationIcon = Icons.AutoMirrored.Filled.KeyboardArrowLeft, useStyledTitle = false)
         ProfileContent(
             savedName = "Ana Pérez",
             email = "ana.perez@gmail.com",
@@ -63,6 +71,15 @@ private fun ProfileSample() {
 private fun SettingsLargeTextPreview() {
     AngelitoRDTheme(darkTheme = false) { Surface { SettingsSample() } }
 }
+
+// Inglés a 360 dp y letra al 130 %: nada debe cortarse [R-30]
+@Preview(name = "EN · Configuración · 360 · letra 130 %", locale = "en", widthDp = 360, heightDp = 1500, fontScale = 1.3f)
+@Composable
+private fun SettingsEnglishPreview() = SettingsLargeTextPreview()
+
+@Preview(name = "EN · Perfil · 360×640 · letra 130 %", locale = "en", widthDp = 360, heightDp = 640, fontScale = 1.3f)
+@Composable
+private fun ProfileEnglishPreview() = ProfileLargeTextPreview()
 
 @Preview(name = "Configuración oscuro", widthDp = 360, heightDp = 1100)
 @Composable

@@ -88,6 +88,12 @@ android {
         compose = true
         buildConfig = true // BuildConfig.DEBUG para Remote Config [CF-04]
     }
+
+    // Idiomas: values (español), -en, -fr, -pt-rBR, -it; lista en res/xml/locales_config.xml [R-30]
+    lint {
+        // Ningún texto nuevo sin traducir [R-30]
+        error += "MissingTranslation"
+    }
 }
 
 // Dependencias solo para la combinación sabor + tipo (devDebug): Gradle no crea esta
@@ -162,6 +168,8 @@ dependencies {
 
     // Custom Tabs: enlaces de tiendas en el navegador [R-29]
     implementation(libs.androidx.browser)
+    // Idioma de la app sin reiniciar [R-30]
+    implementation(libs.androidx.appcompat)
 
     testImplementation(libs.junit)
     testImplementation(libs.robolectric)

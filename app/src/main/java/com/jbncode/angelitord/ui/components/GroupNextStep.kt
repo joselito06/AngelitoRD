@@ -70,6 +70,7 @@ import com.jbncode.angelitord.utils.NextAction
 import com.jbncode.angelitord.utils.daysUntilEvent
 import com.jbncode.angelitord.utils.displayStatus
 import com.jbncode.angelitord.utils.formatBudget
+import com.jbncode.angelitord.utils.formatCount
 import com.jbncode.angelitord.utils.formatEventDate
 import com.jbncode.angelitord.utils.missingMembers
 import com.jbncode.angelitord.utils.nextAction
@@ -578,8 +579,16 @@ fun CompletedSummaryCard(group: AngelitoGroup, modifier: Modifier = Modifier) {
             modifier = Modifier.padding(top = 6.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            Stat("${group.members.size}", stringResource(R.string.completed_members), Modifier.weight(1f))
-            Stat("$viewed/${participants.size}", stringResource(R.string.completed_viewed), Modifier.weight(1f))
+            Stat(
+                formatCount(group.members.size),
+                pluralStringResource(R.plurals.completed_members, group.members.size),
+                Modifier.weight(1f)
+            )
+            Stat(
+                "${formatCount(viewed)}/${formatCount(participants.size)}",
+                pluralStringResource(R.plurals.completed_viewed, viewed),
+                Modifier.weight(1f)
+            )
             group.budget?.let { Stat(formatBudget(it), stringResource(R.string.completed_budget), Modifier.weight(1f)) }
                 ?: Spacer(Modifier.weight(1f))
         }

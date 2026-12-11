@@ -16,7 +16,9 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import java.util.Locale
 
 /** Claro, Oscuro o el del sistema. Se guarda solo en el teléfono. [R-08] */
 enum class ThemeMode { LIGHT, DARK, SYSTEM }
@@ -271,6 +273,13 @@ fun AngelitoRDTheme(
     colorTheme: ColorTheme = ColorTheme.CLASSIC,
     content: @Composable () -> Unit
 ) {
+    // Fechas y números (appLocale) en el mismo idioma que los textos de la pantalla [R-30].
+    // La configuración de la actividad ya trae el idioma de la app (AppCompat o Android 13+);
+    // Locale.getDefault no siempre lo sigue (Android 12 o menos, vistas previas). Es
+    // idempotente: solo cambia algo cuando el idioma cambia.
+    val screenLocale = LocalConfiguration.current.locales[0]
+    if (Locale.getDefault() != screenLocale) Locale.setDefault(screenLocale)
+
     val scheme = colorSchemeFor(colorTheme, darkTheme, LocalContext.current)
     val extra = when {
         colorTheme == ColorTheme.CLASSIC || (colorTheme == ColorTheme.DEVICE && !ColorTheme.deviceColorsAvailable) ->

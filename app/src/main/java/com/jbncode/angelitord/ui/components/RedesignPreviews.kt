@@ -18,7 +18,10 @@ import androidx.compose.material3.VerticalDivider
 import androidx.compose.material3.adaptive.navigationsuite.NavigationSuiteType
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import com.jbncode.angelitord.R
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -65,9 +68,9 @@ private fun HomeListSample() {
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        HomeSectionHeader("SOLICITUDES ENVIADAS · 1")
+        HomeSectionHeader(stringResource(R.string.home_section_requests, 1))
         MyRequestTonalCard(MyJoinRequest("g9", "Vecinos Torre B", MyRequestState.WAITING), onRemove = {})
-        HomeSectionHeader("ACTIVOS · 3")
+        HomeSectionHeader(stringResource(R.string.home_section_active, 3))
         HomeGroupCard(readyGroup, isAdmin = true, hasUnseenDraw = false, onClick = {}, selected = true)
         HomeGroupCard(waitingGroup, isAdmin = true, hasUnseenDraw = false, onClick = {})
         HomeGroupCard(drawnGroup, isAdmin = false, hasUnseenDraw = true, onClick = {})
@@ -84,13 +87,16 @@ private fun DetailSample(dark: Boolean = false) {
         GroupStepper(current = GroupStep.DRAW)
         Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             NextStepCard(
-                title = "Todo listo para sortear",
-                body = "Ya son 6 miembros. Cada uno verá solo a quién le regala, y nadie más entra mientras dure el sorteo.",
-                primary = NextStepAction("Realizar sorteo", {}),
-                secondary = NextStepAction("Invitar a más personas", {})
+                title = stringResource(R.string.step_draw_title),
+                body = pluralStringResource(R.plurals.step_draw_body, 6, 6),
+                primary = NextStepAction(stringResource(R.string.detail_draw), {}),
+                secondary = NextStepAction(stringResource(R.string.step_invite_more_people), {})
             )
             EventInfoCard(readyGroup)
-            MemberListCard(members, adminId = "ana", currentUserId = "ana", headerCount = "Solicitudes: 0")
+            MemberListCard(
+                members, adminId = "ana", currentUserId = "ana",
+                headerCount = stringResource(R.string.requests_header_count, 0)
+            )
             if (!dark) MyAngelitoCard(drawnGroup, hasUnseenDraw = false, hasViewed = false, onSeeAngelito = {})
         }
     }
@@ -111,6 +117,15 @@ private fun PhoneHomePreview() {
 private fun PhoneDetailPreview() {
     AngelitoRDTheme(darkTheme = false) { Surface { DetailSample() } }
 }
+
+// Inglés: los textos suelen ser más largos; nada debe cortarse [R-30]
+@Preview(name = "EN · Mis grupos · 360×640 · letra 130 %", locale = "en", widthDp = 360, heightDp = 640, fontScale = 1.3f, showBackground = true)
+@Composable
+private fun PhoneHomeEnglishPreview() = PhoneHomePreview()
+
+@Preview(name = "EN · Detalle · 360 · letra 130 %", locale = "en", widthDp = 360, heightDp = 1400, fontScale = 1.3f, showBackground = true)
+@Composable
+private fun PhoneDetailEnglishPreview() = PhoneDetailPreview()
 
 @Preview(name = "Detalle oscuro · 360", widthDp = 360, heightDp = 1100, showBackground = true)
 @Composable

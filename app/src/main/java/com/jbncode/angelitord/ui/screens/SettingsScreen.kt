@@ -8,6 +8,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.material3.RadioButton
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -61,6 +65,8 @@ import com.jbncode.angelitord.ui.components.formWidth
 import com.jbncode.angelitord.ui.components.needsNotificationPermission
 import com.jbncode.angelitord.ui.components.openAppNotificationSettings
 import com.jbncode.angelitord.ui.components.rememberNotificationPermissionRequester
+import com.jbncode.angelitord.utils.AppLanguage
+import com.jbncode.angelitord.utils.LanguageManager
 import com.jbncode.angelitord.utils.hasPassword
 import com.jbncode.angelitord.utils.requestGoogleIdToken
 import com.jbncode.angelitord.viewmodel.SettingsUiState
@@ -97,6 +103,9 @@ fun SettingsScreen(
     val usesPassword = remember { FirebaseAuth.getInstance().currentUser?.hasPassword() == true }
 
     var showDeleteAccountDialog by remember { mutableStateOf(false) }
+    // Idioma de la app: solo en el teléfono, se aplica sin reiniciar [R-30]
+    var showLanguageDialog by remember { mutableStateOf(false) }
+    val language = remember { LanguageManager.current(context) }
     // Error de eliminar cuenta: se muestra dentro del diálogo para poder reintentar
     var deleteAccountError by remember { mutableStateOf<String?>(null) }
 
@@ -165,6 +174,8 @@ fun SettingsScreen(
                 stringResource(colorTheme.labelRes()),
                 stringResource(themeMode.summaryRes())
             ),
+            languageSummary = language.displayName(),
+            onLanguageClick = { showLanguageDialog = true },
             notificationsEnabled = settings.notificationsEnabled,
             remindersEnabled = remindersEnabled,
             vibrationEnabled = settings.vibrationEnabled,
@@ -193,6 +204,17 @@ fun SettingsScreen(
             onNavigateToAbout = onNavigateToAbout,
             onDeleteAccount = { showDeleteAccountDialog = true },
             modifier = Modifier.padding(padding)
+        )
+    }
+
+    if (showLanguageDialog) {
+        LanguageDialog(
+            selected = language,
+            onSelect = { chosen ->
+                showLanguageDialog = false
+                if (chosen != language) LanguageManager.set(context, chosen)
+            },
+            onDismiss = { showLanguageDialog = false }
         )
     }
 
@@ -228,6 +250,8 @@ fun SettingsScreen(
 @Composable
 fun SettingsContent(
     themeSummary: String,
+    languageSummary: String,
+    onLanguageClick: () -> Unit,
     notificationsEnabled: Boolean,
     remindersEnabled: Boolean,
     vibrationEnabled: Boolean,
@@ -265,6 +289,12 @@ fun SettingsContent(
                     title = stringResource(R.string.settings_theme_row),
                     subtitle = themeSummary,
                     onClick = onNavigateToAppearance
+                )
+                SettingsDivider()
+                SettingsLinkRow(
+                    title = stringResource(R.string.settings_language),
+                    subtitle = languageSummary,
+                    onClick = onLanguageClick
                 )
             }
 
@@ -371,6 +401,49 @@ fun SettingsContent(
                     .padding(vertical = 12.dp)
             )
         }
+}
+
+/** "Según el teléfono" (traducido) o el nombre del idioma en su propio idioma ("English"). */
+@Composable
+private fun AppLanguage.displayName(): String =
+    nativeName ?: stringResource(R.string.language_system)
+
+/** Elegir el idioma de la app [R-30]. Cada idioma se escribe en su propio idioma. */
+@Composable
+private fun LanguageDialog(selected: AppLanguage, onSelect: (AppLanguage) -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.settings_language)) },
+        text = {
+            Column(
+                modifier = Modifier
+                    .selectableGroup()
+                    .verticalScroll(rememberScrollState())
+            ) {
+                AppLanguage.entries.forEach { language ->
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(min = 48.dp)
+                            .selectable(
+                                selected = language == selected,
+                                onClick = { onSelect(language) },
+                                role = Role.RadioButton
+                            )
+                    ) {
+                        RadioButton(selected = language == selected, onClick = null)
+                        Spacer(Modifier.width(12.dp))
+                        Text(text = language.displayName(), style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+            }
+        },
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) }
+        }
+    )
 }
 
 /**

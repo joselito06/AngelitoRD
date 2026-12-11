@@ -31,13 +31,30 @@ private val termsSections = listOf(
     R.string.terms_10_title to R.string.terms_10_body
 )
 
+/**
+ * En los idiomas que no son español: "Esto es una traducción; si hay diferencias, vale la
+ * versión en español". En español el texto está vacío y no se muestra. [R-30]
+ */
+@Composable
+internal fun LegalTranslationNotice() {
+    val notice = stringResource(R.string.legal_translation_notice)
+    if (notice.isBlank()) return
+    Text(
+        text = notice,
+        style = MaterialTheme.typography.bodySmall,
+        fontWeight = FontWeight.Medium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(top = 8.dp)
+    )
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TermsAndConditionsScreen(
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val lastUpdated = AppInfo.LEGAL_LAST_UPDATED
+    val lastUpdated = AppInfo.legalLastUpdated()
 
     Scaffold(
         topBar = {
@@ -60,6 +77,7 @@ fun TermsAndConditionsScreen(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            LegalTranslationNotice()
 
             Spacer(modifier = Modifier.height(24.dp))
 

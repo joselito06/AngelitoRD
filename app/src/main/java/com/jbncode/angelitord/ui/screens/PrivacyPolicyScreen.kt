@@ -37,7 +37,7 @@ fun PrivacyPolicyScreen(
     onNavigateBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val lastUpdated = AppInfo.LEGAL_LAST_UPDATED
+    val lastUpdated = AppInfo.legalLastUpdated()
 
     Scaffold(
         topBar = {
@@ -60,6 +60,7 @@ fun PrivacyPolicyScreen(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
+            LegalTranslationNotice()
 
             Spacer(modifier = Modifier.height(24.dp))
 
