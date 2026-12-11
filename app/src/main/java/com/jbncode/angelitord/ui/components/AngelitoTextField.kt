@@ -67,6 +67,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jbncode.angelitord.R
 import com.jbncode.angelitord.utils.formatEventDate
+import com.jbncode.angelitord.utils.DEFAULT_CURRENCY
+import com.jbncode.angelitord.utils.currencySymbol
 
 private val FieldShape = RoundedCornerShape(12.dp)
 
@@ -301,14 +303,16 @@ fun AngelitoPasswordField(
 )
 
 /**
- * Presupuesto: prefijo RD$, teclado numérico, solo dígitos y separador de miles al mostrar
- * ("1500" se ve "1,500"). [value] guarda solo los dígitos.
+ * Presupuesto: prefijo con el símbolo de la moneda del grupo (RD$, US$, €…) [R-32], teclado
+ * numérico, solo dígitos y separador de miles al mostrar ("1500" se ve "1,500"). [value]
+ * guarda solo los dígitos.
  */
 @Composable
 fun AngelitoBudgetField(
     value: String,
     onValueChange: (String) -> Unit,
     modifier: Modifier = Modifier,
+    currency: String = DEFAULT_CURRENCY,
     label: String = stringResource(R.string.group_form_budget),
     supportingText: String? = null,
     errorText: String? = null,
@@ -319,7 +323,7 @@ fun AngelitoBudgetField(
     value = value,
     onValueChange = { onValueChange(it.filter(Char::isDigit).take(MAX_BUDGET_DIGITS)) },
     label = label,
-    prefix = stringResource(R.string.field_currency),
+    prefix = currencySymbol(currency),
     supportingText = supportingText,
     errorText = errorText,
     enabled = enabled,

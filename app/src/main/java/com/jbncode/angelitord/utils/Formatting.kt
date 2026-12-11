@@ -6,10 +6,24 @@ import java.util.Locale
 
 /**
  * 1500.0 -> "1,500" en español (RD) e inglés, "1 500" en francés, "1.500" en italiano y
- * portugués [R-30]. La moneda sigue siendo RD$: va con "RD$ %1$s". [UI-05, A-03]
+ * portugués [R-30]. Sin moneda: para el monto con su símbolo, [formatMoney]. [UI-05, A-03]
  */
 fun formatBudget(budget: Double, locale: Locale = appLocale()): String =
     NumberFormat.getIntegerInstance(locale).format(budget.toLong())
+
+/**
+ * Monto con la moneda del grupo [R-32]: "RD$1,500", "US$1,500", "R$1.500", "€ 1.500".
+ * Los símbolos con "$" van pegados, como en el diseño; los demás, con un espacio fino.
+ */
+fun formatMoney(amount: Double, currency: String, locale: Locale = appLocale()): String {
+    val symbol = currencySymbol(currency, locale)
+    val separator = if (symbol.endsWith("$")) "" else " "
+    return symbol + separator + formatBudget(amount, locale)
+}
+
+/** El presupuesto del grupo con su moneda (RD$ en grupos viejos), o null si no tiene. */
+fun AngelitoGroup.budgetText(locale: Locale = appLocale()): String? =
+    budget?.let { formatMoney(it, currencyCode(), locale) }
 
 /** Una cantidad con los separadores del idioma de la app ("1,234"). [R-30] */
 fun formatCount(count: Int, locale: Locale = appLocale()): String =

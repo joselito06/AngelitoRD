@@ -200,6 +200,13 @@ service cloud.firestore {
               && request.resource.data.eventTime >= 0
               && request.resource.data.eventTime <= 1439);
       }
+      // Moneda del presupuesto: código ISO de 3 letras mayúsculas ("DOP", "EUR"), o nada
+      // (grupos viejos, que la app muestra en RD$). Igual que isValidCurrency en Region.kt [R-32]
+      function isCurrencyOk() {
+        return !('currency' in request.resource.data)
+          || (request.resource.data.currency is string
+              && request.resource.data.currency.matches('^[A-Z]{3}$'));
+      }
       // Al editar solo se revisa lo que cambió, para no trabar grupos viejos
       function isUnchanged(field) {
         return request.resource.data.get(field, null) == resource.data.get(field, null);
@@ -208,7 +215,8 @@ service cloud.firestore {
         return (isUnchanged('groupName') || isGroupNameOk())
           && (isUnchanged('budget') || isBudgetOk())
           && (isUnchanged('eventDate') || isEventDateOk())
-          && (isUnchanged('eventTime') || isEventTimeOk());
+          && (isUnchanged('eventTime') || isEventTimeOk())
+          && (isUnchanged('currency') || isCurrencyOk());
       }
 
       // CREAR: el creador es admin, único miembro, estado inicial y sin sorteo.
@@ -220,7 +228,7 @@ service cloud.firestore {
         && request.resource.data.get('assignments', {}).size() == 0
         && request.resource.data.get('inviteCode', '') == ''
         && request.resource.data.get('pendingRequests', []).size() == 0
-        && isGroupNameOk() && isBudgetOk() && isEventDateOk() && isEventTimeOk()
+        && isGroupNameOk() && isBudgetOk() && isEventDateOk() && isEventTimeOk() && isCurrencyOk()
         && request.resource.data.get('wasRevealed', false) == false
         && request.resource.data.get('completedAt', null) == null
         && wishesAfter().size() == 0

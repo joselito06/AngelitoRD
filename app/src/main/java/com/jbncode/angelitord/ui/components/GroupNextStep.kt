@@ -70,6 +70,9 @@ import com.jbncode.angelitord.utils.NextAction
 import com.jbncode.angelitord.utils.daysUntilEvent
 import com.jbncode.angelitord.utils.displayStatus
 import com.jbncode.angelitord.utils.formatBudget
+import com.jbncode.angelitord.utils.budgetText
+import com.jbncode.angelitord.utils.currencyCode
+import com.jbncode.angelitord.utils.currencySymbol
 import com.jbncode.angelitord.utils.formatCount
 import com.jbncode.angelitord.utils.formatEventDate
 import com.jbncode.angelitord.utils.missingMembers
@@ -284,7 +287,7 @@ fun MyAngelitoCard(
     val colors = MaterialTheme.colorScheme
     val shape = RoundedCornerShape(20.dp)
     val facts = listOfNotNull(
-        group.budget?.let { stringResource(R.string.info_budget_value, formatBudget(it)) },
+        group.budgetText(), // con la moneda del grupo [R-32]
         group.eventDate?.let { formatEventDay(it) },
         group.placeText()
     )
@@ -589,7 +592,13 @@ fun CompletedSummaryCard(group: AngelitoGroup, modifier: Modifier = Modifier) {
                 pluralStringResource(R.plurals.completed_viewed, viewed),
                 Modifier.weight(1f)
             )
-            group.budget?.let { Stat(formatBudget(it), stringResource(R.string.completed_budget), Modifier.weight(1f)) }
+            group.budget?.let {
+                Stat(
+                    formatBudget(it),
+                    stringResource(R.string.completed_budget, currencySymbol(group.currencyCode())), // [R-32]
+                    Modifier.weight(1f)
+                )
+            }
                 ?: Spacer(Modifier.weight(1f))
         }
     }

@@ -33,17 +33,19 @@ Leyenda: ✅ ya funciona así · 🔧 existe pero hay que corregirlo · 🆕 por
 3. ✅ No se puede deshacer: un grupo `COMPLETED` no vuelve a otro estado, y nadie cambia `wasRevealed` ni `completedAt` después (`completedOk`). Al crear un grupo los dos van vacíos.
 4. ✅ Pasa a Archivados y cualquier miembro puede salir, igual que con los 7 días (sección 7).
 5. ✅ Si se completó después de revelar (`wasRevealed: true`), todos siguen viendo quién le regaló a quién. Si se completó sin revelar, cada uno sigue viendo solo su propia asignación: las reglas no dejan decir `wasRevealed: true` si no estaba revelado.
-6. ✅ **Repetir el próximo año** (solo el admin, grupo completado): crea un grupo nuevo con el mismo nombre (con el año siguiente si lo tenía), presupuesto, hora, descripción y lugar, y la fecha un año después. **Sin miembros:** cada uno vuelve a entrar con el código nuevo y el admin acepta (E-07); nadie se agrega a un grupo sin pedirlo.
+6. ✅ **Repetir el próximo año** (solo el admin, grupo completado): crea un grupo nuevo con el mismo nombre (con el año siguiente si lo tenía), presupuesto, moneda, hora, descripción y lugar, y la fecha un año después. **Sin miembros:** cada uno vuelve a entrar con el código nuevo y el admin acepta (E-07); nadie se agrega a un grupo sin pedirlo.
 
 **Hora del evento:** `eventTime` = minutos desde la medianoche, hora de RD (0 a 1439), opcional. Va aparte de `eventDate` (que sigue siendo la medianoche UTC del día). Las reglas solo aceptan un número entero en ese rango o nada (`isEventTimeOk`).
+
+**Moneda del grupo [R-32]:** `currency` = código ISO 4217 (`"DOP"`, `"USD"`, `"EUR"`…), opcional. Al crear, la app propone la del país elegido en el teléfono (RD$, US$, €, R$, MX$ o la que da `java.util.Currency`) y el creador la puede cambiar; el admin la puede editar después. Todos los miembros ven la moneda del grupo, no la de su país. Los grupos viejos sin el campo se muestran en RD$. Las reglas solo aceptan 3 letras mayúsculas o que no exista (`isCurrencyOk`, al crear y en `editedDetailsOk`); igual que `isValidCurrency` en `utils/Region.kt`. El país del usuario **no** va a Firestore: se guarda solo en el teléfono.
 
 ## 3. Crear, editar y eliminar el grupo
 
 1. ✅ Cualquier usuario con sesión puede crear un grupo. Queda como admin y como único miembro, en estado `PENDING`, sin sorteo. [G-01, G-02]
-2. ✅ Validaciones: nombre obligatorio (máx. 50 caracteres), presupuesto mayor que 0 si se indica, fecha del evento de hoy en adelante. [G-03]
+2. ✅ Validaciones: nombre obligatorio (máx. 50 caracteres), presupuesto mayor que 0 si se indica, moneda de 3 letras mayúsculas si se indica [R-32], fecha del evento de hoy en adelante. [G-03]
    - ✅ Máximo **50 miembros** por grupo. [G-10]
 3. ✅ Solo el admin edita el grupo. [G-04]
-4. ✅ Después del sorteo el admin puede editar nombre, descripción, fecha, lugar y presupuesto, y se notifica a los miembros. Los miembros no se pueden cambiar sin disolver el sorteo. [G-05]
+4. ✅ Después del sorteo el admin puede editar nombre, descripción, fecha, lugar, presupuesto y moneda, y se notifica a los miembros. Los miembros no se pueden cambiar sin disolver el sorteo. [G-05]
 5. ✅ Solo el admin elimina el grupo, con confirmación. El grupo desaparece para todos y los miembros reciben un aviso. [G-06, G-07]
 
 ## 4. Entrar al grupo

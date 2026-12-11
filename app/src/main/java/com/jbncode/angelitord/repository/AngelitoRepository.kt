@@ -17,6 +17,7 @@ import com.jbncode.angelitord.utils.MAX_GROUP_MEMBERS
 import com.jbncode.angelitord.utils.MAX_GROUP_NAME
 import com.jbncode.angelitord.utils.EVENT_TIME_MAX
 import com.jbncode.angelitord.utils.groupDetailsError
+import com.jbncode.angelitord.utils.DEFAULT_CURRENCY
 import com.jbncode.angelitord.utils.hasEventPassed
 import com.jbncode.angelitord.utils.canReveal
 import com.jbncode.angelitord.utils.DrawResult
@@ -488,8 +489,9 @@ class AngelitoRepository @Inject constructor(
         locationLongitude: Double? = null, // Longitud para el mapa
         locationAddress: String = "", // Dirección exacta del lugar
         locationPlaceName: String = "", // URL de la imagen del lugar
+        currency: String = DEFAULT_CURRENCY, // [R-32]
     ): Result<String> = try {
-        groupDetailsError(groupName, budget, eventDate)?.let {
+        groupDetailsError(groupName, budget, eventDate, currency = currency)?.let {
             throw Exception(str(it, MAX_GROUP_NAME)) // [G-03]
         }
         val group = AngelitoGroup(
@@ -499,6 +501,7 @@ class AngelitoRepository @Inject constructor(
             memberNames = mapOf(adminId to ownDisplayName(adminId)), // [P-01]
             status = GroupStatus.PENDING,
             budget = budget,
+            currency = currency,
             eventDate = eventDate,
             eventTime = eventTime?.takeIf { it in 0..EVENT_TIME_MAX },
             description = description,
@@ -1202,6 +1205,7 @@ class AngelitoRepository @Inject constructor(
         locationLongitude: Double?,
         locationAddress: String = "", // Dirección exacta del lugar
         locationPlaceName: String = "", // URL de la imagen del lugar
+        currency: String? = null, // null = no cambia [R-32]
     ): Result<Unit> {
         return try {
             val groupRef = groupsCollection.document(groupId)
@@ -1212,7 +1216,7 @@ class AngelitoRepository @Inject constructor(
             if (group.adminId != adminId) {
                 return Result.failure(Exception(str(R.string.repo_only_admin_edit)))
             }
-            groupDetailsError(groupName, budget, eventDate, previous = group)?.let {
+            groupDetailsError(groupName, budget, eventDate, previous = group, currency = currency)?.let {
                 return Result.failure(Exception(str(it, MAX_GROUP_NAME))) // [G-03]
             }
 
@@ -1224,6 +1228,7 @@ class AngelitoRepository @Inject constructor(
 
             // Solo actualizar si no son null o si se quiere limpiar
             if (budget != null) updates["budget"] = budget
+            if (currency != null && currency != group.currency) updates["currency"] = currency
             if (eventDate != null) updates["eventDate"] = eventDate
             // La hora se puede quitar: null la borra
             updates["eventTime"] = eventTime?.takeIf { it in 0..EVENT_TIME_MAX }

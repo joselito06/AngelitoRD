@@ -27,6 +27,8 @@ private fun SettingsSample() {
             ),
             languageSummary = stringResource(R.string.language_system),
             onLanguageClick = {},
+            countrySummary = "🇩🇴  República Dominicana",
+            onCountryClick = {},
             notificationsEnabled = true,
             remindersEnabled = true,
             vibrationEnabled = true,

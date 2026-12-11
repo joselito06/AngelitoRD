@@ -941,6 +941,38 @@ describe("Hora del evento", () => {
 });
 
 // =====================================================================================
+describe("Moneda del grupo [R-32]", () => {
+  test("✅ crear con moneda y el admin la cambia", async () => {
+    const data = groupData({ adminId: A, members: [A], status: "PENDING", currency: "DOP" });
+    await assertSucceeds(setDoc(gdoc(as(A)), data));
+    await assertSucceeds(updateDoc(gdoc(as(A)), { currency: "EUR" }));
+    assert.equal((await read(env, `angelito_groups/${G}`)).currency, "EUR");
+  });
+
+  test("✅ grupo viejo sin moneda: se crea y se edita igual, y el admin le pone una", async () => {
+    const data = groupData({ adminId: A, members: [A], status: "PENDING" });
+    await assertSucceeds(setDoc(gdoc(as(A)), data));
+    await assertSucceeds(updateDoc(gdoc(as(A)), { groupName: "Angelito 2027" }));
+    await assertSucceeds(updateDoc(gdoc(as(A)), { currency: "USD" }));
+  });
+
+  test("❌ moneda que no son 3 letras mayúsculas", async () => {
+    const data = groupData({ adminId: A, members: [A], status: "PENDING" });
+    for (const bad of ["dop", "RD$", "EURO", "US", "", 214, null]) {
+      await assertFails(setDoc(gdoc(as(A)), { ...data, currency: bad }));
+    }
+    await seedGroup(env, G, { ...data, currency: "DOP" });
+    await assertFails(updateDoc(gdoc(as(A)), { currency: "usd" }));
+    await assertFails(updateDoc(gdoc(as(A)), { currency: "US$" }));
+  });
+
+  test("❌ un miembro que no es admin no puede cambiar la moneda", async () => {
+    await seedGroup(env, G, groupData({ adminId: A, members: [A, B], status: "PENDING", currency: "DOP" }));
+    await assertFails(updateDoc(gdoc(as(B)), { currency: "EUR" }));
+  });
+});
+
+// =====================================================================================
 describe("Revelar quién le regaló a quién [V-02]", () => {
   const HOUR = 60 * 60 * 1000;
 

@@ -55,7 +55,7 @@ import com.jbncode.angelitord.models.MyRequestState
 import com.jbncode.angelitord.ui.theme.cardBorder
 import com.jbncode.angelitord.utils.MIN_GROUP_MEMBERS
 import com.jbncode.angelitord.utils.daysUntilEvent
-import com.jbncode.angelitord.utils.formatBudget
+import com.jbncode.angelitord.utils.budgetText
 import com.jbncode.angelitord.utils.formatEventDay
 import com.jbncode.angelitord.utils.missingMembers
 import com.jbncode.angelitord.utils.participants
@@ -200,7 +200,7 @@ private fun MembersSummary(group: AngelitoGroup) {
     val colors = MaterialTheme.colorScheme
     val parts = buildList {
         add(pluralStringResource(R.plurals.join_preview_members, group.members.size, group.members.size))
-        group.budget?.let { add(stringResource(R.string.info_budget_value, formatBudget(it))) }
+        group.budgetText()?.let { add(it) } // con la moneda del grupo [R-32]
         group.eventDate?.let { add(whenText(it)) }
     }
     Row(verticalAlignment = Alignment.CenterVertically) {

@@ -352,7 +352,6 @@
 
     <!-- Campos de texto, AngelitoTextField [R-05, R-06] -->
     <string name="field_counter" translatable="false">%1$d / %2$d</string>
-    <string name="field_currency" translatable="false">RD$</string>
     <string name="field_date">Fecha del intercambio</string>
     <string name="field_date_placeholder">Elegir fecha</string>
     <string name="field_date_past">La fecha ya pasó: elige una futura</string>
@@ -398,7 +397,6 @@
         <item quantity="one">Falta %d persona para sortear</item>
         <item quantity="other">Faltan %d personas para sortear</item>
     </plurals>
-    <string name="card_budget" translatable="false">RD$ %1$s</string>
     <!-- %1$s = fecha, %2$s = cuenta regresiva -->
     <string name="card_date_countdown" translatable="false">%1$s · %2$s</string>
 
@@ -623,7 +621,7 @@
         <item quantity="one">vio su angelito</item>
         <item quantity="other">vieron su angelito</item>
     </plurals>
-    <string name="completed_budget">RD$ c/u</string>
+    <string name="completed_budget">%1$s c/u</string>
     <string name="completed_see_pairs">Ver quién le regaló a quién</string>
 
     <!-- Sorteado, revelado y completado (Angelito, Etapa5, Etapa6) [R-11, R-15] -->
@@ -697,7 +695,6 @@
     <string name="blocked_header">Bloqueados · %1$d</string>
     <string name="info_date">Fecha</string>
     <string name="info_budget">Presupuesto</string>
-    <string name="info_budget_value" translatable="false">RD$%1$s</string>
     <string name="info_google_maps" translatable="false">Google Maps</string>
     <string name="info_waze" translatable="false">Waze</string>
     <!-- Crédito obligatorio de los datos del mapa [R-24] -->
@@ -813,6 +810,19 @@
     <!-- Idioma de la app [R-30]. Los nombres de los idiomas van en su propio idioma (AppLanguage.kt) -->
     <string name="settings_language">Idioma</string>
     <string name="language_system">Según el teléfono</string>
+    <!-- Bienvenida, país y moneda [R-32] -->
+    <string name="region_country">País</string>
+    <string name="region_country_search">Buscar país</string>
+    <string name="region_currency">Moneda</string>
+    <string name="region_currency_search">Buscar moneda</string>
+    <string name="region_no_results">No hay resultados</string>
+    <string name="welcome_title">Bienvenido a Angelito RD</string>
+    <string name="welcome_body">Elige tu idioma y tu país. Puedes cambiarlos cuando quieras en Configuración.</string>
+    <string name="welcome_country_hint">Para la moneda de tus grupos y el formato de fechas y números.</string>
+    <string name="welcome_storage_title">Solo en tu teléfono</string>
+    <string name="welcome_storage_body">El idioma y el país se guardan solo en tu teléfono. No pedimos tu ubicación.</string>
+    <string name="welcome_continue">Continuar</string>
+    <string name="validation_currency">Elige una moneda válida.</string>
 
     <!-- Apariencia (diseño Temas) [R-08, R-09] -->
     <string name="appearance_title">Apariencia</string>
@@ -1026,7 +1036,7 @@
     <string name="privacy_intro_title">Tu privacidad importa</string>
     <string name="privacy_intro_body">Aquí explicamos qué datos usa Angelito RD, para qué y quién los ve.</string>
     <string name="privacy_1_title">1. Qué datos guardamos</string>
-    <string name="privacy_1_body">• Tu cuenta: nombre y correo. La contraseña la guarda Firebase Authentication y nosotros no la vemos. Si entras con Google, recibimos tu nombre y tu correo de Google.\n• Tus grupos: nombre, fecha, hora, lugar, presupuesto y descripción del evento; quiénes son miembros; las solicitudes de entrada y las personas bloqueadas; las parejas que no pueden tocarse; y tu lista de deseos.\n• El sorteo: a quién le regalas y cuándo lo viste.\n• Datos técnicos: el identificador de notificaciones de tu teléfono, el día en que abriste la app por última vez y tus preferencias de notificaciones.\n\nNo guardamos tu ubicación: si tocas “Ir a mi ubicación” al elegir el lugar, solo se usa para mover el mapa. El escáner de QR revisa la imagen en tu teléfono y no pide permiso de cámara. El tema, el modo de colores y el idioma se guardan solo en tu teléfono. No pedimos tu número, tus contactos, tus fotos ni datos de pago.</string>
+    <string name="privacy_1_body">• Tu cuenta: nombre y correo. La contraseña la guarda Firebase Authentication y nosotros no la vemos. Si entras con Google, recibimos tu nombre y tu correo de Google.\n• Tus grupos: nombre, fecha, hora, lugar, presupuesto, moneda y descripción del evento; quiénes son miembros; las solicitudes de entrada y las personas bloqueadas; las parejas que no pueden tocarse; y tu lista de deseos.\n• El sorteo: a quién le regalas y cuándo lo viste.\n• Datos técnicos: el identificador de notificaciones de tu teléfono, el día en que abriste la app por última vez y tus preferencias de notificaciones.\n\nNo guardamos tu ubicación: si tocas “Ir a mi ubicación” al elegir el lugar, solo se usa para mover el mapa. El escáner de QR revisa la imagen en tu teléfono y no pide permiso de cámara. El tema, el modo de colores y el idioma se guardan solo en tu teléfono. El país que eliges se guarda solo en tu teléfono: sirve para la moneda por defecto y el formato de fechas y números, y no pedimos permiso de ubicación para saberlo. No pedimos tu número, tus contactos, tus fotos ni datos de pago.</string>
     <string name="privacy_2_title">2. Para qué los usamos</string>
     <string name="privacy_2_body">• Para que la app funcione: crear grupos, aceptar solicitudes, hacer el sorteo y mostrarte tu angelito.\n• Para avisarte: avisos dentro de la app, la revisión de tus grupos que hace el teléfono un par de veces al día y los recordatorios 7 días y 1 día antes del evento. A veces mandamos anuncios generales de la app.\n• Para mejorar la app: estadísticas de uso y reportes de fallos.\n• Para mostrar anuncios, que mantienen la app gratis.\n\nNo vendemos tus datos ni los usamos para otra cosa.</string>
     <string name="privacy_3_title">3. Quién ve tus datos</string>

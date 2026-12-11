@@ -10,6 +10,7 @@ import com.google.firebase.remoteconfig.FirebaseRemoteConfig
 import com.google.firebase.remoteconfig.FirebaseRemoteConfigSettings
 import com.jbncode.angelitord.notifications.GroupChangesWorker
 import com.jbncode.angelitord.utils.MapStyle
+import com.jbncode.angelitord.utils.RegionManager
 import com.jbncode.angelitord.utils.WishlistLinks
 import dagger.hilt.android.HiltAndroidApp
 
@@ -30,6 +31,8 @@ class JetPackApp : Application() {
         super.onCreate()
         // Fechas y números en el idioma de la app (Android 12 o menos) [R-30]
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) LanguageManager.applyDefaultLocale(this)
+        // País elegido (o el del teléfono) para fechas, números y moneda, sin Firestore [R-32]
+        RegionManager.init(this)
 
         // Inicializar Firebase
         FirebaseApp.initializeApp(this)

@@ -90,6 +90,8 @@ import com.jbncode.angelitord.ui.screens.HelpAndSupportScreen
 import com.jbncode.angelitord.ui.screens.JoinGroupScreen
 import com.jbncode.angelitord.ui.screens.LoginScreen
 import com.jbncode.angelitord.ui.screens.OnboardingScreen
+import com.jbncode.angelitord.ui.screens.WelcomeScreen
+import com.jbncode.angelitord.utils.RegionManager
 import com.jbncode.angelitord.ui.screens.PrivacyPolicyScreen
 import com.jbncode.angelitord.ui.screens.ProfileScreen
 import com.jbncode.angelitord.ui.screens.SettingsScreen
@@ -274,15 +276,18 @@ fun AngelitoApp(
 
     val versionApp = stringResource(id = R.string.app_version_name)
 
-    // Introducción solo la primera vez que se abre la app y sin sesión. A quien ya la usaba
-    // y actualiza no se le muestra: se marca como vista. [T-01]
+    // Bienvenida (idioma y país) e Introducción solo la primera vez que se abre la app y sin
+    // sesión. A quien ya la usaba y actualiza no se le muestran: se marcan como vistas. [T-01, R-32]
+    val appContext = LocalContext.current.applicationContext
     val startDestination = remember {
         when {
             currentUser != null -> {
                 if (!settingsViewModel.onboardingSeen) settingsViewModel.markOnboardingSeen()
+                if (!RegionManager.welcomeSeen(appContext)) RegionManager.markWelcomeSeen(appContext)
                 "home"
             }
-            !settingsViewModel.onboardingSeen -> "onboarding"
+            !settingsViewModel.onboardingSeen ->
+                if (RegionManager.welcomeSeen(appContext)) "onboarding" else "welcome"
             else -> "login"
         }
     }
@@ -294,7 +299,7 @@ fun AngelitoApp(
     LaunchedEffect(currentUser) {
         // Sin sesión: al login, salvo si ya está ahí o viendo la introducción [T-01]
         val route = navController.currentBackStackEntry?.destination?.route
-        if (currentUser == null && route != null && route !in setOf("login", "signup", "onboarding")) {
+        if (currentUser == null && route != null && route !in setOf("login", "signup", "onboarding", "welcome")) {
             navController.navigate("login") {
                 popUpTo(0) { inclusive = true }
             }
@@ -346,6 +351,15 @@ fun AngelitoApp(
         navController = navController,
         startDestination = startDestination
     ) {
+        // Primera vez: idioma y país, y luego la Introducción [R-32]
+        composable("welcome") {
+            WelcomeScreen(onContinue = {
+                navController.navigate("onboarding") {
+                    popUpTo("welcome") { inclusive = true }
+                }
+            })
+        }
+
         // Primera vez: al terminar o saltar, al login [T-01]
         composable("onboarding") {
             OnboardingScreen(onFinish = {

@@ -609,7 +609,7 @@
         <item quantity="many">ont vu leur Angelito</item>
         <item quantity="other">ont vu leur Angelito</item>
     </plurals>
-    <string name="completed_budget">RD$ chacun</string>
+    <string name="completed_budget">%1$s chacun</string>
     <string name="completed_see_pairs">Voir qui a offert à qui</string>
 
     <!-- Tiré au sort, révélé et terminé [R-11, R-15] -->
@@ -792,6 +792,18 @@
     <string name="appearance_summary_system">comme le téléphone</string>
     <string name="settings_language">Langue</string>
     <string name="language_system">Comme le téléphone</string>
+    <string name="region_country">Pays</string>
+    <string name="region_country_search">Rechercher un pays</string>
+    <string name="region_currency">Devise</string>
+    <string name="region_currency_search">Rechercher une devise</string>
+    <string name="region_no_results">Aucun résultat</string>
+    <string name="welcome_title">Bienvenue dans Angelito RD</string>
+    <string name="welcome_body">Choisis ta langue et ton pays. Tu peux les changer quand tu veux dans Réglages.</string>
+    <string name="welcome_country_hint">Pour la devise de tes groupes et le format des dates et des nombres.</string>
+    <string name="welcome_storage_title">Seulement sur ton téléphone</string>
+    <string name="welcome_storage_body">La langue et le pays sont enregistrés uniquement sur ton téléphone. Nous ne demandons pas ta position.</string>
+    <string name="welcome_continue">Continuer</string>
+    <string name="validation_currency">Choisis une devise valide.</string>
 
     <!-- Apparence [R-08, R-09] -->
     <string name="appearance_title">Apparence</string>
@@ -997,7 +1009,7 @@
     <string name="privacy_intro_title">Ta vie privée compte</string>
     <string name="privacy_intro_body">Nous expliquons ici quelles données Angelito RD utilise, pourquoi et qui les voit.</string>
     <string name="privacy_1_title">1. Les données que nous conservons</string>
-    <string name="privacy_1_body">• Ton compte : nom et e-mail. Ton mot de passe est conservé par Firebase Authentication et nous ne le voyons pas. Si tu te connectes avec Google, nous recevons ton nom et ton e-mail Google.\n• Tes groupes : nom, date, heure, lieu, budget et description de l’événement ; qui sont les membres ; les demandes d’entrée et les personnes bloquées ; les couples qui ne peuvent pas se tirer ; et ta liste d’envies.\n• Le tirage : à qui tu offres et quand tu l’as vu.\n• Données techniques : l’identifiant de notifications de ton téléphone, le dernier jour où tu as ouvert l’app et tes préférences de notifications.\n\nNous ne conservons pas ta position : si tu touches « Aller à ma position » en choisissant le lieu, elle sert seulement à déplacer la carte. Le scanner de QR analyse l’image sur ton téléphone et ne demande pas l’accès à l’appareil photo. Le thème, le mode de couleur et la langue sont enregistrés uniquement sur ton téléphone. Nous ne demandons ni ton numéro, ni tes contacts, ni tes photos, ni tes données de paiement.</string>
+    <string name="privacy_1_body">• Ton compte : nom et e-mail. Ton mot de passe est conservé par Firebase Authentication et nous ne le voyons pas. Si tu te connectes avec Google, nous recevons ton nom et ton e-mail Google.\n• Tes groupes : nom, date, heure, lieu, budget, devise et description de l’événement ; qui sont les membres ; les demandes d’entrée et les personnes bloquées ; les couples qui ne peuvent pas se tirer ; et ta liste d’envies.\n• Le tirage : à qui tu offres et quand tu l’as vu.\n• Données techniques : l’identifiant de notifications de ton téléphone, le dernier jour où tu as ouvert l’app et tes préférences de notifications.\n\nNous ne conservons pas ta position : si tu touches « Aller à ma position » en choisissant le lieu, elle sert seulement à déplacer la carte. Le scanner de QR analyse l’image sur ton téléphone et ne demande pas l’accès à l’appareil photo. Le thème, le mode de couleur et la langue sont enregistrés uniquement sur ton téléphone. Le pays que tu choisis est enregistré uniquement sur ton téléphone : il sert pour la devise par défaut et le format des dates et des nombres, et nous ne demandons pas l’accès à ta position pour le connaître. Nous ne demandons ni ton numéro, ni tes contacts, ni tes photos, ni tes données de paiement.</string>
     <string name="privacy_2_title">2. À quoi elles servent</string>
     <string name="privacy_2_body">• À faire fonctionner l’app : créer des groupes, accepter des demandes, faire le tirage et te montrer ton Angelito.\n• À te prévenir : avis dans l’app, vérification de tes groupes que fait ton téléphone deux ou trois fois par jour, et rappels 7 jours et 1 jour avant l’événement. Nous envoyons parfois des annonces générales sur l’app.\n• À améliorer l’app : statistiques d’utilisation et rapports de plantage.\n• À afficher de la publicité, qui permet à l’app de rester gratuite.\n\nNous ne vendons pas tes données et ne les utilisons pas à d’autres fins.</string>
     <string name="privacy_3_title">3. Qui voit tes données</string>

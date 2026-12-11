@@ -3,7 +3,16 @@ package com.jbncode.angelitord.ui.components
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import com.jbncode.angelitord.utils.currencySymbol
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.runtime.Composable
@@ -18,7 +27,8 @@ import com.jbncode.angelitord.utils.hasEventPassed
 
 /**
  * Campos de Crear y Editar grupo, en el orden del diseño `CrearGrupo`: nombre (con contador),
- * descripción, y presupuesto + fecha lado a lado. [R-05, R-06]
+ * descripción, presupuesto + fecha lado a lado, y moneda + hora. [R-05, R-06]
+ * La moneda viene del país elegido al crear y se puede cambiar aquí. [R-32]
  */
 @Composable
 fun GroupFormFields(
@@ -28,6 +38,8 @@ fun GroupFormFields(
     onDescriptionChange: (String) -> Unit,
     budget: String,
     onBudgetChange: (String) -> Unit,
+    currency: String,
+    onCurrencyChange: (String) -> Unit,
     eventDate: Long?,
     onEventDateChange: (Long?) -> Unit,
     eventTime: Int?,
@@ -35,6 +47,7 @@ fun GroupFormFields(
     enabled: Boolean,
     modifier: Modifier = Modifier
 ) {
+    var showCurrencies by remember { mutableStateOf(false) }
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         AngelitoTextField(
             value = groupName,
@@ -64,6 +77,7 @@ fun GroupFormFields(
             AngelitoBudgetField(
                 value = budget,
                 onValueChange = onBudgetChange,
+                currency = currency,
                 enabled = enabled,
                 modifier = Modifier.weight(1f)
             )
@@ -78,9 +92,26 @@ fun GroupFormFields(
             )
         }
 
-        // Hora del intercambio, opcional: se ve en el detalle como "Mié 24 dic · 7:00 p. m."
+        // Moneda del grupo (todos los miembros la ven igual) y hora del intercambio, opcional:
+        // se ve en el detalle como "Mié 24 dic · 7:00 p. m."
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Spacer(Modifier.weight(1f))
+            AngelitoTextField(
+                value = currency,
+                onValueChange = {},
+                label = stringResource(R.string.region_currency),
+                prefix = currencySymbol(currency),
+                trailing = {
+                    Icon(
+                        Icons.Default.ArrowDropDown,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(end = 10.dp)
+                    )
+                },
+                enabled = enabled,
+                onClick = { showCurrencies = true },
+                modifier = Modifier.weight(1f)
+            )
             AngelitoTimeField(
                 minutes = eventTime,
                 onTimeChange = onEventTimeChange,
@@ -88,5 +119,16 @@ fun GroupFormFields(
                 modifier = Modifier.weight(1f)
             )
         }
+    }
+
+    if (showCurrencies) {
+        CurrencyPickerSheet(
+            selected = currency,
+            onSelect = {
+                onCurrencyChange(it)
+                showCurrencies = false
+            },
+            onDismiss = { showCurrencies = false }
+        )
     }
 }

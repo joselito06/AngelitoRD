@@ -72,7 +72,7 @@ import com.jbncode.angelitord.ui.components.DrawSettingsCard
 import com.jbncode.angelitord.ui.components.CoachMark
 import com.jbncode.angelitord.utils.isParticipant
 import com.jbncode.angelitord.utils.participants
-import com.jbncode.angelitord.utils.formatBudget
+import com.jbncode.angelitord.utils.budgetText
 import com.jbncode.angelitord.utils.placeText
 import androidx.activity.compose.BackHandler
 import com.jbncode.angelitord.ui.components.eventCountdownText
@@ -1176,8 +1176,8 @@ fun AssignmentDialog(
 @Composable
 private fun EventFacts(group: AngelitoGroup) {
     val facts = buildList {
-        group.budget?.let {
-            add(Triple(Icons.Default.Payments, R.string.assignment_budget, stringResource(R.string.card_budget, formatBudget(it))))
+        group.budgetText()?.let { // con la moneda del grupo [R-32]
+            add(Triple(Icons.Default.Payments, R.string.assignment_budget, it))
         }
         group.eventDate?.let {
             val text = if (daysUntilEvent(it) < 0) eventCountdownText(it)

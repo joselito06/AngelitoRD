@@ -104,10 +104,15 @@ object LanguageManager {
 }
 
 /**
- * Locale para fechas y números [R-30]: el idioma de la app. Español sin país usa el de
- * República Dominicana (hora con a. m./p. m., 1,500), que es el de la app.
+ * Locale para fechas y números: el idioma de la app [R-30] con el país elegido [R-32]
+ * ("es" + España = es-ES: 1.500 y 19:00; "es" + RD = es-DO: 1,500 y 7:00 p. m.). Sin país
+ * cargado (vistas previas), el del idioma; español sin país, el de República Dominicana.
  */
 fun appLocale(): Locale {
     val locale = Locale.getDefault()
-    return if (locale.language == "es" && locale.country.isBlank()) Locale.forLanguageTag("es-DO") else locale
+    val country = RegionManager.country
+        ?: locale.country.ifBlank { if (locale.language == "es") DEFAULT_COUNTRY else "" }
+    if (country.isBlank() || country == locale.country) return locale
+    return runCatching { Locale.Builder().setLanguage(locale.language).setRegion(country).build() }
+        .getOrDefault(locale)
 }

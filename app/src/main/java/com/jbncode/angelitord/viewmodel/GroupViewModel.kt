@@ -25,6 +25,8 @@ import com.jbncode.angelitord.utils.GroupNoticeTracker
 import com.jbncode.angelitord.utils.NotificationManagerHelper
 import com.jbncode.angelitord.utils.PreferencesManager
 import com.jbncode.angelitord.utils.nextYearCopy
+import com.jbncode.angelitord.utils.DEFAULT_CURRENCY
+import com.jbncode.angelitord.utils.currencyCode
 import com.jbncode.angelitord.utils.RepairResult
 import com.jbncode.angelitord.utils.needsCycleRepair
 import com.jbncode.angelitord.utils.detectDrawChanges
@@ -567,13 +569,14 @@ class GroupViewModel @Inject constructor(
         locationAddress: String = "", // Dirección exacta del lugar
         locationPlaceName: String = "", // URL de la imagen del lugar
         isRepeat: Boolean = false,
+        currency: String = DEFAULT_CURRENCY, // [R-32]
     ) {
         viewModelScope.launch {
             _uiState.value = GroupUiState.Loading
 
             repository.angelitoRepository.createGroup(
                 groupName, adminId, budget, eventDate, eventTime, description, locationName,
-                locationLatitude, locationLongitude, locationAddress, locationPlaceName
+                locationLatitude, locationLongitude, locationAddress, locationPlaceName, currency
             )
                 .onSuccess { groupId ->
                     notificationManager.subscribeToGroup(groupId)
@@ -871,7 +874,8 @@ class GroupViewModel @Inject constructor(
             locationLongitude = next.locationLongitude,
             locationAddress = next.locationAddress,
             locationPlaceName = next.locationPlaceName,
-            isRepeat = true
+            isRepeat = true,
+            currency = next.currencyCode() // la misma moneda del año anterior [R-32]
         )
     }
 
@@ -989,13 +993,15 @@ class GroupViewModel @Inject constructor(
         locationLongitude: Double?,
         locationAddress: String = "", // Dirección exacta del lugar
         locationPlaceName: String = "", // URL de la imagen del lugar
+        currency: String? = null, // null = no cambia [R-32]
     ) {
         viewModelScope.launch {
             _uiState.value = GroupUiState.Loading
 
             repository.angelitoRepository.updateGroup(
                 groupId, adminId, groupName, budget, eventDate, eventTime,
-                description, locationName, locationLatitude, locationLongitude, locationAddress, locationPlaceName
+                description, locationName, locationLatitude, locationLongitude, locationAddress, locationPlaceName,
+                currency
             )
                 .onSuccess {
                     _uiState.value = GroupUiState.GroupUpdated

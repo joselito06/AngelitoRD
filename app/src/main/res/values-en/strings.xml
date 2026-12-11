@@ -596,7 +596,7 @@
         <item quantity="one">saw their Angelito</item>
         <item quantity="other">saw their Angelito</item>
     </plurals>
-    <string name="completed_budget">RD$ each</string>
+    <string name="completed_budget">%1$s each</string>
     <string name="completed_see_pairs">See who gave to whom</string>
 
     <!-- Drawn, revealed and completed [R-11, R-15] -->
@@ -773,6 +773,18 @@
     <!-- App language [R-30] -->
     <string name="settings_language">Language</string>
     <string name="language_system">Same as phone</string>
+    <string name="region_country">Country</string>
+    <string name="region_country_search">Search country</string>
+    <string name="region_currency">Currency</string>
+    <string name="region_currency_search">Search currency</string>
+    <string name="region_no_results">No results</string>
+    <string name="welcome_title">Welcome to Angelito RD</string>
+    <string name="welcome_body">Choose your language and country. You can change them anytime in Settings.</string>
+    <string name="welcome_country_hint">For your groups’ currency and the date and number format.</string>
+    <string name="welcome_storage_title">Only on your phone</string>
+    <string name="welcome_storage_body">Your language and country are saved only on your phone. We don’t ask for your location.</string>
+    <string name="welcome_continue">Continue</string>
+    <string name="validation_currency">Choose a valid currency.</string>
 
     <!-- Appearance [R-08, R-09] -->
     <string name="appearance_title">Appearance</string>
@@ -980,7 +992,7 @@
     <string name="privacy_intro_title">Your privacy matters</string>
     <string name="privacy_intro_body">Here we explain what data Angelito RD uses, what for and who sees it.</string>
     <string name="privacy_1_title">1. What data we store</string>
-    <string name="privacy_1_body">• Your account: name and email. Your password is stored by Firebase Authentication and we never see it. If you sign in with Google, we get your Google name and email.\n• Your groups: name, date, time, place, budget and description of the event; who the members are; join requests and blocked people; the pairs who can’t get each other; and your wishlist.\n• The draw: who you’re giving to and when you saw it.\n• Technical data: your phone’s notification ID, the last day you opened the app and your notification preferences.\n\nWe don’t store your location: if you tap “Go to my location” when choosing the place, it’s only used to move the map. The QR scanner checks the image on your phone and doesn’t ask for camera access. The theme, color mode and language are only saved on your phone. We don’t ask for your phone number, contacts, photos or payment details.</string>
+    <string name="privacy_1_body">• Your account: name and email. Your password is stored by Firebase Authentication and we never see it. If you sign in with Google, we get your Google name and email.\n• Your groups: name, date, time, place, budget, currency and description of the event; who the members are; join requests and blocked people; the pairs who can’t get each other; and your wishlist.\n• The draw: who you’re giving to and when you saw it.\n• Technical data: your phone’s notification ID, the last day you opened the app and your notification preferences.\n\nWe don’t store your location: if you tap “Go to my location” when choosing the place, it’s only used to move the map. The QR scanner checks the image on your phone and doesn’t ask for camera access. The theme, color mode and language are only saved on your phone. The country you choose is saved only on your phone: it sets the default currency and the date and number format, and we don’t ask for location access to find it. We don’t ask for your phone number, contacts, photos or payment details.</string>
     <string name="privacy_2_title">2. What we use it for</string>
     <string name="privacy_2_body">• To make the app work: create groups, accept requests, do the draw and show you your Angelito.\n• To let you know things: notices inside the app, the group check your phone does a couple of times a day, and reminders 7 days and 1 day before the event. Sometimes we send general announcements about the app.\n• To improve the app: usage statistics and crash reports.\n• To show ads, which keep the app free.\n\nWe don’t sell your data or use it for anything else.</string>
     <string name="privacy_3_title">3. Who sees your data</string>

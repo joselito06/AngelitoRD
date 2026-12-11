@@ -65,8 +65,13 @@ import com.jbncode.angelitord.ui.components.formWidth
 import com.jbncode.angelitord.ui.components.needsNotificationPermission
 import com.jbncode.angelitord.ui.components.openAppNotificationSettings
 import com.jbncode.angelitord.ui.components.rememberNotificationPermissionRequester
-import com.jbncode.angelitord.utils.AppLanguage
+import com.jbncode.angelitord.ui.components.CountryPickerSheet
+import com.jbncode.angelitord.ui.components.LanguagePickerDialog
+import com.jbncode.angelitord.ui.components.displayName
 import com.jbncode.angelitord.utils.LanguageManager
+import com.jbncode.angelitord.utils.RegionManager
+import com.jbncode.angelitord.utils.countryName
+import com.jbncode.angelitord.utils.flagEmoji
 import com.jbncode.angelitord.utils.hasPassword
 import com.jbncode.angelitord.utils.requestGoogleIdToken
 import com.jbncode.angelitord.viewmodel.SettingsUiState
@@ -106,6 +111,9 @@ fun SettingsScreen(
     // Idioma de la app: solo en el teléfono, se aplica sin reiniciar [R-30]
     var showLanguageDialog by remember { mutableStateOf(false) }
     val language = remember { LanguageManager.current(context) }
+    // País: moneda por defecto y formato de fechas y números, solo en el teléfono [R-32]
+    var showCountryPicker by remember { mutableStateOf(false) }
+    var country by remember { mutableStateOf(RegionManager.current(context)) }
     // Error de eliminar cuenta: se muestra dentro del diálogo para poder reintentar
     var deleteAccountError by remember { mutableStateOf<String?>(null) }
 
@@ -176,6 +184,8 @@ fun SettingsScreen(
             ),
             languageSummary = language.displayName(),
             onLanguageClick = { showLanguageDialog = true },
+            countrySummary = "${flagEmoji(country)}  ${countryName(country)}",
+            onCountryClick = { showCountryPicker = true },
             notificationsEnabled = settings.notificationsEnabled,
             remindersEnabled = remindersEnabled,
             vibrationEnabled = settings.vibrationEnabled,
@@ -208,13 +218,29 @@ fun SettingsScreen(
     }
 
     if (showLanguageDialog) {
-        LanguageDialog(
+        LanguagePickerDialog(
             selected = language,
             onSelect = { chosen ->
                 showLanguageDialog = false
                 if (chosen != language) LanguageManager.set(context, chosen)
             },
             onDismiss = { showLanguageDialog = false }
+        )
+    }
+
+    if (showCountryPicker) {
+        CountryPickerSheet(
+            selected = country,
+            onSelect = { chosen ->
+                showCountryPicker = false
+                if (chosen != country) {
+                    RegionManager.setCountry(context, chosen)
+                    country = chosen
+                    // Fechas y números con el país nuevo en todas las pantallas
+                    context.findActivity()?.recreate()
+                }
+            },
+            onDismiss = { showCountryPicker = false }
         )
     }
 
@@ -252,6 +278,8 @@ fun SettingsContent(
     themeSummary: String,
     languageSummary: String,
     onLanguageClick: () -> Unit,
+    countrySummary: String,
+    onCountryClick: () -> Unit,
     notificationsEnabled: Boolean,
     remindersEnabled: Boolean,
     vibrationEnabled: Boolean,
@@ -295,6 +323,12 @@ fun SettingsContent(
                     title = stringResource(R.string.settings_language),
                     subtitle = languageSummary,
                     onClick = onLanguageClick
+                )
+                SettingsDivider()
+                SettingsLinkRow(
+                    title = stringResource(R.string.region_country),
+                    subtitle = countrySummary,
+                    onClick = onCountryClick
                 )
             }
 
@@ -403,47 +437,14 @@ fun SettingsContent(
         }
 }
 
-/** "Según el teléfono" (traducido) o el nombre del idioma en su propio idioma ("English"). */
-@Composable
-private fun AppLanguage.displayName(): String =
-    nativeName ?: stringResource(R.string.language_system)
-
-/** Elegir el idioma de la app [R-30]. Cada idioma se escribe en su propio idioma. */
-@Composable
-private fun LanguageDialog(selected: AppLanguage, onSelect: (AppLanguage) -> Unit, onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.settings_language)) },
-        text = {
-            Column(
-                modifier = Modifier
-                    .selectableGroup()
-                    .verticalScroll(rememberScrollState())
-            ) {
-                AppLanguage.entries.forEach { language ->
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .heightIn(min = 48.dp)
-                            .selectable(
-                                selected = language == selected,
-                                onClick = { onSelect(language) },
-                                role = Role.RadioButton
-                            )
-                    ) {
-                        RadioButton(selected = language == selected, onClick = null)
-                        Spacer(Modifier.width(12.dp))
-                        Text(text = language.displayName(), style = MaterialTheme.typography.bodyLarge)
-                    }
-                }
-            }
-        },
-        confirmButton = {},
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) }
-        }
-    )
+/** La actividad detrás del contexto de Compose (puede venir envuelto). */
+private fun android.content.Context.findActivity(): android.app.Activity? {
+    var current: android.content.Context? = this
+    while (current is android.content.ContextWrapper) {
+        if (current is android.app.Activity) return current
+        current = current.baseContext
+    }
+    return null
 }
 
 /**

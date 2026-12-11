@@ -37,6 +37,9 @@ data class AngelitoGroup(
     // y cada miembro solo puede leer la suya. [S-03]
     val drawnAt: Timestamp? = null, // Cuándo se hizo el sorteo [S-05]
     val budget: Double? = null,
+    // Moneda del presupuesto, código ISO 4217 ("DOP", "USD", "EUR"). null = grupo viejo:
+    // se muestra en RD$ (currencyCode()). Todos los miembros ven esta, no la de su país. [R-32]
+    val currency: String? = null,
     val eventDate: Long? = null,
     // Hora del evento: minutos desde la medianoche, hora de RD (0 a 1439). null = sin hora.
     // Va aparte de eventDate, que sigue siendo la medianoche UTC del día. [G-03]

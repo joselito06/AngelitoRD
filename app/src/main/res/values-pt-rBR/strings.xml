@@ -609,7 +609,7 @@
         <item quantity="many">viram seu Angelito</item>
         <item quantity="other">viram seu Angelito</item>
     </plurals>
-    <string name="completed_budget">RD$ cada</string>
+    <string name="completed_budget">%1$s cada</string>
     <string name="completed_see_pairs">Ver quem tirou quem</string>
 
     <!-- Sorteado, revelado e concluído [R-11, R-15] -->
@@ -792,6 +792,18 @@
     <string name="appearance_summary_system">igual ao celular</string>
     <string name="settings_language">Idioma</string>
     <string name="language_system">Igual ao celular</string>
+    <string name="region_country">País</string>
+    <string name="region_country_search">Buscar país</string>
+    <string name="region_currency">Moeda</string>
+    <string name="region_currency_search">Buscar moeda</string>
+    <string name="region_no_results">Nenhum resultado</string>
+    <string name="welcome_title">Bem-vindo ao Angelito RD</string>
+    <string name="welcome_body">Escolha seu idioma e seu país. Você pode mudá-los quando quiser em Configurações.</string>
+    <string name="welcome_country_hint">Para a moeda dos seus grupos e o formato de datas e números.</string>
+    <string name="welcome_storage_title">Só no seu celular</string>
+    <string name="welcome_storage_body">O idioma e o país são salvos só no seu celular. Não pedimos sua localização.</string>
+    <string name="welcome_continue">Continuar</string>
+    <string name="validation_currency">Escolha uma moeda válida.</string>
 
     <!-- Aparência [R-08, R-09] -->
     <string name="appearance_title">Aparência</string>
@@ -997,7 +1009,7 @@
     <string name="privacy_intro_title">Sua privacidade importa</string>
     <string name="privacy_intro_body">Aqui explicamos quais dados o Angelito RD usa, para quê e quem os vê.</string>
     <string name="privacy_1_title">1. Quais dados guardamos</string>
-    <string name="privacy_1_body">• Sua conta: nome e e-mail. A senha é guardada pelo Firebase Authentication e nós não a vemos. Se você entra com o Google, recebemos seu nome e seu e-mail do Google.\n• Seus grupos: nome, data, hora, local, valor e descrição do evento; quem são os membros; os pedidos de entrada e as pessoas bloqueadas; os pares que não podem se tirar; e sua lista de desejos.\n• O sorteio: quem você tirou e quando viu.\n• Dados técnicos: o identificador de notificações do seu celular, o último dia em que você abriu o app e suas preferências de notificações.\n\nNão guardamos sua localização: se você toca em “Ir para minha localização” ao escolher o local, ela só serve para mover o mapa. O leitor de QR analisa a imagem no seu celular e não pede permissão de câmera. O tema, o modo de cores e o idioma são salvos só no seu celular. Não pedimos seu número, seus contatos, suas fotos nem dados de pagamento.</string>
+    <string name="privacy_1_body">• Sua conta: nome e e-mail. A senha é guardada pelo Firebase Authentication e nós não a vemos. Se você entra com o Google, recebemos seu nome e seu e-mail do Google.\n• Seus grupos: nome, data, hora, local, valor, moeda e descrição do evento; quem são os membros; os pedidos de entrada e as pessoas bloqueadas; os pares que não podem se tirar; e sua lista de desejos.\n• O sorteio: quem você tirou e quando viu.\n• Dados técnicos: o identificador de notificações do seu celular, o último dia em que você abriu o app e suas preferências de notificações.\n\nNão guardamos sua localização: se você toca em “Ir para minha localização” ao escolher o local, ela só serve para mover o mapa. O leitor de QR analisa a imagem no seu celular e não pede permissão de câmera. O tema, o modo de cores e o idioma são salvos só no seu celular. O país que você escolhe é salvo só no seu celular: ele define a moeda padrão e o formato de datas e números, e não pedimos permissão de localização para saber qual é. Não pedimos seu número, seus contatos, suas fotos nem dados de pagamento.</string>
     <string name="privacy_2_title">2. Para que usamos</string>
     <string name="privacy_2_body">• Para o app funcionar: criar grupos, aceitar pedidos, fazer o sorteio e mostrar seu Angelito.\n• Para te avisar: avisos dentro do app, a conferência dos seus grupos que o celular faz algumas vezes por dia e os lembretes 7 dias e 1 dia antes do evento. Às vezes mandamos comunicados gerais do app.\n• Para melhorar o app: estatísticas de uso e relatórios de falhas.\n• Para mostrar anúncios, que mantêm o app gratuito.\n\nNão vendemos seus dados nem os usamos para outra coisa.</string>
     <string name="privacy_3_title">3. Quem vê seus dados</string>

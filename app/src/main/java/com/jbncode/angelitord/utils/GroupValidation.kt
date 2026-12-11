@@ -29,8 +29,11 @@ fun groupDetailsError(
     budget: Double?,
     eventDate: Long?,
     previous: AngelitoGroup? = null,
-    now: Long = System.currentTimeMillis()
+    now: Long = System.currentTimeMillis(),
+    currency: String? = null
 ): Int? = when {
+    // Código ISO de 3 letras mayúsculas, igual que isCurrencyOk en firestore.rules [R-32]
+    currency != null && currency != previous?.currency && !isValidCurrency(currency) -> R.string.validation_currency
     name != previous?.groupName && name.isBlank() -> R.string.validation_name_required
     name != previous?.groupName && name.length > MAX_GROUP_NAME -> R.string.validation_name_too_long
     budget != previous?.budget && budget != null && budget <= 0 -> R.string.validation_budget_positive

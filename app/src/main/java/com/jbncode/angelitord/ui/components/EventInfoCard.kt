@@ -32,7 +32,7 @@ import com.jbncode.angelitord.R
 import com.jbncode.angelitord.models.AngelitoGroup
 import com.jbncode.angelitord.ui.theme.cardBorder
 import com.jbncode.angelitord.utils.daysUntilEvent
-import com.jbncode.angelitord.utils.formatBudget
+import com.jbncode.angelitord.utils.budgetText
 import com.jbncode.angelitord.utils.formatEventDay
 import com.jbncode.angelitord.utils.formatEventTime
 import com.jbncode.angelitord.utils.placeText
@@ -70,10 +70,10 @@ fun EventInfoCard(group: AngelitoGroup, modifier: Modifier = Modifier) {
                                 modifier = Modifier.weight(1f)
                             )
                         }
-                        group.budget?.let { budget ->
+                        group.budgetText()?.let { budget ->
                             Fact(
                                 label = stringResource(R.string.info_budget),
-                                value = stringResource(R.string.info_budget_value, formatBudget(budget)),
+                                value = budget, // con la moneda del grupo [R-32]
                                 modifier = Modifier.weight(1f)
                             )
                         }

@@ -58,6 +58,10 @@ import com.jbncode.angelitord.viewmodel.GroupUiState
 import com.jbncode.angelitord.viewmodel.GroupViewModel
 import com.google.firebase.auth.FirebaseAuth
 import com.jbncode.angelitord.ui.components.GroupFormFields
+import com.jbncode.angelitord.utils.RegionManager
+import com.jbncode.angelitord.utils.defaultCurrencyFor
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.saveable.rememberSaveable
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -69,6 +73,9 @@ fun CreateGroupScreen(
 ) {
     var groupName by remember { mutableStateOf("") }
     var budget by remember { mutableStateOf("") }
+    // Moneda por defecto según el país elegido; el creador la puede cambiar [R-32]
+    val context = LocalContext.current
+    var currency by rememberSaveable { mutableStateOf(defaultCurrencyFor(RegionManager.current(context))) }
     var description by remember { mutableStateOf("") }
     var eventDate by remember { mutableStateOf<Long?>(null) }
     var eventTime by remember { mutableStateOf<Int?>(null) }
@@ -135,6 +142,8 @@ fun CreateGroupScreen(
                 onDescriptionChange = { description = it },
                 budget = budget,
                 onBudgetChange = { budget = it },
+                currency = currency,
+                onCurrencyChange = { currency = it },
                 eventDate = eventDate,
                 onEventDateChange = { eventDate = it },
                 eventTime = eventTime,
@@ -183,6 +192,7 @@ fun CreateGroupScreen(
                             groupName = groupName,
                             adminId = currentUserId,
                             budget = budget.toDoubleOrNull(),
+                            currency = currency,
                             eventDate = eventDate,
                             eventTime = eventTime,
                             description = description,

@@ -608,7 +608,7 @@
         <item quantity="many">hanno visto il loro Angelito</item>
         <item quantity="other">hanno visto il loro Angelito</item>
     </plurals>
-    <string name="completed_budget">RD$ a testa</string>
+    <string name="completed_budget">%1$s a testa</string>
     <string name="completed_see_pairs">Vedi chi ha fatto il regalo a chi</string>
 
     <!-- Estratto, svelato e completato [R-11, R-15] -->
@@ -791,6 +791,18 @@
     <string name="appearance_summary_system">come il telefono</string>
     <string name="settings_language">Lingua</string>
     <string name="language_system">Come il telefono</string>
+    <string name="region_country">Paese</string>
+    <string name="region_country_search">Cerca un paese</string>
+    <string name="region_currency">Valuta</string>
+    <string name="region_currency_search">Cerca una valuta</string>
+    <string name="region_no_results">Nessun risultato</string>
+    <string name="welcome_title">Benvenuto in Angelito RD</string>
+    <string name="welcome_body">Scegli la tua lingua e il tuo paese. Puoi cambiarli quando vuoi in Impostazioni.</string>
+    <string name="welcome_country_hint">Per la valuta dei tuoi gruppi e il formato di date e numeri.</string>
+    <string name="welcome_storage_title">Solo sul tuo telefono</string>
+    <string name="welcome_storage_body">La lingua e il paese vengono salvati solo sul tuo telefono. Non chiediamo la tua posizione.</string>
+    <string name="welcome_continue">Continua</string>
+    <string name="validation_currency">Scegli una valuta valida.</string>
 
     <!-- Aspetto [R-08, R-09] -->
     <string name="appearance_title">Aspetto</string>
@@ -996,7 +1008,7 @@
     <string name="privacy_intro_title">La tua privacy conta</string>
     <string name="privacy_intro_body">Qui spieghiamo quali dati usa Angelito RD, a cosa servono e chi li vede.</string>
     <string name="privacy_1_title">1. Quali dati conserviamo</string>
-    <string name="privacy_1_body">• Il tuo account: nome ed e-mail. La password la conserva Firebase Authentication e noi non la vediamo. Se accedi con Google, riceviamo il tuo nome e la tua e-mail di Google.\n• I tuoi gruppi: nome, data, ora, luogo, budget e descrizione dell’evento; chi sono i membri; le richieste di accesso e le persone bloccate; le coppie che non possono estrarsi a vicenda; e la tua lista dei desideri.\n• L’estrazione: a chi fai il regalo e quando l’hai visto.\n• Dati tecnici: l’identificativo per le notifiche del tuo telefono, l’ultimo giorno in cui hai aperto l’app e le tue preferenze sulle notifiche.\n\nNon conserviamo la tua posizione: se tocchi “Vai alla mia posizione” quando scegli il luogo, serve solo a spostare la mappa. Lo scanner QR analizza l’immagine sul tuo telefono e non chiede il permesso della fotocamera. Il tema, la modalità dei colori e la lingua vengono salvati solo sul tuo telefono. Non chiediamo il tuo numero, i tuoi contatti, le tue foto né dati di pagamento.</string>
+    <string name="privacy_1_body">• Il tuo account: nome ed e-mail. La password la conserva Firebase Authentication e noi non la vediamo. Se accedi con Google, riceviamo il tuo nome e la tua e-mail di Google.\n• I tuoi gruppi: nome, data, ora, luogo, budget, valuta e descrizione dell’evento; chi sono i membri; le richieste di accesso e le persone bloccate; le coppie che non possono estrarsi a vicenda; e la tua lista dei desideri.\n• L’estrazione: a chi fai il regalo e quando l’hai visto.\n• Dati tecnici: l’identificativo per le notifiche del tuo telefono, l’ultimo giorno in cui hai aperto l’app e le tue preferenze sulle notifiche.\n\nNon conserviamo la tua posizione: se tocchi “Vai alla mia posizione” quando scegli il luogo, serve solo a spostare la mappa. Lo scanner QR analizza l’immagine sul tuo telefono e non chiede il permesso della fotocamera. Il tema, la modalità dei colori e la lingua vengono salvati solo sul tuo telefono. Il paese che scegli viene salvato solo sul tuo telefono: serve per la valuta predefinita e il formato di date e numeri, e non chiediamo il permesso di posizione per saperlo. Non chiediamo il tuo numero, i tuoi contatti, le tue foto né dati di pagamento.</string>
     <string name="privacy_2_title">2. A cosa servono</string>
     <string name="privacy_2_body">• Per far funzionare l’app: creare gruppi, accettare richieste, fare l’estrazione e mostrarti il tuo Angelito.\n• Per avvisarti: avvisi nell’app, il controllo dei tuoi gruppi che il telefono fa un paio di volte al giorno e i promemoria 7 giorni e 1 giorno prima dell’evento. A volte inviamo comunicazioni generali sull’app.\n• Per migliorare l’app: statistiche di utilizzo e segnalazioni di arresti anomali.\n• Per mostrare pubblicità, che mantiene l’app gratuita.\n\nNon vendiamo i tuoi dati né li usiamo per altro.</string>
     <string name="privacy_3_title">3. Chi vede i tuoi dati</string>

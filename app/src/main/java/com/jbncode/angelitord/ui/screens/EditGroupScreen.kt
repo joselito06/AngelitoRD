@@ -26,6 +26,7 @@ import com.jbncode.angelitord.ui.components.LocationPickerDialog
 import com.jbncode.angelitord.viewmodel.GroupUiState
 import com.jbncode.angelitord.viewmodel.GroupViewModel
 import com.jbncode.angelitord.ui.components.GroupFormFields
+import com.jbncode.angelitord.utils.currencyCode
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -37,6 +38,8 @@ fun EditGroupScreen(
 ) {
     var groupName by remember { mutableStateOf(group.groupName) }
     var budget by remember { mutableStateOf(group.budget?.toInt()?.toString() ?: "") }
+    // Grupos viejos sin moneda: RD$ [R-32]
+    var currency by remember { mutableStateOf(group.currencyCode()) }
     var description by remember { mutableStateOf(group.description) }
     var eventDate by remember { mutableStateOf(group.eventDate) }
     var eventTime by remember { mutableStateOf(group.eventTime) }
@@ -119,6 +122,8 @@ fun EditGroupScreen(
                 onDescriptionChange = { description = it },
                 budget = budget,
                 onBudgetChange = { budget = it },
+                currency = currency,
+                onCurrencyChange = { currency = it },
                 eventDate = eventDate,
                 onEventDateChange = { eventDate = it },
                 eventTime = eventTime,
@@ -166,6 +171,7 @@ fun EditGroupScreen(
                         adminId = group.adminId,
                         groupName = groupName,
                         budget = budget.toDoubleOrNull(),
+                        currency = currency,
                         eventDate = eventDate,
                         eventTime = eventTime,
                         description = description,
