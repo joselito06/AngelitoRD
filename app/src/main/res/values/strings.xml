@@ -198,6 +198,14 @@
     <string name="wishlist_detail_hint">Déjalo vacío para quitarlo de la lista.</string>
     <string name="wishlist_too_long">No cabe: la lista tiene un máximo de %1$d caracteres. Borra algo primero.</string>
     <string name="wishlist_detail_ok">Listo</string>
+    <!-- Enlaces de tiendas en la lista de deseos [R-29] -->
+    <string name="wishlist_link_invalid">Solo se permiten enlaces de tiendas conocidas, como Amazon, Temu o Shein</string>
+    <string name="wishlist_link_too_many">Puedes poner hasta %1$d enlaces en tu lista</string>
+    <string name="wishlist_link_chip">Ver en %1$s</string>
+    <string name="wishlist_link_title">Vas a abrir %1$s fuera de la app</string>
+    <string name="wishlist_link_body">Se abrirá en tu navegador. Antes de comprar, revisa que sea la tienda que esperabas.</string>
+    <string name="wishlist_link_open">Abrir</string>
+    <string name="wishlist_link_no_browser">No hay un navegador para abrir el enlace</string>
 
     <!-- Cuántos vieron su angelito, al disolver [S-07] -->
     <string name="dissolve_viewed_none">Nadie ha visto su angelito todavía.</string>
@@ -921,6 +929,8 @@
     <string name="help_a_free">Sí. Angelito RD es gratuita y se mantiene con anuncios.</string>
     <string name="help_q_secure">¿Mis datos están seguros?</string>
     <string name="help_a_secure">Solo los miembros de un grupo pueden verlo, y tu correo no se le muestra a nadie, ni al organizador. A quién le regalas solo lo ves tú. La lista de deseos y las parejas que no pueden tocarse las ven los miembros del grupo. Lee la Política de privacidad para más detalles.</string>
+    <string name="help_q_wishlist_links">¿Puedo poner enlaces en mi lista de deseos?</string>
+    <string name="help_a_wishlist_links">Sí, pero solo de tiendas conocidas, como Amazon, Temu, Shein, Walmart o Mercado Libre, y que empiecen con https://. Puedes poner hasta 3. Quien te regala los ve como un botón “Ver en Amazon” y se abren en su navegador, nunca dentro de la app. Los enlaces de otras páginas no se pueden guardar.</string>
     <string name="help_q_delete">¿Cómo elimino mi cuenta?</string>
     <string name="help_a_delete">Ve a Configuración &gt; Zona peligrosa &gt; Eliminar cuenta. Se borran tus datos; en los grupos ya sorteados aparecerás como “Usuario eliminado” para no romper el intercambio. No se puede deshacer.</string>
 

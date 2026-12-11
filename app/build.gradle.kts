@@ -160,7 +160,11 @@ dependencies {
     implementation(libs.play.services.ads)
     implementation(libs.play.services.code.scanner)
 
+    // Custom Tabs: enlaces de tiendas en el navegador [R-29]
+    implementation(libs.androidx.browser)
+
     testImplementation(libs.junit)
+    testImplementation(libs.robolectric)
     androidTestImplementation(libs.androidx.junit)
     androidTestImplementation(libs.androidx.espresso.core)
     androidTestImplementation(platform(libs.androidx.compose.bom))

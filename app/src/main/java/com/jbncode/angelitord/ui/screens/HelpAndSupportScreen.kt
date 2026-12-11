@@ -159,6 +159,7 @@ fun HelpAndSupportScreen(
                 R.string.help_q_complete to R.string.help_a_complete,
                 R.string.help_q_repeat_year to R.string.help_a_repeat_year,
                 R.string.help_q_directions to R.string.help_a_directions,
+                R.string.help_q_wishlist_links to R.string.help_a_wishlist_links,
                 R.string.help_q_leave to R.string.help_a_leave,
                 R.string.help_q_transfer to R.string.help_a_transfer,
                 R.string.help_q_abandoned to R.string.help_a_abandoned,

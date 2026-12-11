@@ -1371,6 +1371,27 @@ describe("Lista de deseos [A-02]", () => {
     await assertFails(app.saveWishlist(as(X), G, X, "Hola"));
   });
 
+  test("✅ enlaces de tiendas y texto normal con dos puntos [R-29]", async () => {
+    await openGroup();
+    await assertSucceeds(app.saveWishlist(as(B), G, B, "• Perfume\nTalla de ropa: M\nhttps://www.amazon.com/dp/1"));
+    await assertSucceeds(app.saveWishlist(as(A), G, A, "Color favorito: azul"));
+  });
+
+  test("❌ javascript: o data: en la lista, aunque sea en mayúsculas o en otra línea [R-29]", async () => {
+    await openGroup();
+    for (const text of [
+      "javascript:alert(1)",
+      "Mira esto JavaScript:alert(1)",
+      "• Perfume\n• Libro\nDATA:text/html;base64,PHNjcmlwdD4=",
+      "https://amazon.com/x?u=javascript:alert(1)",
+    ]) {
+      await assertFails(app.saveWishlist(as(B), G, B, text));
+      await assertFails(app.saveWishlist(as(A), G, A, text)); // el admin tampoco
+    }
+    // Escrito directo, sin la app
+    await assertFails(updateDoc(gdoc(as(B)), `wishlists.${B}`, "hola\n\njavascript:x"));
+  });
+
   test("✅ al salir o ser expulsado se borra su lista", async () => {
     await openGroup([A, B, C, D]);
     await app.saveWishlist(as(B), G, B, "Libro");

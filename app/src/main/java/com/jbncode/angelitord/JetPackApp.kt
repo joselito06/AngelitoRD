@@ -7,6 +7,7 @@ import com.google.firebase.remoteconfig.FirebaseRemoteConfig
 import com.google.firebase.remoteconfig.FirebaseRemoteConfigSettings
 import com.jbncode.angelitord.notifications.GroupChangesWorker
 import com.jbncode.angelitord.utils.MapStyle
+import com.jbncode.angelitord.utils.WishlistLinks
 import dagger.hilt.android.HiltAndroidApp
 
 @HiltAndroidApp
@@ -45,7 +46,9 @@ class JetPackApp : Application() {
             "latest_version" to "1.0.0",
             // Estilo del mapa (OpenFreeMap), cambiable sin publicar [R-20]
             MapStyle.KEY_LIGHT to MapStyle.DEFAULT_LIGHT,
-            MapStyle.KEY_DARK to MapStyle.DEFAULT_DARK
+            MapStyle.KEY_DARK to MapStyle.DEFAULT_DARK,
+            // Tiendas permitidas en los enlaces de la lista de deseos, cambiables sin publicar [R-29]
+            WishlistLinks.KEY_DOMAINS to WishlistLinks.DEFAULT_DOMAINS_JSON
         )
         remoteConfig.setDefaultsAsync(defaultValues)
 

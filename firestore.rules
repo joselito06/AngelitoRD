@@ -154,9 +154,14 @@ service cloud.firestore {
       function onlyMyWishChanged() {
         return wishesDiff().affectedKeys().hasOnly([uid()]);
       }
+      // Defensa extra [R-29]: sin "javascript:" ni "data:" en ninguna parte (en mayúsculas
+      // tampoco; (?s) para que el patrón cruce los saltos de línea). Los enlaces de tiendas
+      // los valida la app al guardar y otra vez al mostrar (WishlistLinks.kt).
       function myWishOk() {
         return !(uid() in wishesAfter())
-          || (wishesAfter()[uid()] is string && wishesAfter()[uid()].size() <= 500);
+          || (wishesAfter()[uid()] is string
+              && wishesAfter()[uid()].size() <= 500
+              && !wishesAfter()[uid()].lower().matches('(?s).*(javascript|data):.*'));
       }
       function isUpdatingOwnWish() {
         return uid() in resource.data.members

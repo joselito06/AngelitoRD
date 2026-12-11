@@ -26,6 +26,8 @@ googleid = "1.1.1" # 1.2.x pide Kotlin 2.3 o más nuevo
 playServicesAds = "25.0.0"
 codeScanner = "16.1.0"
 ksp = "2.1.0-1.0.29"
+browser = "1.10.0"
+robolectric = "4.18.1"
 
 [libraries]
 androidx-core-ktx = { group = "androidx.core", name = "core-ktx", version.ref = "coreKtx" }
@@ -78,6 +80,10 @@ androidx-work-runtime-ktx = { module = "androidx.work:work-runtime-ktx", version
 play-services-ads = { module = "com.google.android.gms:play-services-ads", version.ref = "playServicesAds" }
 # Escanear el QR sin pedir permiso de cámara [R-10]
 play-services-code-scanner = { module = "com.google.android.gms:play-services-code-scanner", version.ref = "codeScanner" }
+# Abrir enlaces de la lista de deseos en el navegador (nunca en un WebView) [R-29]
+androidx-browser = { module = "androidx.browser:browser", version.ref = "browser" }
+# android.net.Uri real en las pruebas unitarias del validador de enlaces [R-29]
+robolectric = { module = "org.robolectric:robolectric", version.ref = "robolectric" }
 
 [plugins]
 android-application = { id = "com.android.application", version.ref = "agp" }

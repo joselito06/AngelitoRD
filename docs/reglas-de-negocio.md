@@ -163,6 +163,8 @@ Las tres condiciones se validan en `firestore.rules` con la hora del servidor (`
 2. ✅ Se registra cuándo lo abrió (`viewedAt` en su propia asignación, una sola vez, con la hora del servidor). [A-05]
    - ✅ El admin ve **quién ya lo abrió**, pero nunca a quién le tocó. [M-14]
 3. ✅ Cada miembro escribe su **lista de deseos** (hasta 500 caracteres) y la app se la muestra a quien le regala, junto a su angelito. [A-02]
+   - **Enlaces [R-29]:** solo de tiendas conocidas (lista en Remote Config, `wishlist_allowed_domains`, con valor por defecto en `WishlistLinks.kt`), con `https://`, host igual al dominio o terminado en `.dominio`, sin usuario ni contraseña, sin punycode y de hasta 300 caracteres. Máximo 3 por lista. La app no guarda si un enlace no cumple, y **vuelve a validarlos al mostrar**: los válidos son un botón "Ver en Amazon" que pide confirmación y abre el navegador (Custom Tabs, nunca un WebView); los demás quedan como texto que no se puede tocar.
+   - Firestore no cambia (sigue siendo texto). Las reglas solo rechazan textos con `javascript:` o `data:` (en cualquier mayúscula o línea).
    - Está en el documento del grupo y todos los miembros la reciben por igual, para que el acceso no dependa del sorteo y no revele quién le regala a quién.
    - Por eso **no es secreta**: con una app modificada, otro miembro podría leerla.
 4. ✅ En `REVEALED` todos ven la lista completa de quién le regaló a quién. [V-02]

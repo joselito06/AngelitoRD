@@ -1,6 +1,17 @@
 package com.jbncode.angelitord.ui.components
 
+import android.content.ActivityNotFoundException
+import android.widget.Toast
 import androidx.annotation.StringRes
+import androidx.browser.customtabs.CustomTabsIntent
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.material.icons.automirrored.filled.OpenInNew
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.runtime.remember
+import androidx.compose.ui.platform.LocalContext
+import androidx.core.net.toUri
+import com.jbncode.angelitord.utils.WishlistLinks
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -63,10 +74,7 @@ fun MyWishlistCard(wishlist: String, onSave: (String) -> Unit) {
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold
             )
-            Text(
-                text = wishlist.ifBlank { stringResource(R.string.wishlist_mine_empty) },
-                style = MaterialTheme.typography.bodyMedium
-            )
+            WishlistBody(wishlist = wishlist, emptyText = stringResource(R.string.wishlist_mine_empty))
             TextButton(onClick = { isEditing = true }, modifier = Modifier.align(Alignment.End)) {
                 Text(stringResource(if (wishlist.isBlank()) R.string.wishlist_write else R.string.wishlist_edit))
             }
@@ -78,7 +86,16 @@ fun MyWishlistCard(wishlist: String, onSave: (String) -> Unit) {
         // Un chip no cupo en los 500 caracteres: error en el campo hasta que cambie el texto
         var tooLong by rememberSaveable { mutableStateOf(false) }
         var editingDetail by rememberSaveable { mutableStateOf<WishlistDetail?>(null) }
+        // Un enlace que no cumple o más de 3: no se guarda [R-29]
+        var linkError by rememberSaveable { mutableStateOf<WishlistLinks.SaveError?>(null) }
+        val domains = rememberAllowedDomains()
         val tooLongMessage = stringResource(R.string.wishlist_too_long, MAX_WISHLIST)
+        val linkErrorMessage = when (linkError) {
+            WishlistLinks.SaveError.INVALID_LINK -> stringResource(R.string.wishlist_link_invalid)
+            WishlistLinks.SaveError.TOO_MANY_LINKS ->
+                stringResource(R.string.wishlist_link_too_many, WishlistLinks.MAX_LINKS)
+            null -> null
+        }
 
         /** Aplica un cambio de un chip solo si cabe. */
         fun applyChip(newText: String) {
@@ -100,9 +117,10 @@ fun MyWishlistCard(wishlist: String, onSave: (String) -> Unit) {
                         onValueChange = {
                             text = it
                             tooLong = false
+                            linkError = null
                         },
                         label = stringResource(R.string.wishlist_label),
-                        errorText = if (tooLong) tooLongMessage else null,
+                        errorText = linkErrorMessage ?: if (tooLong) tooLongMessage else null,
                         maxLength = MAX_WISHLIST,
                         singleLine = false,
                         minLines = 4,
@@ -143,8 +161,11 @@ fun MyWishlistCard(wishlist: String, onSave: (String) -> Unit) {
             },
             confirmButton = {
                 Button(onClick = {
-                    isEditing = false
-                    onSave(text)
+                    linkError = WishlistLinks.checkForSave(text, domains)
+                    if (linkError == null) {
+                        isEditing = false
+                        onSave(text)
+                    }
                 }) {
                     Text(stringResource(R.string.wishlist_save))
                 }
@@ -260,9 +281,104 @@ fun ReceiverWishlist(wishlist: String) {
             style = MaterialTheme.typography.titleSmall,
             fontWeight = FontWeight.Bold
         )
+        WishlistBody(wishlist = wishlist, emptyText = stringResource(R.string.wishlist_receiver_empty))
+    }
+}
+
+/** Dominios permitidos (Remote Config o los de por defecto), leídos una vez por pantalla. [R-29] */
+@Composable
+private fun rememberAllowedDomains(): List<String> = remember { WishlistLinks.allowedDomains() }
+
+/**
+ * Texto de una lista de deseos [R-29]. Cada enlace se vuelve a validar AL DIBUJAR (alguien
+ * pudo escribir el texto sin la app): los válidos salen como chip "Ver en Amazon" (máximo 3);
+ * los demás quedan como texto normal, que no se puede tocar (Text no convierte enlaces).
+ */
+@Composable
+private fun WishlistBody(wishlist: String, emptyText: String) {
+    val domains = rememberAllowedDomains()
+    val display = remember(wishlist, domains) { WishlistLinks.forDisplay(wishlist, domains) }
+    var confirmLink by remember { mutableStateOf<WishlistLinks.StoreLink?>(null) }
+
+    if (display.text.isNotBlank() || display.links.isEmpty()) {
         Text(
-            text = wishlist.ifBlank { stringResource(R.string.wishlist_receiver_empty) },
+            text = display.text.ifBlank { emptyText },
             style = MaterialTheme.typography.bodyMedium
         )
     }
+    if (display.links.isNotEmpty()) {
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier
+                .padding(top = 8.dp)
+                .horizontalScroll(rememberScrollState())
+        ) {
+            display.links.forEach { link ->
+                StoreLinkChip(link, onClick = { confirmLink = link })
+            }
+        }
+    }
+
+    confirmLink?.let { link ->
+        OpenLinkDialog(link = link, onDismiss = { confirmLink = null })
+    }
+}
+
+/** Chip de un enlace válido: "Ver en Amazon", nunca la URL entera. Mismo estilo que los de ideas. */
+@Composable
+private fun StoreLinkChip(link: WishlistLinks.StoreLink, onClick: () -> Unit) {
+    val colors = MaterialTheme.colorScheme
+    AssistChip(
+        onClick = onClick,
+        label = { Text(stringResource(R.string.wishlist_link_chip, link.storeName), fontSize = 13.sp) },
+        leadingIcon = {
+            Icon(
+                Icons.AutoMirrored.Filled.OpenInNew,
+                contentDescription = null,
+                tint = colors.primary,
+                modifier = Modifier.size(18.dp)
+            )
+        },
+        shape = RoundedCornerShape(8.dp),
+        colors = AssistChipDefaults.assistChipColors(labelColor = colors.onSurface),
+        border = BorderStroke(1.dp, colors.outlineVariant),
+        modifier = Modifier.height(32.dp)
+    )
+}
+
+/**
+ * "Vas a abrir amazon.com fuera de la app" [R-29]. Abre en el navegador con Custom Tabs
+ * (androidx.browser), nunca en un WebView dentro de la app. Se valida una vez más antes de abrir.
+ */
+@Composable
+private fun OpenLinkDialog(link: WishlistLinks.StoreLink, onDismiss: () -> Unit) {
+    val context = LocalContext.current
+    val domains = rememberAllowedDomains()
+    val noBrowser = stringResource(R.string.wishlist_link_no_browser)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.wishlist_link_title, link.displayHost)) },
+        text = { Text(stringResource(R.string.wishlist_link_body)) },
+        confirmButton = {
+            Button(onClick = {
+                onDismiss()
+                val safe = WishlistLinks.validate(link.url, domains) ?: return@Button
+                try {
+                    CustomTabsIntent.Builder()
+                        .setShowTitle(true)
+                        .build()
+                        .launchUrl(context, safe.url.toUri())
+                } catch (_: ActivityNotFoundException) {
+                    Toast.makeText(context, noBrowser, Toast.LENGTH_LONG).show()
+                }
+            }) {
+                Text(stringResource(R.string.wishlist_link_open))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.common_cancel))
+            }
+        }
+    )
 }
