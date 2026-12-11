@@ -167,7 +167,7 @@ Al terminar un requisito, cambia su Estado aquí y en la hoja.
 | CF-02 | Guardar la configuración en Firestore | Corrección | Con error | Media | 1 | Usuario | Falta regla para user_settings (incluida en SD-01) |
 | CF-03 | Limpiar caché | Existente | Funciona | Baja | — | Usuario | |
 | CF-04 | Forzar actualización con versión mínima en Remote Config | Existente | Funciona | Alta | — | Sistema | Hecho: intervalo de consulta de 1 hora en release y 30 s en debug (BuildConfig.DEBUG) |
-| CF-05 | Versión de la app en inglés | Sugerido | Parcial | Baja | 4 | Usuario | Cubierto por R-30 (docs/requisitos-rediseno.md): inglés hecho, selector de idioma y lint MissingTranslation. Francés, portugués (Brasil) e italiano en el siguiente paso |
+| CF-05 | Versión de la app en inglés | Sugerido | Funciona | Baja | 4 | Usuario | Cubierto por R-30 y R-31 (docs/requisitos-rediseno.md): inglés, francés, portugués (Brasil) e italiano, selector de idioma y lint MissingTranslation. Falta la revisión nativa (docs/revision-traducciones.md) |
 | U-01 | Elegir el lugar del evento en un mapa (OpenStreetMap) | Existente | Funciona | Media | — | Admin | OSMLocationPickerDialog |
 | U-02 | Abrir la ubicación en la app de mapas | Existente | Funciona | Media | — | Miembro | |
 | U-03 | Quitar la tarjeta de ubicación repetida en el detalle del grupo | Corrección | Funciona | Baja | 3 | Miembro | Hecho: el mapa si hay coordenadas; si no (grupos viejos con el lugar escrito), solo LocationCard con el texto. Nunca las dos |

@@ -1,0 +1,1089 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Italiano [R-31]. Stesso ordine di values/strings.xml (spagnolo, la lingua principale).
+     "Angelito" resta un nome proprio: è il nome dominicano del Babbo Natale segreto. -->
+<resources>
+
+    <!-- Permesso delle notifiche [N-03] -->
+    <string name="notification_permission_title">Ti avvisiamo per l’estrazione?</string>
+    <string name="notification_permission_message">Attiva le notifiche per sapere quando i tuoi gruppi fanno l’estrazione, quando cambiano la data o il luogo dell’evento e quando si avvicina il giorno dello scambio.</string>
+    <string name="notification_permission_accept">Attiva</string>
+    <string name="notification_permission_later">Non ora</string>
+    <string name="notification_permission_denied">Le notifiche sono disattivate per AngelitoRD. Puoi attivarle nelle impostazioni del telefono.</string>
+    <string name="notification_permission_open_settings">Apri impostazioni</string>
+
+    <!-- Elimina account [C-06, C-07, C-08] -->
+    <string name="delete_account_title">Elimina l’account per sempre</string>
+    <string name="delete_account_intro">Questa azione è irreversibile:</string>
+    <string name="delete_account_item_data">• I tuoi dati personali e le tue impostazioni vengono eliminati.</string>
+    <string name="delete_account_item_admin">• Nei gruppi che gestisci, il membro più vecchio diventa amministratore. Se sei l’unico membro, il gruppo viene eliminato.</string>
+    <string name="delete_account_item_drawn">• Nei gruppi che hanno già fatto l’estrazione comparirai come “Utente eliminato”, per non rovinare lo scambio.</string>
+    <string name="delete_account_item_open">• Esci automaticamente dagli altri gruppi.</string>
+    <string name="delete_account_no_recovery">Non potrai recuperare l’account dopo averlo eliminato</string>
+    <string name="delete_account_password_label">La tua password</string>
+    <string name="delete_account_password_hint">Per sicurezza, conferma la tua password.</string>
+    <string name="delete_account_confirm">Elimina il mio account</string>
+    <string name="delete_account_cancel">Annulla</string>
+
+    <!-- Canale e notifica di prova [UI-07] -->
+    <string name="notification_channel_name">Notifiche di Angelito</string>
+    <string name="notification_channel_description">Notifiche su estrazioni e novità dei gruppi</string>
+    <string name="notification_test_title">🎉 Notifica di prova</string>
+    <string name="notification_test_text">Le notifiche funzionano</string>
+    <string name="notification_test_big_text">Ottimo! Le tue notifiche funzionano perfettamente. Riceverai avvisi su estrazioni, novità dei gruppi e altro ancora.</string>
+
+    <!-- Promemoria dell’evento [N-08] -->
+    <string name="reminder_week_title">Manca una settimana! 🎁</string>
+    <plurals name="reminder_days_body">
+        <item quantity="one">Lo scambio di “%1$s” è tra %2$d giorno. Hai già il regalo?</item>
+        <item quantity="many">Lo scambio di “%1$s” è tra %2$d giorni. Hai già il regalo?</item>
+        <item quantity="other">Lo scambio di “%1$s” è tra %2$d giorni. Hai già il regalo?</item>
+    </plurals>
+    <string name="reminder_tomorrow_title">Lo scambio è domani! 🎄</string>
+    <string name="reminder_tomorrow_body">Non dimenticare il regalo per “%1$s”.</string>
+
+    <!-- Avvisi di estrazione [N-01, N-06] -->
+    <string name="draw_notice_unseen">L’estrazione è fatta! Scopri il tuo Angelito</string>
+    <string name="draw_notice_drawn_title">L’estrazione è fatta! 🎁</string>
+    <string name="draw_notice_drawn_body">In “%1$s” puoi già vedere a chi fai il regalo.</string>
+    <string name="draw_notice_dissolved_title">L’estrazione è stata annullata</string>
+    <string name="draw_notice_dissolved_body">L’estrazione di “%1$s” è stata annullata. Aspetta che l’amministratore estragga di nuovo.</string>
+
+    <!-- Entrare con un codice [E-02, E-05, E-06] -->
+    <string name="join_title">Entra in un gruppo</string>
+    <string name="scan_title">Scansiona il codice QR</string>
+    <string name="scan_body">Inquadra il QR che ti mostra l’organizzatore</string>
+    <string name="scan_button">Apri lo scanner</string>
+    <string name="scan_not_invite">Questo QR non è un invito di Angelito RD.</string>
+    <string name="scan_failed">Impossibile aprire lo scanner. Controlla che Google Play Services sia aggiornato oppure scrivi il codice.</string>
+    <string name="join_or_type">oppure scrivi il codice</string>
+    <string name="join_use_copied">Usa il codice copiato</string>
+    <string name="join_preview_admin_members">Organizza %1$s · %2$s</string>
+    <string name="join_preview_exchange">Scambio: %1$s</string>
+    <string name="join_request_hint_named">%1$s riceverà la tua richiesta e ti avviseremo quando ti accetta</string>
+    <string name="join_subtitle">Scrivi il codice di 6 caratteri che ti ha condiviso l’organizzatore</string>
+    <string name="join_code_field">Codice del gruppo</string>
+    <string name="join_paste">Incolla</string>
+    <string name="join_paste_detected">Incolla il codice copiato %1$s</string>
+    <string name="join_searching">Ricerca del gruppo…</string>
+    <string name="join_not_found">Non abbiamo trovato nessun gruppo con questo codice. Controlla che sia scritto bene o chiedi il nuovo codice all’organizzatore.</string>
+    <string name="join_preview_organizer">Organizza: %1$s</string>
+    <plurals name="join_preview_members">
+        <item quantity="one">%d membro</item>
+        <item quantity="many">%d membri</item>
+        <item quantity="other">%d membri</item>
+    </plurals>
+    <string name="join_preview_date">Data: %1$s</string>
+    <string name="join_preview_closed">Questo gruppo non accetta più membri (l’estrazione è già fatta, è bloccato o è pieno).</string>
+    <string name="join_button">Chiedi di entrare</string>
+    <string name="join_joining">Invio della richiesta…</string>
+    <string name="join_request_hint">L’organizzatore riceverà la tua richiesta e deciderà se puoi entrare.</string>
+
+    <!-- Le mie richieste, nella schermata principale [E-08] -->
+    <string name="my_request_waiting">⏳ In attesa di approvazione</string>
+    <string name="my_request_rejected">L’organizzatore ha rifiutato la tua richiesta. Puoi richiedere di nuovo con il codice.</string>
+    <string name="my_request_cancelled">La richiesta è stata annullata: il gruppo non accetta più membri.</string>
+    <string name="my_request_cancel">Annulla richiesta</string>
+    <string name="my_request_dismiss">Rimuovi</string>
+
+    <!-- Richieste, per l’amministratore [E-09, E-10] -->
+    <plurals name="requests_pending">
+        <item quantity="one">%d richiesta da gestire</item>
+        <item quantity="many">%d richieste da gestire</item>
+        <item quantity="other">%d richieste da gestire</item>
+    </plurals>
+    <string name="request_accept">Accetta</string>
+    <string name="request_accept_all">Accetta tutte</string>
+    <string name="request_accepting_progress">Accetto %1$d di %2$d…</string>
+    <string name="request_processing">Elaborazione della richiesta di %1$s</string>
+    <plurals name="request_accepted_count">
+        <item quantity="one">%d persona accettata</item>
+        <item quantity="many">%d persone accettate</item>
+        <item quantity="other">%d persone accettate</item>
+    </plurals>
+    <string name="request_accept_failed">Impossibile accettare: %1$s</string>
+    <string name="request_reject">Rifiuta</string>
+    <string name="request_reject_block">Rifiuta e blocca</string>
+    <string name="blocked_title">Persone bloccate</string>
+    <string name="blocked_body">Non possono più chiedere di entrare in questo gruppo.</string>
+    <string name="blocked_unblock">Sblocca</string>
+    <string name="blocked_no_name">Senza nome</string>
+    <string name="remove_member_body">Rimuovere %1$s dal gruppo? Non potrà più chiedere di entrare, a meno che tu non la tolga dalle persone bloccate.</string>
+
+    <!-- Cedere la gestione e uscire da amministratore [M-06 a M-09, N-07] -->
+    <string name="admin_transfer">Cedi la gestione</string>
+    <string name="admin_transfer_body">Scegli chi gestirà il gruppo. Tu resti come membro.</string>
+    <string name="admin_transfer_done">Fatto. Non gestisci più questo gruppo.</string>
+    <string name="admin_leave">Esci dal gruppo</string>
+    <string name="admin_leave_body">Prima di uscire, scegli chi gestirà il gruppo. Se non cambi niente, sarà il membro più vecchio.</string>
+    <string name="admin_leave_drawn_body">L’estrazione è già fatta: continui a partecipare e lasci solo la gestione. Per uscire del tutto, prima annulla l’estrazione.</string>
+    <string name="admin_leave_alone_body">Nel gruppo non c’è più nessuno. Se esci, verrà eliminato.</string>
+    <string name="admin_leave_alone_confirm">Esci ed elimina</string>
+    <string name="admin_notice">Ora gestisci questo gruppo</string>
+    <string name="admin_notice_dismiss">Ho capito</string>
+    <string name="admin_received_title">Ora sei l’amministratore</string>
+    <string name="admin_received_body">Ti hanno affidato la gestione di “%1$s”.</string>
+
+    <!-- Cambi dopo l’estrazione e gruppi eliminati [G-05, G-07] -->
+    <string name="detail_date">la data</string>
+    <string name="detail_place">il luogo</string>
+    <string name="detail_budget">il budget</string>
+    <string name="group_changed_notice">L’organizzatore ha cambiato: %1$s</string>
+    <string name="short_handed_notice">Non siete più abbastanza per l’estrazione: qualcuno è uscito o ha eliminato l’account. Invita un’altra persona.</string>
+    <string name="cycle_changed_title">Il tuo Angelito è cambiato.</string>
+    <string name="cycle_changed_body">La persona che ti era toccata ha eliminato l’account. Tocca “Vedi il mio Angelito” per sapere a chi fai il regalo adesso.</string>
+    <string name="cycle_stuck_title">Il tuo Angelito ha eliminato l’account.</string>
+    <string name="cycle_stuck_body">L’estrazione non si è potuta sistemare da sola. Chiedi all’organizzatore di rifare l’estrazione.</string>
+    <string name="cycle_close">Chiudi avviso</string>
+    <string name="deleted_member_title">Qualcuno ha eliminato l’account</string>
+    <plurals name="deleted_member_body">
+        <item quantity="one">%d persona ha eliminato l’account dopo l’estrazione. Chi le faceva il regalo ora lo fa a un’altra persona: si sistema da solo quando apre il gruppo, senza che nessuno veda l’estrazione. Se preferisci, rifai l’estrazione.</item>
+        <item quantity="many">%d persone hanno eliminato l’account dopo l’estrazione. Chi faceva loro il regalo ora lo fa a un’altra persona: si sistema da solo quando apre il gruppo, senza che nessuno veda l’estrazione. Se preferisci, rifai l’estrazione.</item>
+        <item quantity="other">%d persone hanno eliminato l’account dopo l’estrazione. Chi faceva loro il regalo ora lo fa a un’altra persona: si sistema da solo quando apre il gruppo, senza che nessuno veda l’estrazione. Se preferisci, rifai l’estrazione.</item>
+    </plurals>
+    <string name="deleted_member_redo">Rifai l’estrazione</string>
+    <string name="group_deleted_title">Gruppo eliminato</string>
+    <string name="group_deleted_notice">L’organizzatore ha eliminato il gruppo “%1$s”.</string>
+
+    <!-- Google [C-11] -->
+    <string name="google_continue">Continua con Google</string>
+    <string name="google_sign_up">Registrati con Google</string>
+    <string name="delete_account_google_hint">Per sicurezza, ti chiederemo di scegliere il tuo account Google per eliminarlo.</string>
+
+    <!-- Lista dei desideri [A-02] -->
+    <string name="wishlist_mine">La mia lista dei desideri</string>
+    <string name="wishlist_mine_empty">Scrivi cosa ti piacerebbe ricevere, la tua taglia o i tuoi colori preferiti. La vedrà chi ti fa il regalo.</string>
+    <string name="wishlist_edit">Modifica</string>
+    <string name="wishlist_write">Scrivi</string>
+    <string name="wishlist_save">Salva</string>
+    <string name="wishlist_receiver">La sua lista dei desideri</string>
+    <string name="wishlist_label">Cosa ti piacerebbe ricevere</string>
+    <string name="wishlist_receiver_empty">Non ha ancora scritto la sua lista. Ricontrolla più tardi.</string>
+    <string name="wishlist_suggestions">Idee</string>
+    <string name="wishlist_details">Info utili</string>
+    <string-array name="wishlist_suggestions">
+        <item>Profumo</item>
+        <item>Vestiti</item>
+        <item>Scarpe</item>
+        <item>Borsa</item>
+        <item>Orologio</item>
+        <item>Cuffie</item>
+        <item>Cassa Bluetooth</item>
+        <item>Accessori per il telefono</item>
+        <item>Libro</item>
+        <item>Cioccolatini e dolci</item>
+        <item>Vino</item>
+        <item>Borraccia o tazza termica</item>
+        <item>Tazza</item>
+        <item>Trucchi</item>
+        <item>Cura della pelle</item>
+        <item>Pigiama</item>
+        <item>Cappellino</item>
+        <item>Portafoglio</item>
+        <item>Candele profumate</item>
+        <item>Pianta</item>
+        <item>Utensili da cucina</item>
+        <item>Gioco da tavolo</item>
+        <item>Giocattolo</item>
+        <item>Buono regalo</item>
+        <item>Esperienza (cena, spa, cinema)</item>
+    </string-array>
+    <string name="wishlist_detail_clothes_chip">La mia taglia</string>
+    <string name="wishlist_detail_clothes">Taglia</string>
+    <string name="wishlist_detail_shoes_chip">Il mio numero di scarpe</string>
+    <string name="wishlist_detail_shoes">Numero di scarpe</string>
+    <string name="wishlist_detail_color_chip">Il mio colore preferito</string>
+    <string name="wishlist_detail_color">Colore preferito</string>
+    <string name="wishlist_detail_hint">Lascia vuoto per toglierlo dalla lista.</string>
+    <string name="wishlist_too_long">Non ci sta: la lista può avere al massimo %1$d caratteri. Cancella qualcosa prima.</string>
+    <string name="wishlist_detail_ok">Fatto</string>
+    <string name="wishlist_link_invalid">Sono ammessi solo link di negozi conosciuti, come Amazon, Temu o Shein</string>
+    <string name="wishlist_link_too_many">Puoi aggiungere fino a %1$d link alla tua lista</string>
+    <string name="wishlist_link_chip">Vedi su %1$s</string>
+    <string name="wishlist_link_title">Stai per aprire %1$s fuori dall’app</string>
+    <string name="wishlist_link_body">Si aprirà nel tuo browser. Prima di comprare, controlla che sia il negozio che ti aspettavi.</string>
+    <string name="wishlist_link_open">Apri</string>
+    <string name="wishlist_link_no_browser">Non c’è un browser per aprire il link</string>
+
+    <!-- Quanti hanno visto il proprio Angelito, all’annullamento [S-07] -->
+    <string name="dissolve_viewed_none">Nessuno ha ancora visto il proprio Angelito.</string>
+    <plurals name="dissolve_viewed">
+        <item quantity="one">%1$d su %2$d ha già visto il proprio Angelito.</item>
+        <item quantity="many">%1$d su %2$d hanno già visto il proprio Angelito.</item>
+        <item quantity="other">%1$d su %2$d hanno già visto il proprio Angelito.</item>
+    </plurals>
+
+    <!-- Gruppo abbandonato o completato [M-10, M-13] -->
+    <string name="claim_admin">Rivendica la gestione</string>
+    <string name="claim_admin_body">Se l’amministratore non apre l’app da 30 giorni, diventi tu l’amministratore del gruppo e potrai annullare l’estrazione, ripeterla o eliminare il gruppo.</string>
+    <string name="claim_admin_confirm">Rivendica</string>
+    <string name="group_hide">Nascondi dalla mia lista</string>
+    <string name="group_unhide">Mostra nella mia lista</string>
+    <string name="groups_show_hidden">Vedi i gruppi nascosti (%1$d)</string>
+    <string name="groups_hide_hidden">Non mostrare i nascosti</string>
+    <string name="groups_archived">Archiviati (%1$d)</string>
+    <string name="groups_archived_expanded">Aperto</string>
+    <string name="groups_archived_collapsed">Chiuso</string>
+
+    <!-- Notifiche di richieste [N-04, N-05] -->
+    <string name="requests_notice_title">Qualcuno vuole entrare nel tuo gruppo</string>
+    <plurals name="requests_notice_body">
+        <item quantity="one">%1$d nuova richiesta in “%2$s”.</item>
+        <item quantity="many">%1$d nuove richieste in “%2$s”.</item>
+        <item quantity="other">%1$d nuove richieste in “%2$s”.</item>
+    </plurals>
+    <string name="request_accepted_title">Sei dentro! 🎁</string>
+    <string name="request_accepted_body">Ora fai parte di “%1$s”.</string>
+    <string name="request_rejected_title">Richiesta rifiutata</string>
+    <string name="request_rejected_body">L’organizzatore di “%1$s” ha rifiutato la tua richiesta.</string>
+    <string name="join_help_title">Dov’è il codice?</string>
+    <string name="join_help_body">L’organizzatore lo vede nel suo gruppo, nella schermata “Invita nel gruppo”, e può mandartelo via WhatsApp, SMS, e-mail o qualsiasi app.</string>
+
+    <!-- Codice nel gruppo (amministratore) [E-02, E-14] -->
+    <string name="invite_code_label">Codice per entrare</string>
+    <string name="invite_qr_description">Codice QR per entrare nel gruppo</string>
+    <string name="invite_qr_hint">Si può scansionare con la fotocamera del telefono</string>
+    <string name="invite_code_generating">Creazione del codice…</string>
+    <string name="invite_code_regenerate">Crea un nuovo codice</string>
+    <string name="invite_code_regenerate_title">Creare un nuovo codice?</string>
+    <string name="invite_code_regenerate_body">Il codice attuale smetterà di funzionare. Chi è già nel gruppo non ne risente.</string>
+    <string name="invite_code_regenerate_confirm">Crea</string>
+    <string name="invite_code_regenerated">Nuovo codice: %1$s. Quello vecchio non funziona più.</string>
+    <string name="invite_code_copied">Codice copiato</string>
+    <string name="invite_title">Invita nel gruppo</string>
+    <string name="invite_qr_scan_hint">Da scansionare con la fotocamera o dall’app</string>
+    <string name="invite_code_short">Codice</string>
+    <string name="invite_copy">Copia</string>
+    <string name="invite_whatsapp">Invia via WhatsApp</string>
+    <string name="invite_other_app">Altra app</string>
+    <string name="invite_copy_link">Copia link</string>
+    <string name="invite_link_copied">Link copiato</string>
+    <string name="invite_regenerate_hint">Usalo se il codice è arrivato alla persona sbagliata. Quello attuale smetterà di funzionare.</string>
+
+    <!-- Messaggio d’invito [E-16] -->
+    <string name="invite_message">🎁 Sei invitato a un Angelito (Babbo Natale segreto)! 🎁\n\n%1$s ti invita nel gruppo “%2$s”.\n\n1️⃣ Scarica Angelito RD:\n%3$s\n\n2️⃣ Tocca “Entra in un gruppo” e scrivi il codice:\n🔑 %4$s\n\n🎄 Sarà divertente! 🎄</string>
+    <string name="invite_subject">Invito ad Angelito RD – %1$s</string>
+    <string name="invite_chooser">Condividi l’invito con…</string>
+
+    <!-- Membri [P-01, C-07] -->
+    <string name="member_deleted">Utente eliminato</string>
+
+    <!-- Annullare l’estrazione [S-12, S-13] -->
+    <string name="dissolve_done">Estrazione annullata. Il gruppo è pronto per una nuova estrazione.</string>
+    <string name="dissolve_still_locked">Estrazione annullata. Il gruppo resta bloccato, come prima dell’estrazione. Sbloccalo se vuoi che entrino altre persone.</string>
+    <plurals name="dissolve_removed_anonymized">
+        <item quantity="one">%d utente eliminato è stato rimosso dal gruppo.</item>
+        <item quantity="many">%d utenti eliminati sono stati rimossi dal gruppo.</item>
+        <item quantity="other">%d utenti eliminati sono stati rimossi dal gruppo.</item>
+    </plurals>
+
+    <!-- Comuni [UI-07] -->
+    <string name="common_cancel">Annulla</string>
+    <string name="common_send">Invia</string>
+    <string name="common_email">E-mail</string>
+    <string name="common_email_placeholder">esempio@email.com</string>
+    <string name="common_email_invalid">E-mail non valida</string>
+    <string name="common_password">Password</string>
+    <string name="common_password_placeholder">Almeno 6 caratteri</string>
+    <string name="common_password_show">Mostra password</string>
+    <string name="common_password_hide">Nascondi password</string>
+    <string name="common_logo_description">Logo di Angelito RD</string>
+    <string name="common_fill_all_fields">Compila tutti i campi</string>
+    <string name="common_network_error">Errore di connessione. Controlla internet</string>
+    <string name="common_error_detail">Errore: %1$s</string>
+    <string name="common_back">Indietro</string>
+
+    <!-- Verifica dell’e-mail [C-12] -->
+    <string name="verify_title">Verifica la tua e-mail</string>
+    <string name="verify_body">Abbiamo inviato un link a %1$s. Aprilo per confermare che l’e-mail è tua; se non lo trovi, controlla lo spam. Nel frattempo puoi continuare a usare l’app.</string>
+    <string name="verify_resend">Invia di nuovo</string>
+    <string name="verify_resend_wait">Invia di nuovo (%1$d)</string>
+    <string name="verify_done">L’ho verificata</string>
+    <string name="verify_later">Non ora</string>
+    <string name="verify_sent">Fatto: abbiamo inviato un altro link a %1$s.</string>
+    <string name="verify_too_many">Ti abbiamo già mandato diverse e-mail. Aspetta qualche minuto e riprova.</string>
+    <string name="verify_error">Impossibile inviare l’e-mail. Controlla la connessione e riprova.</string>
+    <string name="verify_still_pending">Non risulta ancora verificata. Apri il link nell’e-mail e riprova.</string>
+
+    <!-- Accedi e crea account [R-01] -->
+    <string name="login_tagline">Il tuo scambio di regali, senza complicazioni</string>
+    <string name="signup_tagline">Crea il tuo account in un minuto</string>
+    <string name="login_tab">Accedi</string>
+    <string name="login_forgot_password">Hai dimenticato la password?</string>
+    <string name="login_button">Accedi</string>
+    <string name="login_or_email">oppure con la tua e-mail</string>
+    <string name="login_create_account">Crea account</string>
+    <string name="signup_tab">Registrati</string>
+    <string name="login_email">E-mail</string>
+    <string name="login_terms_notice">Continuando accetti i %1$s e l’%2$s</string>
+    <string name="login_terms">Termini</string>
+    <string name="login_privacy">Informativa sulla privacy</string>
+
+    <!-- Recupera password [UI-07] -->
+    <string name="forgot_title">Recupera password</string>
+    <string name="forgot_body">Scrivi la tua e-mail e ti invieremo un link per reimpostare la password.</string>
+    <string name="forgot_check_spam">Controlla la posta in arrivo e lo spam</string>
+
+    <!-- Messaggi dell’account [UI-07] -->
+    <string name="auth_welcome">Benvenuto!</string>
+    <string name="auth_sign_in_error">Impossibile accedere</string>
+    <string name="auth_wrong_password">Password errata</string>
+    <string name="auth_user_not_found">Utente non trovato</string>
+    <string name="auth_google_error">Impossibile accedere con Google. Riprova</string>
+    <string name="auth_google_unavailable">L’accesso con Google non è disponibile</string>
+    <string name="auth_google_no_account">Non c’è nessun account Google su questo telefono</string>
+    <string name="auth_google_connection">Impossibile collegarsi a Google. Riprova</string>
+    <string name="auth_name_too_short">Il nome deve avere almeno 3 caratteri</string>
+    <string name="auth_password_too_short">La password deve avere almeno 8 caratteri</string>
+    <string name="auth_passwords_mismatch">Le password non coincidono</string>
+    <string name="auth_account_created">Account creato!</string>
+    <string name="auth_sign_up_error">Impossibile creare l’account</string>
+    <string name="auth_email_in_use">Questa e-mail è già registrata</string>
+    <string name="auth_enter_email">Scrivi la tua e-mail</string>
+    <string name="auth_reset_sent">Abbiamo inviato un’e-mail a %1$s con i passaggi per reimpostare la password. Controlla la posta in arrivo e la cartella spam.</string>
+    <string name="auth_reset_no_account">Non esiste un account con questa e-mail</string>
+    <string name="auth_reset_invalid_email">L’e-mail non è valida</string>
+    <string name="auth_reset_error">Impossibile inviare l’e-mail: %1$s</string>
+
+    <!-- Campi di testo [R-05, R-06] -->
+    <string name="field_date">Data dello scambio</string>
+    <string name="field_date_placeholder">Scegli la data</string>
+    <string name="field_date_past">La data è già passata: scegline una futura</string>
+    <string name="field_time">Ora (facoltativa)</string>
+    <string name="field_time_placeholder">Scegli l’ora</string>
+    <string name="field_time_clear">Togli</string>
+
+    <!-- Crea account [UI-07, R-01] -->
+    <string name="signup_name">Il tuo nome</string>
+    <string name="signup_confirm_password">Conferma password</string>
+    <string name="signup_password_hint">Almeno 8 caratteri</string>
+
+    <!-- Schermata principale [UI-07] -->
+    <string name="home_fab_description">Crea o entra in un gruppo</string>
+    <string name="home_options_title">Cosa vuoi fare?</string>
+    <string name="home_create_group">Crea gruppo</string>
+    <string name="home_create_group_hint">Sarai l’amministratore</string>
+    <string name="home_join_group">Entra in un gruppo</string>
+    <string name="home_join_group_hint">Scrivi il codice condiviso</string>
+    <string name="home_empty_title">Non hai ancora gruppi</string>
+    <string name="home_empty_body">Crea un gruppo per organizzare il tuo Angelito, oppure entra in quello della tua famiglia o dei tuoi amici con il codice che ti hanno mandato.</string>
+    <string name="home_empty_join">Entra con un codice</string>
+    <string name="home_delete_title">Elimina gruppo</string>
+    <string name="home_delete_body">Sei sicuro di voler eliminare questo gruppo?</string>
+    <string name="home_delete_warning">Questa azione è irreversibile.</string>
+    <string name="common_delete">Elimina</string>
+    <string name="group_card_admin">Admin</string>
+    <string name="group_status_pending">⏳ In attesa</string>
+    <string name="group_status_ready">✅ Pronto</string>
+    <string name="group_status_assigned">🎁 Estratto</string>
+    <string name="group_status_revealed">👀 Svelato</string>
+    <string name="group_status_completed">✨ Completato</string>
+
+    <!-- Scheda del gruppo e conto alla rovescia [UI-05, V-05] -->
+    <string name="countdown_today">È oggi! 🎉</string>
+    <string name="countdown_tomorrow">È domani!</string>
+    <plurals name="countdown_days">
+        <item quantity="one">Manca %d giorno</item>
+        <item quantity="many">Mancano %d giorni</item>
+        <item quantity="other">Mancano %d giorni</item>
+    </plurals>
+    <string name="countdown_passed">Era il %1$s</string>
+    <plurals name="card_missing_members">
+        <item quantity="one">Manca %d persona per l’estrazione</item>
+        <item quantity="many">Mancano %d persone per l’estrazione</item>
+        <item quantity="other">Mancano %d persone per l’estrazione</item>
+    </plurals>
+
+    <!-- Aggiornamento obbligatorio [CF-04, UI-07] -->
+    <string name="update_title">Aggiornamento necessario</string>
+    <string name="update_body">Per continuare a usare Angelito RD, installa la versione più recente.</string>
+    <string name="update_required_version">Versione richiesta: %1$s</string>
+    <string name="update_help">Se hai problemi, prova a disinstallare la versione attuale e installare quella nuova, oppure contatta l’assistenza.</string>
+    <string name="update_button">Aggiorna su Google Play</string>
+    <string name="update_contact">Contatta l’assistenza</string>
+    <string name="update_email_subject">Problema con l’aggiornamento - Angelito RD</string>
+    <string name="update_email_body">Ciao, ho problemi ad aggiornare alla versione %1$s.\nLa mia versione attuale è: %2$s</string>
+    <string name="common_no_email_app">Nessuna app di e-mail trovata</string>
+
+    <!-- Menu del profilo e barra superiore [UI-07] -->
+    <string name="menu_profile_description">Menu del tuo account</string>
+    <string name="menu_user_fallback">Utente</string>
+    <string name="menu_profile">Il mio profilo</string>
+    <string name="menu_profile_hint">Vedi e modifica i tuoi dati</string>
+    <string name="menu_settings">Impostazioni</string>
+    <string name="menu_settings_hint">Preferenze dell’app</string>
+    <string name="menu_sign_out">Esci</string>
+    <string name="menu_sign_out_hint">Esci dal tuo account</string>
+    <string name="menu_stat_groups">Gruppi</string>
+    <string name="common_menu">Menu</string>
+
+    <!-- Crea e modifica gruppo [UI-07] -->
+    <string name="create_title">Crea un gruppo di Angelito</string>
+    <string name="edit_title">Modifica gruppo</string>
+    <string name="edit_heading">Modifica i dati</string>
+    <string name="group_form_name">Nome del gruppo</string>
+    <string name="group_form_name_placeholder">Es.: Angelito di Natale 2025</string>
+    <string name="group_form_budget">Budget</string>
+    <string name="group_form_date">Data</string>
+    <string name="group_form_description">Descrizione (facoltativa)</string>
+    <string name="group_form_description_placeholder">Es.: Scambio di regali di Natale</string>
+    <string name="group_form_location">Luogo dell’evento</string>
+    <string name="group_form_remove_location">Togli il luogo</string>
+    <string name="create_button">Crea gruppo</string>
+    <string name="create_loading">Creazione…</string>
+    <string name="create_info_title">ℹ️ Informazioni</string>
+    <string name="create_info_body">• Sarai l’amministratore del gruppo\n• Potrai invitare amici nel gruppo\n• Servono almeno 3 persone\n• L’estrazione si fa quando sei pronto</string>
+    <string name="edit_save">Salva le modifiche</string>
+    <string name="edit_saving">Salvataggio…</string>
+    <string name="edit_info">Puoi modificare i dati del gruppo in qualsiasi momento prima dello scambio.</string>
+    <string name="common_accept">OK</string>
+
+    <!-- Luogo sulla mappa [UI-07] -->
+    <string name="location_add">Aggiungi il luogo dell’evento</string>
+    <string name="location_edit">Modifica il luogo</string>
+    <string name="location_place_name">Nome del luogo</string>
+    <string name="location_place_name_placeholder">Es.: Casa di Maria</string>
+    <string name="location_back">Indietro</string>
+    <string name="location_search_placeholder">Cerca indirizzo o luogo</string>
+    <string name="location_search">Cerca</string>
+    <string name="location_search_empty">Non abbiamo trovato questo luogo. Prova un altro indirizzo o sposta la mappa fino al punto giusto.</string>
+    <string name="location_search_error">Ricerca non riuscita. Controlla la connessione e riprova.</string>
+    <string name="location_go_my_location">Vai alla mia posizione</string>
+    <string name="location_use_place">Usa questo luogo</string>
+    <string name="location_map_description">Mappa. Spostala per mettere il segnaposto sul luogo dell’evento, oppure cerca l’indirizzo in alto</string>
+
+    <!-- Dettaglio del gruppo [UI-07] -->
+    <string name="detail_loading">Caricamento…</string>
+    <string name="detail_menu">Altre opzioni</string>
+    <string name="detail_edit">Modifica gruppo</string>
+    <string name="detail_dissolve">Annulla l’estrazione</string>
+    <string name="detail_lock">Blocca il gruppo</string>
+    <string name="detail_unlock">Sblocca il gruppo</string>
+    <string name="detail_delete">Elimina gruppo</string>
+    <string name="detail_leave">Esci dal gruppo</string>
+    <string name="detail_draw">Fai l’estrazione</string>
+    <string name="detail_deleted_ok">Gruppo eliminato</string>
+    <string name="detail_member_removed_ok">Membro rimosso</string>
+    <string name="detail_locked_ok">Gruppo bloccato</string>
+    <string name="detail_unlocked_ok">Gruppo sbloccato</string>
+    <string name="detail_draw_ok">Estrazione fatta!</string>
+    <string name="detail_updated_ok">Gruppo aggiornato</string>
+    <string name="detail_members_title">Membri (%1$d)</string>
+    <string name="detail_locked_badge">Bloccato</string>
+    <string name="detail_admin_fallback">Admin</string>
+    <string name="detail_budget_value">Budget: RD$ %1$d</string>
+    <string name="steps_create">Crea</string>
+    <string name="steps_invite">Invita</string>
+    <string name="steps_draw">Estrai</string>
+    <string name="steps_exchange">Scambio</string>
+    <string name="steps_description">Passo %1$d di %2$d: %3$s</string>
+    <string name="steps_all_done">Tutti i passi completati</string>
+    <string name="next_title">Cosa fare adesso</string>
+    <plurals name="next_invite_admin">
+        <item quantity="one">Manca %d persona per poter estrarre. Condividi il codice o il QR da “Invita amici”.</item>
+        <item quantity="many">Mancano %d persone per poter estrarre. Condividi il codice o il QR da “Invita amici”.</item>
+        <item quantity="other">Mancano %d persone per poter estrarre. Condividi il codice o il QR da “Invita amici”.</item>
+    </plurals>
+    <string name="next_invite_admin_more">Invita altre persone da “Invita amici”.</string>
+    <plurals name="next_wait_members">
+        <item quantity="one">Manca %d persona per l’estrazione. Se conosci qualcuno che vuole partecipare, chiedi il codice all’organizzatore.</item>
+        <item quantity="many">Mancano %d persone per l’estrazione. Se conosci qualcuno che vuole partecipare, chiedi il codice all’organizzatore.</item>
+        <item quantity="other">Mancano %d persone per l’estrazione. Se conosci qualcuno che vuole partecipare, chiedi il codice all’organizzatore.</item>
+    </plurals>
+    <plurals name="next_draw_admin">
+        <item quantity="one">Siete già in %d. Quando ci sono tutti, tocca “Fai l’estrazione”. Dopo l’estrazione non può più entrare nessuno.</item>
+        <item quantity="many">Siete già in %d. Quando ci sono tutti, tocca “Fai l’estrazione”. Dopo l’estrazione non può più entrare nessuno.</item>
+        <item quantity="other">Siete già in %d. Quando ci sono tutti, tocca “Fai l’estrazione”. Dopo l’estrazione non può più entrare nessuno.</item>
+    </plurals>
+    <string name="next_wait_draw">Siete abbastanza. Aspetta che l’organizzatore faccia l’estrazione.</string>
+    <string name="next_see_angelito">L’estrazione è fatta! Tocca “Vedi il mio Angelito” per sapere a chi fai il regalo e vedere la sua lista dei desideri.</string>
+    <string name="next_prepare_gift">Prepara il tuo regalo e ricorda: è un segreto.</string>
+    <string name="next_reveal_admin">È arrivato il giorno dello scambio! Quando i regali sono stati consegnati, tocca “Svela” qui sotto perché tutti vedano chi ha fatto il regalo a chi.</string>
+    <string name="next_see_reveal">È stato svelato chi ha fatto il regalo a chi! Guarda la lista completa qui sotto.</string>
+
+    <!-- Svelare [V-02] -->
+    <string name="reveal_title">Svela chi ha fatto il regalo a chi</string>
+    <string name="reveal_ready">Quando i regali sono stati consegnati, svela la lista completa a tutti.</string>
+    <string name="reveal_needs_date">Imposta la data dell’evento per poter svelare chi ha fatto il regalo a chi.</string>
+    <string name="reveal_from_date">Potrai svelare chi ha fatto il regalo a chi dal giorno dell’evento (%1$s).</string>
+    <string name="reveal_button">Svela</string>
+    <string name="reveal_confirm_title">Svelare chi ha fatto il regalo a chi?</string>
+    <string name="reveal_confirm_body">Tutti i membri vedranno la lista completa dell’estrazione. Non si può tornare indietro e l’estrazione non potrà più essere annullata.</string>
+    <string name="reveal_done">Fatto! Ora tutti possono vedere chi ha fatto il regalo a chi.</string>
+    <string name="revealed_title">🎉 Chi ha fatto il regalo a chi</string>
+    <string name="revealed_show">Vedi la lista completa</string>
+    <string name="revealed_loading">Caricamento della lista…</string>
+    <string name="revealed_my_giver">Il tuo Angelito era: %1$s</string>
+    <string name="revealed_pair">%1$s ha fatto il regalo a %2$s</string>
+    <string name="revealed_you">Tu</string>
+
+    <!-- Il mio Angelito [A-03, A-04] -->
+    <string name="assignment_budget">Budget</string>
+    <string name="assignment_date">Data</string>
+    <string name="assignment_place">Luogo</string>
+    <string name="assignment_skip_animation">Salta l’animazione</string>
+    <string name="next_finished">Lo scambio è finito! Questo gruppo ora è in Archiviati, in fondo alla tua lista.</string>
+
+    <!-- Chi ha visto il proprio Angelito, per l’amministratore [M-14] -->
+    <string name="viewed_title">Chi ha visto il proprio Angelito?</string>
+    <string name="viewed_title_short">Hanno visto il loro Angelito</string>
+    <string name="viewed_count">%1$d su %2$d</string>
+    <string name="viewed_all">L’hanno visto tutti</string>
+    <string name="viewed_missing">Mancano: %1$s</string>
+    <string name="list_and">e</string>
+    <string name="viewed_privacy">Vedi solo chi l’ha aperto, mai chi è toccato a chi.</string>
+    <string name="viewed_show">Vedi chi</string>
+    <string name="viewed_hide">Nascondi la lista</string>
+    <string name="viewed_yes">Visto</string>
+    <string name="viewed_no">Non ancora</string>
+    <string name="detail_admin_actions">Azioni da amministratore</string>
+    <string name="detail_copy_code">Copia codice</string>
+    <string name="detail_invite">Invita amici</string>
+    <string name="detail_locked_body">Il gruppo è bloccato. Non può entrare nessun altro.</string>
+    <string name="detail_my_angelito">🎁 Il tuo Angelito</string>
+    <string name="detail_see_angelito">Vedi il mio Angelito</string>
+    <string name="detail_member_admin">Amministratore</string>
+    <string name="detail_remove_member">Rimuovi %1$s</string>
+    <string name="detail_share_title">Condividi l’invito</string>
+    <string name="detail_share_email">E-mail</string>
+    <string name="detail_share_copy">Copia codice</string>
+    <string name="detail_share_other">Altre app</string>
+    <string name="detail_delete_body">Sei sicuro di voler eliminare questo gruppo?</string>
+    <string name="detail_delete_warning">È irreversibile e il gruppo verrà eliminato per tutti i membri.</string>
+    <string name="detail_leave_body">Sei sicuro di voler uscire da questo gruppo?</string>
+    <string name="detail_leave_warning">Potrai rientrare solo se l’amministratore ti invita di nuovo.</string>
+    <string name="detail_leave_confirm">Esci</string>
+    <string name="detail_remove_title">Rimuovi membro</string>
+    <string name="detail_remove_confirm">Rimuovi</string>
+    <string name="detail_assignment_title">Il tuo Angelito</string>
+    <string name="detail_assignment_prepare">Prepara un regalo speciale per questa persona! 🎁</string>
+    <string name="detail_assignment_secret">Ricorda: è un segreto, non dirlo a nessuno!</string>
+    <string name="common_understood">Ho capito</string>
+    <string name="detail_dissolve_body">Sei sicuro di voler annullare l’estrazione attuale?</string>
+    <string name="detail_dissolve_effects">• Tutte le assegnazioni attuali verranno eliminate\n• Il gruppo tornerà a “Pronto per l’estrazione”\n• Il gruppo resterà aperto o bloccato, come prima dell’estrazione\n• Dopo potrai fare una nuova estrazione</string>
+    <string name="detail_dissolve_warning">I membri perderanno le assegnazioni attuali</string>
+    <string name="detail_place_title">Luogo dell’evento</string>
+
+    <!-- Dettaglio del gruppo ridisegnato [R-13, R-14, R-17, R-18] -->
+    <string name="next_step_label">PROSSIMO PASSO</string>
+    <string name="step_invite_progress">%1$d di %2$d membri minimi</string>
+    <string name="step_invite_code">Codice del gruppo</string>
+    <string name="step_invite_whatsapp">Condividi su WhatsApp</string>
+    <string name="step_invite_more">Mostra il QR e altre opzioni</string>
+    <string name="step_locked_title">Il gruppo è bloccato</string>
+    <string name="step_locked_body">Nessuno può chiedere di entrare. Sbloccalo per invitare altre persone.</string>
+    <string name="step_wait_members_title">In attesa di altre persone</string>
+    <string name="step_draw_title">Tutto pronto per l’estrazione</string>
+    <plurals name="step_draw_body">
+        <item quantity="one">Siete già %d membro. Ognuno vedrà solo a chi fa il regalo, e nessun altro entra finché dura l’estrazione.</item>
+        <item quantity="many">Siete già %d membri. Ognuno vedrà solo a chi fa il regalo, e nessun altro entra finché dura l’estrazione.</item>
+        <item quantity="other">Siete già %d membri. Ognuno vedrà solo a chi fa il regalo, e nessun altro entra finché dura l’estrazione.</item>
+    </plurals>
+    <string name="step_invite_more_people">Invita altre persone</string>
+    <string name="step_wait_draw_title">In attesa dell’estrazione</string>
+    <string name="step_new_draw_title">L’estrazione è fatta!</string>
+    <string name="step_see_title">Scopri a chi fai il regalo</string>
+    <string name="step_see_body">Nessun altro può vederlo.</string>
+    <string name="step_see_body_countdown">Nessun altro può vederlo. %1$s</string>
+    <string name="step_gift_title">Prepara il tuo regalo</string>
+    <string name="step_gift_body">È un segreto: non dirlo a nessuno.</string>
+    <string name="step_gift_body_countdown">È un segreto: non dirlo a nessuno. %1$s</string>
+    <string name="step_admin_label">SOLO PER TE (ADMIN)</string>
+    <string name="step_reveal_title">È arrivato il giorno dello scambio</string>
+    <string name="step_reveal_button">Svela chi ha fatto il regalo a chi</string>
+    <string name="step_organizer_title">L’estrazione è fatta</string>
+    <string name="step_revealed_title">L’estrazione è stata svelata!</string>
+    <string name="step_revealed_body">Ora tutti possono vedere chi ha fatto il regalo a chi.</string>
+    <string name="step_revealed_button">Vedi chi ha fatto il regalo a chi</string>
+    <string name="completed_chip">Completato</string>
+    <string name="completed_title">Lo scambio è finito</string>
+    <string name="completed_body">Il gruppo è passato in Archiviati e non si può più modificare.</string>
+    <string name="completed_body_date">Era il %1$s. Il gruppo è passato in Archiviati e non si può più modificare.</string>
+    <plurals name="completed_members">
+        <item quantity="one">membro</item>
+        <item quantity="many">membri</item>
+        <item quantity="other">membri</item>
+    </plurals>
+    <plurals name="completed_viewed">
+        <item quantity="one">ha visto il suo Angelito</item>
+        <item quantity="many">hanno visto il loro Angelito</item>
+        <item quantity="other">hanno visto il loro Angelito</item>
+    </plurals>
+    <string name="completed_budget">RD$ a testa</string>
+    <string name="completed_see_pairs">Vedi chi ha fatto il regalo a chi</string>
+
+    <!-- Estratto, svelato e completato [R-11, R-15] -->
+    <string name="angelito_label">IL TUO ANGELITO</string>
+    <string name="angelito_label_new">L’ESTRAZIONE È FATTA!</string>
+    <string name="angelito_body">Tocca per scoprire a chi fai il regalo. Nessun altro può vederlo.</string>
+    <string name="angelito_body_seen">Sai già a chi fai il regalo. Aprilo quando vuoi per vedere la sua lista dei desideri.</string>
+    <string name="admin_day_title_today">Lo scambio è oggi</string>
+    <string name="admin_day_title_past">Lo scambio era il %1$s</string>
+    <string name="admin_day_body">I regali sono stati consegnati? Una volta completato, passa in Archiviati e ognuno può uscire dal gruppo.</string>
+    <string name="complete_button">Segna come completato</string>
+    <string name="complete_revealed_body">Tutti i regali sono stati consegnati? Completalo per archiviarlo.</string>
+    <string name="complete_confirm_title">Segnare come completato?</string>
+    <string name="complete_confirm_body">Il gruppo passa in Archiviati e ognuno può uscire. Non si può tornare indietro.</string>
+    <string name="complete_confirm">Completa</string>
+    <string name="complete_done">Fatto! Il gruppo è passato in Archiviati.</string>
+    <string name="revealed_banner_label">L’ESTRAZIONE È STATA SVELATA!</string>
+    <string name="revealed_banner_giver">Il tuo Angelito era</string>
+    <string name="repeat_title">Ripeti l’anno prossimo</string>
+    <string name="repeat_hint">Solo l’admin · stesso gruppo per il %1$d</string>
+    <string name="repeat_confirm_title">Ripetere l’anno prossimo?</string>
+    <string name="repeat_confirm_body">Viene creato un nuovo gruppo per il %1$d con lo stesso nome, budget, ora e luogo. I membri rientrano con il nuovo codice: condividilo dal gruppo.</string>
+    <string name="repeat_confirm">Crea gruppo</string>
+
+    <!-- Navigazione adattiva [R-03] -->
+    <string name="nav_groups">Gruppi</string>
+    <string name="nav_join">Entra</string>
+    <string name="nav_profile">Profilo</string>
+    <string name="nav_help">Aiuto</string>
+    <string name="detail_pick_group">Scegli un gruppo per vederne i dettagli</string>
+
+    <!-- I miei gruppi [R-13] -->
+    <string name="home_title">I miei gruppi</string>
+    <string name="home_new_group">Nuovo gruppo</string>
+    <string name="home_section_active">ATTIVI · %1$d</string>
+    <string name="home_section_requests">RICHIESTE INVIATE · %1$d</string>
+    <string name="home_archived">Archiviati · %1$d</string>
+    <string name="home_next_draw">Prossimo passo: fare l’estrazione</string>
+    <string name="home_see_angelito">Scopri chi è il tuo Angelito</string>
+    <string name="home_tomorrow">domani</string>
+    <string name="home_today">oggi</string>
+    <plurals name="home_in_days">
+        <item quantity="one">tra %d giorno</item>
+        <item quantity="many">tra %d giorni</item>
+        <item quantity="other">tra %d giorni</item>
+    </plurals>
+    <plurals name="home_missing_short">
+        <item quantity="one">Manca %d</item>
+        <item quantity="many">Mancano %d</item>
+        <item quantity="other">Mancano %d</item>
+    </plurals>
+    <plurals name="home_requests_to_review">
+        <item quantity="one">Hai %d richiesta da controllare</item>
+        <item quantity="many">Hai %d richieste da controllare</item>
+        <item quantity="other">Hai %d richieste da controllare</item>
+    </plurals>
+    <string name="chip_pending">In attesa</string>
+    <string name="chip_ready">Pronto per l’estrazione</string>
+    <string name="chip_assigned">Estratto</string>
+    <string name="chip_revealed">Svelato</string>
+    <string name="chip_request_waiting">In attesa di approvazione</string>
+    <string name="chip_request_rejected">Rifiutata</string>
+    <string name="chip_request_cancelled">Annullata</string>
+    <string name="home_request_waiting_body">L’organizzatore esaminerà la tua richiesta. Ti avviseremo qui quando ti accetta.</string>
+    <string name="members_header">Membri · %1$d</string>
+    <string name="member_me">%1$s (tu)</string>
+    <string name="member_admin_chip">Admin</string>
+    <string name="requests_header">Richieste · %1$d</string>
+    <string name="requests_header_count">Richieste: %1$d</string>
+    <string name="request_reject_person">Rifiuta %1$s</string>
+    <string name="request_accept_person">Accetta %1$s</string>
+    <string name="blocked_header">Bloccati · %1$d</string>
+    <string name="info_date">Data</string>
+    <string name="info_budget">Budget</string>
+
+    <!-- Conferma dell’estrazione [R-26] -->
+    <string name="draw_sheet_title">Fare l’estrazione?</string>
+    <plurals name="draw_sheet_participants">
+        <item quantity="one">%d partecipante</item>
+        <item quantity="many">%d partecipanti</item>
+        <item quantity="other">%d partecipanti</item>
+    </plurals>
+    <string name="draw_sheet_exclusions">Non possono estrarsi a vicenda</string>
+    <string name="draw_sheet_exclusions_none">Nessuna coppia</string>
+    <plurals name="draw_sheet_exclusions_summary">
+        <item quantity="one">%1$d coppia: %2$s</item>
+        <item quantity="many">%1$d coppie: %2$s</item>
+        <item quantity="other">%1$d coppie: %2$s</item>
+    </plurals>
+    <string name="draw_sheet_organizer_hint">Non faccio né ricevo regali</string>
+    <string name="draw_sheet_point_secret">Ognuno vedrà solo a chi fa il regalo. Nemmeno tu vedrai l’estrazione.</string>
+    <string name="draw_sheet_point_locked">Nessun altro entra finché dura l’estrazione.</string>
+    <string name="draw_sheet_point_undo">Se serve, puoi annullarla ed estrarre di nuovo.</string>
+    <string name="draw_sheet_confirm">Estrai ora</string>
+
+    <!-- Mappa dell’evento [UI-07] -->
+    <string name="event_map_title">Luogo dell’evento</string>
+    <string name="event_map_marker">Evento</string>
+
+    <!-- Condividere l’app e assistenza [UI-07] -->
+    <string name="share_code_clip_label">Codice Angelito</string>
+    <string name="share_app_message">🎁 Scopri Angelito RD! 🎁\n\nOrganizza scambi di regali (Babbo Natale segreto) in modo facile e divertente.\n\n✨ Crea gruppi\n🎲 Fai estrazioni automatiche\n🎯 Stabilisci il budget\n📍 Condividi il luogo\n\nScaricala ora!\n%1$s\n\n🎄 Organizza un Angelito perfetto! 🎄</string>
+    <string name="share_app_subject">Prova Angelito RD!</string>
+    <string name="share_app_chooser">Condividi Angelito RD con…</string>
+    <string name="support_email_subject">Domanda su Angelito RD</string>
+    <string name="common_no_browser">Impossibile aprire il browser</string>
+
+    <!-- Messaggi di GroupViewModel [UI-07] -->
+    <string name="error_load_groups">Impossibile caricare i gruppi</string>
+    <string name="error_load_group">Impossibile caricare il gruppo</string>
+    <string name="error_generate_code">Impossibile creare il codice</string>
+    <string name="error_find_code">Impossibile cercare il codice</string>
+    <string name="error_send_request">Impossibile inviare la richiesta</string>
+    <string name="error_accept_request">Impossibile accettare la richiesta</string>
+    <string name="error_reject_request">Impossibile rifiutare la richiesta</string>
+    <string name="error_unblock">Impossibile sbloccare</string>
+    <string name="error_unknown">Errore sconosciuto</string>
+    <string name="error_remove_member">Impossibile rimuovere il membro</string>
+    <string name="error_save_wishlist">Impossibile salvare la tua lista</string>
+    <string name="error_transfer_admin">Impossibile cedere la gestione</string>
+    <string name="error_claim_admin">Impossibile rivendicare la gestione</string>
+    <string name="error_leave_group">Impossibile uscire dal gruppo</string>
+    <string name="error_toggle_lock">Impossibile cambiare lo stato del gruppo</string>
+    <string name="error_draw">Impossibile fare l’estrazione</string>
+    <string name="error_get_assignment">Impossibile ottenere il tuo Angelito</string>
+    <string name="error_delete_group">Impossibile eliminare il gruppo</string>
+    <string name="error_dissolve">Impossibile annullare l’estrazione</string>
+
+    <!-- Profilo [UI-07] -->
+    <string name="profile_title">Il mio profilo</string>
+    <plurals name="profile_stat_groups">
+        <item quantity="one">gruppo</item>
+        <item quantity="many">gruppi</item>
+        <item quantity="other">gruppi</item>
+    </plurals>
+    <plurals name="profile_stat_drawn">
+        <item quantity="one">estratto</item>
+        <item quantity="many">estratti</item>
+        <item quantity="other">estratti</item>
+    </plurals>
+    <string name="profile_stat_member_since">membro dal</string>
+    <string name="profile_verified">Verificato</string>
+    <string name="profile_your_name">Il tuo nome</string>
+    <string name="profile_name_help">Così ti vedranno nei tuoi gruppi</string>
+    <string name="profile_settings">Impostazioni</string>
+    <string name="profile_change_password">Cambia password</string>
+    <string name="profile_current_password">Password attuale</string>
+    <string name="profile_new_password">Nuova password</string>
+    <string name="profile_change">Cambia</string>
+    <string name="common_save">Salva</string>
+    <string name="profile_load_error">Impossibile caricare il profilo</string>
+    <string name="profile_name_length">Il nome deve avere tra 3 e %1$d caratteri</string>
+    <string name="profile_name_updated">Nome aggiornato</string>
+    <string name="profile_name_update_error">Impossibile aggiornare il nome</string>
+    <string name="common_not_signed_in">Non hai effettuato l’accesso</string>
+    <string name="profile_password_updated">Password aggiornata</string>
+    <string name="profile_wrong_current_password">Password attuale errata</string>
+
+    <!-- Impostazioni [UI-07] -->
+    <string name="settings_title">Impostazioni</string>
+    <string name="settings_notifications">Notifiche</string>
+    <string name="settings_notifications_hint">Avvisi di richieste ed estrazioni</string>
+    <string name="settings_reminders">Promemoria dell’evento</string>
+    <string name="settings_reminders_hint">7 giorni e 1 giorno prima</string>
+    <string name="settings_vibration">Vibrazione</string>
+    <string name="settings_sound">Suono</string>
+    <string name="settings_section_account">Account</string>
+    <string name="settings_profile_hint">Il tuo nome e i tuoi dati</string>
+    <string name="settings_section_privacy">Privacy</string>
+    <string name="settings_analytics">Statistiche di utilizzo</string>
+    <string name="settings_analytics_hint">Dati di utilizzo per migliorare l’app</string>
+    <string name="settings_section_help">Aiuto</string>
+    <string name="settings_guide">Come funziona</string>
+    <string name="settings_guide_hint">Guida e introduzione</string>
+    <string name="settings_footer">AngelitoRD · versione %1$s</string>
+    <string name="settings_appearance">Aspetto</string>
+    <string name="settings_theme_row">Tema e colori</string>
+    <string name="appearance_summary_light">modalità chiara</string>
+    <string name="appearance_summary_dark">modalità scura</string>
+    <string name="appearance_summary_system">come il telefono</string>
+    <string name="settings_language">Lingua</string>
+    <string name="language_system">Come il telefono</string>
+
+    <!-- Aspetto [R-08, R-09] -->
+    <string name="appearance_title">Aspetto</string>
+    <string name="appearance_mode">MODALITÀ</string>
+    <string name="appearance_mode_light">Chiara</string>
+    <string name="appearance_mode_dark">Scura</string>
+    <string name="appearance_mode_system">Sistema</string>
+    <string name="appearance_mode_note">Si applica subito, senza chiudere l’app.</string>
+    <string name="appearance_color">TEMA DI COLORE</string>
+    <string name="theme_classic">Natale classico</string>
+    <string name="theme_classic_note">Rosso, verde e oro</string>
+    <string name="theme_pine">Pino e neve</string>
+    <string name="theme_pine_note">Verde pino e azzurro ghiaccio</string>
+    <string name="theme_gold">Oro di notte</string>
+    <string name="theme_gold_note">Elegante e scuro</string>
+    <string name="theme_device">Colori del telefono</string>
+    <string name="theme_device_note">Android 12 o più recente</string>
+    <string name="appearance_storage_title">Dove viene salvato</string>
+    <string name="appearance_storage_body">Viene salvato solo su questo telefono.</string>
+    <string name="settings_version">Versione %1$s</string>
+    <string name="settings_terms">Termini e condizioni</string>
+    <string name="settings_privacy">Informativa sulla privacy</string>
+    <string name="settings_help">Aiuto e assistenza</string>
+    <string name="settings_help_hint">E-mail e WhatsApp</string>
+    <string name="settings_danger_zone">Zona pericolosa</string>
+    <string name="settings_delete_account">Elimina account</string>
+    <string name="settings_delete_account_hint">Elimina il tuo account e i tuoi dati</string>
+    <string name="settings_notifications_blocked">Le notifiche sono bloccate nelle impostazioni di sistema. Attivale in Impostazioni &gt; App &gt; Angelito RD</string>
+    <string name="settings_notifications_on">Notifiche attivate ✓</string>
+    <string name="settings_notifications_off">Notifiche disattivate</string>
+    <string name="settings_notifications_error">Impossibile aggiornare le notifiche: %1$s</string>
+    <string name="settings_vibration_on">Vibrazione attivata ✓</string>
+    <string name="settings_vibration_off">Vibrazione disattivata</string>
+    <string name="settings_sound_on">Suono attivato ✓</string>
+    <string name="settings_sound_off">Suono disattivato</string>
+    <string name="settings_analytics_on">Statistiche attivate ✓</string>
+    <string name="settings_analytics_off">Statistiche disattivate</string>
+    <string name="settings_test_disabled">Le notifiche sono disattivate. Attivale prima.</string>
+    <string name="settings_test_sent">Notifica di prova inviata ✓</string>
+    <string name="settings_test_error">Impossibile inviare la notifica: %1$s</string>
+    <string name="delete_account_enter_password">Scrivi la tua password per confermare</string>
+    <string name="delete_account_wrong_google">Scegli lo stesso account Google con cui hai effettuato l’accesso</string>
+    <string name="delete_account_too_many">Troppi tentativi. Aspetta qualche minuto e riprova</string>
+    <string name="delete_account_network">Errore di connessione. Controlla internet e riprova</string>
+    <string name="delete_account_data_error">Impossibile eliminare i tuoi dati. L’account non è stato eliminato; riprova</string>
+    <string name="delete_account_relogin">Per sicurezza, esci, accedi di nuovo e riprova</string>
+    <string name="delete_account_error">Impossibile eliminare l’account. Riprova</string>
+
+    <!-- Informazioni [UI-07] -->
+    <string name="about_title">Informazioni</string>
+    <string name="about_tagline">🎁 La migliore app per il tuo Angelito</string>
+    <string name="about_description">Angelito RD è l’app perfetta per organizzare lo scambio di regali di Natale (Babbo Natale segreto) con amici, famiglia e colleghi. Crea gruppi, invita i partecipanti e fai l’estrazione in modo facile e divertente.</string>
+    <string name="about_features">Funzioni</string>
+    <string name="about_feature_groups">Crea gruppi</string>
+    <string name="about_feature_groups_body">Organizza scambi con la famiglia, gli amici o i colleghi</string>
+    <string name="about_feature_draw">Estrazioni automatiche</string>
+    <string name="about_feature_draw_body">Casuale e giusta per tutti i partecipanti</string>
+    <string name="about_feature_notifications">Notifiche</string>
+    <string name="about_feature_notifications_body">Resta aggiornato sui tuoi gruppi</string>
+    <string name="about_feature_secure">Privata e sicura</string>
+    <string name="about_feature_secure_body">I tuoi dati sono protetti con Firebase</string>
+    <string name="about_made_in">Fatta con ❤️ nella Repubblica Dominicana</string>
+    <string name="about_follow">Seguici</string>
+    <string name="about_email">E-mail</string>
+    <string name="about_web">Web</string>
+    <string name="about_share">Condividi</string>
+    <string name="about_licenses">Licenze open source</string>
+
+    <!-- Aiuto e assistenza [UI-07] -->
+    <string name="help_title">Aiuto e assistenza</string>
+    <string name="help_need_help">Hai bisogno di aiuto?</string>
+    <string name="help_intro">Siamo qui per aiutarti. Contattaci in uno di questi modi.</string>
+    <string name="help_contact">Contattaci</string>
+    <string name="help_email">E-mail</string>
+    <string name="help_email_response">Risposta entro 24–48 ore</string>
+    <string name="help_email_subject">Assistenza Angelito RD</string>
+    <string name="help_phone">Telefono</string>
+    <string name="help_no_contact">Nessun contatto</string>
+    <string name="help_hours">Lun–ven: 9–18</string>
+    <string name="help_faq">Domande frequenti</string>
+    <string name="help_faq_expanded">Aperta</string>
+    <string name="help_faq_collapsed">Chiusa</string>
+    <string name="help_q_create">Come creo un gruppo?</string>
+    <string name="help_a_create">In I miei gruppi tocca “Nuovo gruppo” (o “Crea gruppo” se non ne hai ancora). Scrivi il nome e, se vuoi, il budget, la data, l’ora e il luogo dell’evento. Diventi l’organizzatore.</string>
+    <string name="help_q_invite">Come invito persone nel mio gruppo?</string>
+    <string name="help_a_invite">Nel tuo gruppo tocca “Condividi su WhatsApp” o “Mostra il QR e altre opzioni” (quando siete già 3, “Invita altre persone”). Lì trovi il link, il codice di 6 caratteri e il QR. Chi li usa ti manda una richiesta e decidi tu se entra. Se il codice arriva alla persona sbagliata, tocca “Crea un nuovo codice” nel menu del gruppo: quello vecchio smette di funzionare.</string>
+    <string name="help_q_qr">Come entro con il QR?</string>
+    <string name="help_a_qr">Tocca “Entra” e poi “Apri lo scanner”, e inquadra il QR che ti mostra l’organizzatore. Non serve dare il permesso della fotocamera: l’immagine viene analizzata sul tuo telefono. Puoi anche scansionarlo con la fotocamera, toccare il link che ti hanno mandato o scrivere il codice di 6 caratteri.</string>
+    <string name="help_q_requests">Perché devo aspettare di essere accettato?</string>
+    <string name="help_a_requests">Perché entri solo chi l’organizzatore conosce. Con il codice vedi un’anteprima del gruppo e tocchi “Chiedi di entrare”; mentre aspetti, la vedi in I miei gruppi e puoi annullarla. Se ti rifiutano puoi richiedere, a meno che non ti blocchino. Quando si fa l’estrazione o si blocca il gruppo, le richieste in sospeso vengono annullate.</string>
+    <string name="help_q_draw">Come funziona l’estrazione?</string>
+    <string name="help_a_draw">Quando ci sono almeno 3 partecipanti, l’organizzatore tocca “Fai l’estrazione”. Ognuno fa il regalo a un altro, nessuno estrae sé stesso e tutti fanno e ricevono un regalo. Dopo l’estrazione il gruppo si chiude alle persone nuove.</string>
+    <string name="help_q_redraw">Si può rifare l’estrazione?</string>
+    <string name="help_a_redraw">Sì. L’organizzatore tocca “Annulla l’estrazione” nel menu ed estrae di nuovo, fino al giorno dell’evento se non è stata svelata. Prima di annullarla, l’app gli dice quanti hanno già visto il proprio Angelito, e a tutti arriva un avviso.</string>
+    <string name="help_q_who_gives">Qualcuno può vedere chi è toccato a chi?</string>
+    <string name="help_a_who_gives">No. Ognuno vede solo a chi fa il regalo, e nemmeno l’organizzatore può vedere l’estrazione nell’app: vede solo chi ha già aperto il proprio Angelito. Dal giorno dell’evento, l’organizzatore può toccare “Svela chi ha fatto il regalo a chi” perché tutti vedano la lista completa.</string>
+    <string name="help_q_exclusions">Posso evitare che una coppia si estragga a vicenda?</string>
+    <string name="help_a_exclusions">Sì. Prima dell’estrazione, l’organizzatore indica le coppie che non possono estrarsi a vicenda in “Opzioni dell’estrazione”. Lì può anche scegliere “Organizzo e basta” per non partecipare.</string>
+    <string name="help_q_edit">Si può modificare il gruppo dopo averlo creato?</string>
+    <string name="help_a_edit">Sì. L’organizzatore tocca “Modifica gruppo” nel menu e può cambiare il nome, la data, l’ora, il luogo, il budget e la descrizione, anche dopo l’estrazione; ai membri arriva un avviso. Per cambiare chi partecipa bisogna annullare l’estrazione.</string>
+    <string name="help_q_complete">Come finisce lo scambio?</string>
+    <string name="help_a_complete">Dal giorno dell’evento, l’organizzatore può toccare “Svela chi ha fatto il regalo a chi” perché tutti lo vedano, e poi “Segna come completato”. Se nessuno lo segna, il gruppo si completa da solo 7 giorni dopo l’evento (o 60 giorni dopo l’estrazione se non ha una data). Una volta completato passa in Archiviati e chiunque può uscire.</string>
+    <string name="help_q_repeat_year">Possiamo rifare l’Angelito l’anno prossimo?</string>
+    <string name="help_a_repeat_year">Sì. Quando il gruppo è completato, l’organizzatore tocca “Ripeti l’anno prossimo”. Viene creato un nuovo gruppo con lo stesso nome, budget, ora, luogo e la data un anno dopo, ma senza membri: condividi il nuovo codice perché ognuno rientri.</string>
+    <string name="help_q_directions">Come arrivo al luogo dell’evento?</string>
+    <string name="help_a_directions">Se l’organizzatore ha messo il luogo sulla mappa, nel gruppo vedrai la mappa con i pulsanti “Google Maps” e “Waze”. Toccali per aprire il percorso in quell’app.</string>
+    <string name="help_q_leave">Posso uscire da un gruppo?</string>
+    <string name="help_a_leave">Prima dell’estrazione, quando vuoi: tocca “Esci dal gruppo” nel menu. Dopo l’estrazione no, perché si romperebbe la catena dei regali: potrai uscire quando il gruppo sarà completato (lo segna l’organizzatore, o passano 7 giorni dall’evento, o 60 giorni dall’estrazione se il gruppo non ha una data).</string>
+    <string name="help_q_transfer">Posso smettere di essere l’organizzatore?</string>
+    <string name="help_a_transfer">Sì. Nel menu del gruppo tocca “Cedi la gestione”. Se esci dal gruppo, scegli a chi cederla; se non scegli, va al membro più vecchio. Se l’estrazione è già fatta, continui a partecipare e lasci solo la gestione.</string>
+    <string name="help_q_abandoned">E se l’organizzatore sparisce?</string>
+    <string name="help_a_abandoned">Se non apre l’app per 30 giorni e l’evento non è ancora passato, qualsiasi membro può toccare “Rivendica la gestione” e continuare a organizzare. Se l’evento è passato da più di 7 giorni, il gruppo si completa da solo e chiunque può uscire.</string>
+    <string name="help_q_reminders">Mi avvisate prima dell’evento?</string>
+    <string name="help_a_reminders">Sì: 7 giorni e 1 giorno prima, alle 9:00, se hai attivato “Promemoria dell’evento” in Impostazioni. Ti avvisiamo anche quando si fa l’estrazione o arrivano richieste; questi avvisi possono tardare qualche ora, perché l’app controlla i tuoi gruppi un paio di volte al giorno.</string>
+    <string name="help_q_angelito_changed">Perché mi è comparso “Il tuo Angelito è cambiato”?</string>
+    <string name="help_a_angelito_changed">La persona a cui facevi il regalo ha eliminato l’account. L’app ti ha assegnato la persona a cui lei faceva il regalo, senza che nessuno veda l’estrazione. Tocca “Vedi il mio Angelito” per sapere a chi fai il regalo adesso. Se non si è potuto sistemare da solo, chiedi all’organizzatore di toccare “Rifai l’estrazione”.</string>
+    <string name="help_q_many">Posso stare in più gruppi?</string>
+    <string name="help_a_many">Sì! Puoi stare in tutti i gruppi che vuoi. Quelli già finiti passano in “Archiviati”, in fondo alla tua lista, e puoi nasconderli con “Nascondi dalla mia lista”.</string>
+    <string name="help_q_theme">Posso cambiare i colori o usare la modalità scura?</string>
+    <string name="help_a_theme">Sì. Vai in Impostazioni &gt; Tema e colori. Scegli un tema (Natale classico, Pino e neve, Oro di notte o Colori del telefono) e la modalità Chiara, Scura o Sistema. Viene salvato solo su questo telefono. Puoi anche cambiare la lingua in Impostazioni &gt; Lingua.</string>
+    <string name="help_q_free">L’app è gratuita?</string>
+    <string name="help_a_free">Sì. Angelito RD è gratuita e si sostiene con la pubblicità.</string>
+    <string name="help_q_secure">I miei dati sono al sicuro?</string>
+    <string name="help_a_secure">Solo i membri di un gruppo possono vederlo, e la tua e-mail non viene mostrata a nessuno, nemmeno all’organizzatore. A chi fai il regalo lo vedi solo tu. La lista dei desideri e le coppie che non possono estrarsi a vicenda le vedono i membri del gruppo. Leggi l’Informativa sulla privacy per maggiori dettagli.</string>
+    <string name="help_q_wishlist_links">Posso mettere link nella mia lista dei desideri?</string>
+    <string name="help_a_wishlist_links">Sì, ma solo di negozi conosciuti, come Amazon, Temu, Shein, Walmart o Mercado Libre, e che inizino con https://. Puoi metterne fino a 3. Chi ti fa il regalo li vede come un pulsante “Vedi su Amazon” e si aprono nel suo browser, mai dentro l’app. I link di altri siti non si possono salvare.</string>
+    <string name="help_q_delete">Come elimino il mio account?</string>
+    <string name="help_a_delete">Vai in Impostazioni &gt; Zona pericolosa &gt; Elimina account. I tuoi dati vengono eliminati; nei gruppi che hanno già fatto l’estrazione comparirai come “Utente eliminato” per non rovinare lo scambio. Non si può tornare indietro.</string>
+
+    <!-- Guida "Come funziona" [T-04] -->
+    <string name="guide_title">Come funziona</string>
+    <string name="guide_create">Crea</string>
+    <string name="guide_create_body">Tocca “Nuovo gruppo” e dagli un nome e, se vuoi, data, ora, luogo e budget. Diventi l’organizzatore.</string>
+    <string name="guide_invite">Invita</string>
+    <string name="guide_invite_body">Condividi il link, il codice o il QR da “Mostra il QR e altre opzioni” nel tuo gruppo. Gli altri entrano da “Entra”.</string>
+    <string name="guide_requests">Richieste</string>
+    <string name="guide_requests_body">Chi usa il codice tocca “Chiedi di entrare”. L’organizzatore la accetta, la rifiuta o tocca “Rifiuta e blocca”.</string>
+    <string name="guide_draw">Estrazione</string>
+    <string name="guide_draw_body">Con 3 o più partecipanti, l’organizzatore tocca “Fai l’estrazione”. Prima può indicare le coppie che non possono estrarsi a vicenda in “Opzioni dell’estrazione”, e può annullarla fino al giorno dell’evento.</string>
+    <string name="guide_angelito">Il mio Angelito</string>
+    <string name="guide_angelito_body">Tocca “Vedi il mio Angelito”: solo tu vedi a chi fai il regalo. Dal giorno dell’evento, l’organizzatore può svelare la lista completa e segnare il gruppo come completato.</string>
+    <string name="guide_wishlist">Lista dei desideri</string>
+    <string name="guide_wishlist_body">Nel tuo gruppo, in “La mia lista dei desideri”, scrivi cosa ti piacerebbe ricevere. Chi ti fa il regalo la vede accanto al tuo nome.</string>
+    <string name="guide_leave">Uscire e cedere la gestione</string>
+    <string name="guide_leave_body">Prima dell’estrazione puoi uscire quando vuoi con “Esci dal gruppo”; dopo, quando il gruppo sarà completato. L’organizzatore può toccare “Cedi la gestione” per lasciarla a un altro membro.</string>
+    <string name="guide_show_intro">Rivedi l’introduzione</string>
+
+    <!-- Introduzione [T-01]. Qui spieghiamo una volta cos’è "Angelito". -->
+    <string name="intro_skip">Salta</string>
+    <string name="intro_next">Avanti</string>
+    <string name="intro_start">Inizia</string>
+    <string name="intro_page_description">Pagina %1$d di %2$d</string>
+    <string name="intro_step">PASSO %1$d DI %2$d</string>
+    <string name="intro_1_title">Crea o entra in un gruppo</string>
+    <string name="intro_1_body">Angelito è il Babbo Natale segreto della Repubblica Dominicana. Organizzalo per la tua famiglia, gli amici o il lavoro, oppure entra in quello di qualcun altro con il suo codice.</string>
+    <string name="intro_2_title">Invita con il codice</string>
+    <string name="intro_2_body">Condividi il link, il codice di 6 caratteri o il QR. Decidi tu chi entra.</string>
+    <string name="intro_3_title">Estrai con un tocco</string>
+    <string name="intro_3_body">Quando siete 3 o più, l’organizzatore tocca “Fai l’estrazione”. Ognuno vedrà solo a chi fa il regalo.</string>
+    <string name="intro_4_title">Scopri il tuo Angelito e regala</string>
+    <string name="intro_4_body">Il tuo Angelito è la persona a cui fai il regalo. Aprilo, guarda la sua lista dei desideri e prepara il regalo. Ti avviseremo quando si avvicina il giorno!</string>
+
+    <!-- Consigli per l’amministratore [T-02] -->
+    <string name="tip_invite_title">Inizia invitando</string>
+    <string name="tip_invite_body">Tocca qui per condividere il link o il codice. Quando sarete almeno 3, potrai fare l’estrazione.</string>
+    <string name="tip_draw_title">Potete estrarre!</string>
+    <string name="tip_draw_body">Quando ci sono tutti, tocca qui. Dopo l’estrazione non può più entrare nessuno.</string>
+    <string name="tip_got_it">Ho capito</string>
+    <string name="help_videos">Video tutorial</string>
+    <string name="help_videos_body">Impara a usare l’app passo dopo passo</string>
+    <string name="help_videos_button">Guarda i tutorial</string>
+
+    <!-- Testi legali [UI-07, R-31] -->
+    <string name="legal_last_updated">Ultimo aggiornamento: %1$s</string>
+    <string name="legal_translation_notice">Questa è una traduzione. In caso di differenze, prevale la versione in spagnolo.</string>
+
+    <!-- Termini e condizioni. %1$s = AppInfo.SUPPORT_EMAIL -->
+    <string name="terms_title">Termini e condizioni</string>
+    <string name="terms_1_title">1. Accettazione</string>
+    <string name="terms_1_body">Creando un account o usando Angelito RD accetti questi termini e l’Informativa sulla privacy. Se non sei d’accordo, non usare l’app.</string>
+    <string name="terms_2_title">2. Cos’è Angelito RD</string>
+    <string name="terms_2_body">Un’app gratuita per organizzare scambi di regali (Angelito, noto anche come Babbo Natale segreto): creare il gruppo, invitare, fare l’estrazione e ricordare la data.\n\nL’app non compra, vende né consegna regali, e non gestisce denaro. Il budget indicato nel gruppo è solo un riferimento.</string>
+    <string name="terms_3_title">3. Il tuo account</string>
+    <string name="terms_3_body">• Devi avere almeno 13 anni.\n• Usa un nome che i tuoi gruppi riconoscano e un’e-mail che sia tua.\n• Custodisci la tua password: sei responsabile di ciò che viene fatto con il tuo account.\n• Puoi cambiare il tuo nome in Profilo.</string>
+    <string name="terms_4_title">4. Gruppi e organizzatore</string>
+    <string name="terms_4_body">• Chi crea un gruppo lo organizza: accetta o rifiuta le richieste, fa l’estrazione, modifica il gruppo e può eliminarlo.\n• Nessuno entra senza che l’organizzatore lo accetti. Condividi il codice solo con persone che conosci.\n• L’organizzatore può cedere la gestione a un altro membro. Se non apre l’app per 30 giorni prima dell’evento, un altro membro può rivendicarla.\n• Data, luogo e budget li decide il gruppo; l’app si limita a mostrarli.</string>
+    <string name="terms_5_title">5. L’estrazione</string>
+    <string name="terms_5_body">• È casuale: nessuno estrae sé stesso, tutti fanno e ricevono un regalo, e le coppie che non possono estrarsi a vicenda vengono rispettate.\n• L’organizzatore può annullarla e ripeterla fino al giorno dell’evento, se non è stata svelata.\n• Dopo l’estrazione non si può uscire dal gruppo finché non è completato: quando l’organizzatore lo segna, 7 giorni dopo l’evento o 60 giorni dopo l’estrazione se non ha una data.\n• L’estrazione avviene sul telefono dell’organizzatore e l’app non gliela mostra. Non possiamo garantire la segretezza se qualcuno usa una versione modificata dell’app.</string>
+    <string name="terms_6_title">6. Uso corretto e contenuti</string>
+    <string name="terms_6_body">• Quello che scrivi (nomi dei gruppi, descrizioni, liste dei desideri) è tuo e ne sei responsabile. Ci autorizzi a conservarlo e a mostrarlo ai tuoi gruppi.\n• Non pubblicare contenuti offensivi o illegali, né dati di altre persone senza il loro permesso.\n• Non cercare di entrare nei gruppi altrui, di vedere estrazioni che non ti riguardano o di compromettere il funzionamento dell’app.\n• Possiamo eliminare contenuti o account che non rispettano questi termini.</string>
+    <string name="terms_7_title">7. Pubblicità e servizi di terze parti</string>
+    <string name="terms_7_body">L’app è gratuita e si sostiene con la pubblicità di Google AdMob. Usa servizi di Google (Firebase e Google Play Services) e le mappe di OpenFreeMap e OpenStreetMap. I pulsanti “Google Maps” e “Waze” aprono quelle app. Ogni servizio ha le proprie condizioni.</string>
+    <string name="terms_8_title">8. Responsabilità</string>
+    <string name="terms_8_body">• L’app è fornita così com’è. Facciamo il possibile perché funzioni bene, ma non garantiamo che non avrà mai errori o interruzioni.\n• Gli avvisi e i promemoria possono arrivare in ritardo: è Android a decidere quando l’app controlla i tuoi gruppi.\n• Non siamo responsabili dei regali, di quanto spende ognuno né dei disaccordi tra i membri.</string>
+    <string name="terms_9_title">9. Modifiche, chiusura dell’account e legge</string>
+    <string name="terms_9_body">• Possiamo modificare questi termini. Aggiorneremo la data qui sopra e, se la modifica è importante, ti avviseremo nell’app.\n• Puoi smettere di usare l’app ed eliminare il tuo account quando vuoi in Impostazioni &gt; Zona pericolosa &gt; Elimina account.\n• Questi termini sono regolati dalle leggi della Repubblica Dominicana.</string>
+    <string name="terms_10_title">10. Contatti</string>
+    <string name="terms_10_body">Scrivici a %1$s o dall’app in Impostazioni &gt; Aiuto e assistenza. Rispondiamo entro 24–48 ore.</string>
+    <string name="terms_footer">Usando Angelito RD accetti questi Termini e condizioni.</string>
+
+    <!-- Informativa sulla privacy. %1$s = AppInfo.SUPPORT_EMAIL -->
+    <string name="privacy_title">Informativa sulla privacy</string>
+    <string name="privacy_intro_title">La tua privacy conta</string>
+    <string name="privacy_intro_body">Qui spieghiamo quali dati usa Angelito RD, a cosa servono e chi li vede.</string>
+    <string name="privacy_1_title">1. Quali dati conserviamo</string>
+    <string name="privacy_1_body">• Il tuo account: nome ed e-mail. La password la conserva Firebase Authentication e noi non la vediamo. Se accedi con Google, riceviamo il tuo nome e la tua e-mail di Google.\n• I tuoi gruppi: nome, data, ora, luogo, budget e descrizione dell’evento; chi sono i membri; le richieste di accesso e le persone bloccate; le coppie che non possono estrarsi a vicenda; e la tua lista dei desideri.\n• L’estrazione: a chi fai il regalo e quando l’hai visto.\n• Dati tecnici: l’identificativo per le notifiche del tuo telefono, l’ultimo giorno in cui hai aperto l’app e le tue preferenze sulle notifiche.\n\nNon conserviamo la tua posizione: se tocchi “Vai alla mia posizione” quando scegli il luogo, serve solo a spostare la mappa. Lo scanner QR analizza l’immagine sul tuo telefono e non chiede il permesso della fotocamera. Il tema, la modalità dei colori e la lingua vengono salvati solo sul tuo telefono. Non chiediamo il tuo numero, i tuoi contatti, le tue foto né dati di pagamento.</string>
+    <string name="privacy_2_title">2. A cosa servono</string>
+    <string name="privacy_2_body">• Per far funzionare l’app: creare gruppi, accettare richieste, fare l’estrazione e mostrarti il tuo Angelito.\n• Per avvisarti: avvisi nell’app, il controllo dei tuoi gruppi che il telefono fa un paio di volte al giorno e i promemoria 7 giorni e 1 giorno prima dell’evento. A volte inviamo comunicazioni generali sull’app.\n• Per migliorare l’app: statistiche di utilizzo e segnalazioni di arresti anomali.\n• Per mostrare pubblicità, che mantiene l’app gratuita.\n\nNon vendiamo i tuoi dati né li usiamo per altro.</string>
+    <string name="privacy_3_title">3. Chi vede i tuoi dati</string>
+    <string name="privacy_3_body">• I membri del tuo gruppo vedono il tuo nome, la tua lista dei desideri, i dati dell’evento e le coppie che non possono estrarsi a vicenda.\n• L’organizzatore vede anche le richieste, le persone bloccate e chi ha già aperto il proprio Angelito, ma non chi è toccato a chi.\n• A chi fai il regalo lo vedi solo tu. Se l’organizzatore svela l’estrazione dal giorno dell’evento, tutto il gruppo vede chi ha fatto il regalo a chi.\n• Chi ha il codice del gruppo vede un’anteprima: nome del gruppo, chi lo organizza, quanti membri ci sono e la data.\n• La tua e-mail non viene mostrata a nessuno, nemmeno all’organizzatore.</string>
+    <string name="privacy_4_title">4. Servizi di terze parti</string>
+    <string name="privacy_4_body">Questi servizi trattano i dati secondo le proprie politiche:\n\n• Google Firebase (Authentication, Firestore, Cloud Messaging, Remote Config, Crashlytics, Analytics e App Check): conserva il tuo account e i tuoi gruppi, invia comunicazioni generali, misura l’utilizzo, segnala gli arresti anomali e verifica che le richieste arrivino dall’app originale.\n• Google AdMob: mostra pubblicità e può usare l’identificativo pubblicitario del telefono.\n• Google Play Services: accesso con Google e scanner QR.\n• OpenFreeMap e OpenStreetMap: OpenFreeMap mostra la mappa. Se il tuo telefono non trova un indirizzo, il testo cercato viene inviato a Nominatim (OpenStreetMap). Non ricevono il tuo nome né i dati del tuo account.\n• Google Maps e Waze: se tocchi quei pulsanti, ricevono le coordinate del luogo dell’evento.\n\nI server di Google possono trovarsi fuori dalla Repubblica Dominicana.</string>
+    <string name="privacy_5_title">5. Sicurezza</string>
+    <string name="privacy_5_body">• Tutto viaggia cifrato tra il tuo telefono e i server.\n• Le regole del database permettono di leggere un gruppo solo ai suoi membri, e ognuno può leggere solo la propria estrazione.\n• Nessun sistema è perfetto: custodisci la tua password ed esci dall’account sui telefoni prestati. Se succede qualcosa che riguarda i tuoi dati, ti avviseremo nell’app.</string>
+    <string name="privacy_6_title">6. Per quanto tempo li conserviamo</string>
+    <string name="privacy_6_body">• Finché hai l’account.\n• Quando elimini l’account, l’account e i tuoi dati vengono eliminati subito. Nei gruppi che hanno già fatto l’estrazione resti come “Utente eliminato”, senza nome, per non rovinare lo scambio. Se organizzavi un gruppo, il membro più vecchio diventa amministratore.\n• Un gruppo viene eliminato quando l’organizzatore lo elimina.\n• Le statistiche e le segnalazioni di arresti anomali le conserva Google secondo i propri tempi.</string>
+    <string name="privacy_7_title">7. Cosa puoi fare</string>
+    <string name="privacy_7_body">• Cambiare il tuo nome in Profilo.\n• Disattivare avvisi e promemoria in Impostazioni &gt; Notifiche.\n• Disattivare le statistiche in Impostazioni &gt; Privacy &gt; Statistiche di utilizzo.\n• Reimpostare o disattivare l’identificativo pubblicitario nelle impostazioni Google del telefono.\n• Eliminare il tuo account in Impostazioni &gt; Zona pericolosa &gt; Elimina account.\n• Chiederci una copia dei tuoi dati o la loro correzione, secondo la Legge 172-13 della Repubblica Dominicana, scrivendo all’e-mail di assistenza.</string>
+    <string name="privacy_8_title">8. Minori</string>
+    <string name="privacy_8_body">Angelito RD è per persone dai 13 anni in su. Se un minore di 13 anni ha creato un account, un genitore o tutore può scriverci e lo elimineremo.</string>
+    <string name="privacy_9_title">9. Modifiche a questa informativa</string>
+    <string name="privacy_9_body">Se la modifichiamo, aggiorniamo la data qui sopra e, se la modifica è importante, ti avvisiamo nell’app.</string>
+    <string name="privacy_10_title">10. Contatti</string>
+    <string name="privacy_10_body">Scrivici a %1$s o dall’app in Impostazioni &gt; Aiuto e assistenza. Rispondiamo entro 24–48 ore.</string>
+    <string name="privacy_footer_title">Il nostro impegno</string>
+    <string name="privacy_footer_body">Non vendiamo i tuoi dati e chiediamo solo ciò che serve per organizzare il tuo Angelito.</string>
+
+    <!-- Validazioni del gruppo [G-03, UI-07] -->
+    <string name="validation_name_required">Scrivi il nome del gruppo</string>
+    <string name="validation_name_too_long">Il nome può avere fino a %1$d caratteri</string>
+    <string name="validation_budget_positive">Il budget deve essere maggiore di 0</string>
+    <string name="validation_date_passed">La data dell’evento è già passata</string>
+
+    <!-- Errori del repository [UI-07] -->
+    <string name="repo_group_not_found">Gruppo non trovato</string>
+    <string name="repo_only_admin_code">Solo l’amministratore può creare il codice</string>
+    <string name="repo_code_failed">Impossibile creare il codice. Riprova</string>
+    <string name="repo_request_denied">Impossibile inviare la richiesta. Il gruppo non accetta più richieste, il codice è cambiato o l’organizzatore non ti fa entrare</string>
+    <string name="repo_only_admin_accept">Solo l’amministratore può accettare le richieste</string>
+    <string name="repo_already_drawn">Questo gruppo ha già fatto l’estrazione e non accetta nuovi membri</string>
+    <string name="repo_group_locked">Questo gruppo è bloccato e non accetta nuovi membri</string>
+    <string name="repo_group_full">Il gruppo ha già il massimo di %1$d membri</string>
+    <string name="repo_request_not_pending">Questa richiesta non è più in sospeso</string>
+    <string name="repo_no_permission_remove">Non hai il permesso di rimuovere questo membro</string>
+    <string name="repo_admin_must_transfer">L’amministratore deve prima cedere la gestione</string>
+    <string name="repo_user_not_in_group">L’utente non è nel gruppo</string>
+    <string name="repo_cannot_leave_drawn">Non puoi uscire dopo che è stata fatta l’estrazione</string>
+    <string name="repo_person_not_in_group">Questa persona non è più nel gruppo</string>
+    <string name="repo_claim_too_soon">Non ancora: l’amministratore deve restare %1$d giorni senza aprire l’app e finora sono %2$d</string>
+    <string name="repo_not_admin_anymore">Non sei più l’amministratore di questo gruppo</string>
+    <string name="repo_only_admin_lock">Solo l’amministratore può bloccare o sbloccare il gruppo</string>
+    <string name="repo_not_ready">Il gruppo non è pronto per l’estrazione</string>
+    <string name="repo_min_members">Servono almeno 3 membri</string>
+    <string name="repo_draw_failed">Impossibile fare un’estrazione valida. Riprova</string>
+    <string name="repo_not_assigned">Gli Angelito non sono ancora stati assegnati</string>
+    <string name="repo_no_assignment">Non hai un Angelito in questo gruppo</string>
+    <string name="repo_only_admin_dissolve">Solo l’amministratore può annullare l’estrazione</string>
+    <string name="repo_no_draw">Non c’è nessuna estrazione da annullare</string>
+    <string name="repo_dissolve_after_event">Non si può annullare dopo la data dell’evento</string>
+    <string name="repo_only_admin_edit">Solo l’amministratore può modificare il gruppo</string>
+    <string name="repo_user_not_found">Utente non trovato</string>
+    <string name="repo_min_participants">Servono almeno 3 partecipanti, senza contare te (organizzi e basta)</string>
+    <string name="repo_exclusions_stuck">Estrazione impossibile: %1$s è escluso con tutti gli altri. Togli una delle sue esclusioni.</string>
+    <string name="repo_exclusions_impossible">Estrazione impossibile con queste esclusioni: non c’è modo che tutti facciano e ricevano un regalo. Togli una coppia e riprova.</string>
+    <string name="repo_draw_settings_closed">Le opzioni dell’estrazione si cambiano solo prima di estrarre</string>
+    <string name="repo_too_many_exclusions">Il gruppo ha già il massimo di %1$d esclusioni</string>
+    <string name="repo_only_admin_reveal">Solo l’amministratore può svelare</string>
+    <string name="repo_no_draw_to_reveal">Non c’è nessuna estrazione da svelare</string>
+    <string name="repo_reveal_needs_date">Per svelare, imposta prima la data dell’evento</string>
+    <string name="repo_reveal_too_soon">Potrai svelare dal giorno dell’evento (%1$s)</string>
+    <string name="repo_only_admin_complete">Solo l’amministratore può segnarlo come completato</string>
+    <string name="repo_no_draw_to_complete">Si può completare solo un gruppo già estratto</string>
+    <string name="repo_complete_needs_date">Per completarlo, imposta prima la data dell’evento</string>
+    <string name="repo_complete_too_soon">Potrai segnarlo come completato dal giorno dell’evento (%1$s)</string>
+    <string name="repo_dissolve_revealed">È già stato svelato chi ha fatto il regalo a chi: l’estrazione non si può annullare</string>
+    <string name="error_draw_settings">Impossibile cambiare le opzioni dell’estrazione</string>
+
+    <!-- Opzioni dell’estrazione [S-09, S-10] -->
+    <string name="draw_settings_title">Opzioni dell’estrazione</string>
+    <string name="organizer_only">Organizzo e basta</string>
+    <string name="organizer_only_hint">Non fai né ricevi regali; resti l’amministratore. Servono 3 partecipanti senza contare te.</string>
+    <string name="exclusions_title">Coppie che non possono estrarsi a vicenda</string>
+    <string name="exclusions_empty">Nessuna. Usala per coppie o persone che vivono insieme.</string>
+    <string name="exclusion_pair">%1$s e %2$s</string>
+    <string name="exclusion_remove">Togli l’esclusione tra %1$s e %2$s</string>
+    <string name="exclusion_add">Aggiungi coppia</string>
+    <string name="exclusion_add_title">Aggiungi coppia</string>
+    <string name="exclusion_add_body">Scegli due persone che non devono farsi il regalo a vicenda.</string>
+    <string name="exclusion_already">Questa coppia è già nella lista</string>
+    <string name="exclusions_visible_hint">I membri possono vedere questa lista.</string>
+    <string name="next_organizer_only">Organizzi e basta: non hai un Angelito. Più sotto vedi chi ha già visto il suo.</string>
+    <string name="error_update_group">Impossibile aggiornare il gruppo</string>
+    <string name="error_reveal">Impossibile svelare</string>
+    <string name="error_complete">Impossibile segnare come completato</string>
+    <string name="error_load_reveal">Impossibile caricare la lista</string>
+</resources>

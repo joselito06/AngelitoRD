@@ -81,6 +81,19 @@ private fun SettingsEnglishPreview() = SettingsLargeTextPreview()
 @Composable
 private fun ProfileEnglishPreview() = ProfileLargeTextPreview()
 
+// Francés, portugués e italiano [R-31]
+@Preview(name = "FR · Configuración · 360 · 130 %", locale = "fr", widthDp = 360, heightDp = 1600, fontScale = 1.3f)
+@Preview(name = "PT · Configuración · 360 · 130 %", locale = "pt-rBR", widthDp = 360, heightDp = 1600, fontScale = 1.3f)
+@Preview(name = "IT · Configuración · 360 · 130 %", locale = "it", widthDp = 360, heightDp = 1600, fontScale = 1.3f)
+@Composable
+private fun SettingsOtherLanguagesPreview() = SettingsLargeTextPreview()
+
+@Preview(name = "FR · Perfil · 360×640 · 130 %", locale = "fr", widthDp = 360, heightDp = 640, fontScale = 1.3f)
+@Preview(name = "PT · Perfil · 360×640 · 130 %", locale = "pt-rBR", widthDp = 360, heightDp = 640, fontScale = 1.3f)
+@Preview(name = "IT · Perfil · 360×640 · 130 %", locale = "it", widthDp = 360, heightDp = 640, fontScale = 1.3f)
+@Composable
+private fun ProfileOtherLanguagesPreview() = ProfileLargeTextPreview()
+
 @Preview(name = "Configuración oscuro", widthDp = 360, heightDp = 1100)
 @Composable
 private fun SettingsDarkPreview() {

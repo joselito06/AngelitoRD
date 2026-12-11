@@ -127,6 +127,19 @@ private fun PhoneHomeEnglishPreview() = PhoneHomePreview()
 @Composable
 private fun PhoneDetailEnglishPreview() = PhoneDetailPreview()
 
+// Francés, portugués e italiano: textos aún más largos [R-31]
+@Preview(name = "FR · Mis grupos · 360×640 · 130 %", locale = "fr", widthDp = 360, heightDp = 640, fontScale = 1.3f, showBackground = true)
+@Preview(name = "PT · Mis grupos · 360×640 · 130 %", locale = "pt-rBR", widthDp = 360, heightDp = 640, fontScale = 1.3f, showBackground = true)
+@Preview(name = "IT · Mis grupos · 360×640 · 130 %", locale = "it", widthDp = 360, heightDp = 640, fontScale = 1.3f, showBackground = true)
+@Composable
+private fun PhoneHomeOtherLanguagesPreview() = PhoneHomePreview()
+
+@Preview(name = "FR · Detalle · 360 · 130 %", locale = "fr", widthDp = 360, heightDp = 1500, fontScale = 1.3f, showBackground = true)
+@Preview(name = "PT · Detalle · 360 · 130 %", locale = "pt-rBR", widthDp = 360, heightDp = 1500, fontScale = 1.3f, showBackground = true)
+@Preview(name = "IT · Detalle · 360 · 130 %", locale = "it", widthDp = 360, heightDp = 1500, fontScale = 1.3f, showBackground = true)
+@Composable
+private fun PhoneDetailOtherLanguagesPreview() = PhoneDetailPreview()
+
 @Preview(name = "Detalle oscuro · 360", widthDp = 360, heightDp = 1100, showBackground = true)
 @Composable
 private fun PhoneDetailDarkPreview() {
