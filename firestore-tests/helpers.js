@@ -11,9 +11,7 @@ import {
 
 export const PROJECT_ID = "demo-angelitord";
 export const DAY = 24 * 60 * 60 * 1000;
-export const EVENT_DAY_MS = 28 * 60 * 60 * 1000;
-/** Se puede revelar desde la medianoche de RD del día del evento: eventDate + 4 h. [V-02] */
-export const REVEAL_FROM_MS = 4 * 60 * 60 * 1000;
+export const HOUR = 60 * 60 * 1000;
 export const LIFECYCLE_BASELINE_MILLIS = 1_798_761_600_000; // 1/1/2027 UTC
 export const MAX_GROUP_MEMBERS = 50;
 
@@ -128,8 +126,15 @@ export function isCompleted(g, now = Date.now()) {
   return now > end;
 }
 
-export const hasEventPassed = (eventDate, now = Date.now()) =>
-  eventDate != null && now > eventDate + EVENT_DAY_MS;
+/**
+ * Zona del evento [R-33], copia de GroupLifecycle.kt: inicio del día = eventDate -
+ * utcOffsetMinutes * 60000, fin = inicio + 24 h. Sin el campo, -240 (RD): +4 h y +28 h.
+ */
+export const offsetOf = (g) => g?.utcOffsetMinutes ?? -240;
+export const dayStart = (eventDate, offset = -240) => eventDate - offset * 60_000;
+
+export const hasEventPassed = (eventDate, now = Date.now(), offset = -240) =>
+  eventDate != null && now > dayStart(eventDate, offset) + DAY;
 
 /** Copias de DrawSettings.kt. [S-09, S-10] */
 export const exclusionKey = (a, b) => (a < b ? `${a}|${b}` : `${b}|${a}`);
@@ -151,9 +156,9 @@ export function assign(people, exclusions = []) {
   return null;
 }
 
-/** Copia de canReveal (GroupLifecycle.kt). [V-02] */
-export const canReveal = (eventDate, now = Date.now()) =>
-  eventDate != null && now >= eventDate + REVEAL_FROM_MS;
+/** Copia de canReveal (GroupLifecycle.kt): desde que empieza el día en la zona del grupo. [V-02, R-33] */
+export const canReveal = (eventDate, now = Date.now(), offset = -240) =>
+  eventDate != null && now >= dayStart(eventDate, offset);
 
 export const adminCandidates = (g) =>
   g.members.filter((m) => m !== g.adminId && (g.memberNames ?? {})[m] !== "");
@@ -312,9 +317,16 @@ export const app = {
   },
 
   // ---- Grupos ----
-  async createGroup(fs, uid, { groupName = "Navidad en casa", budget = null, eventDate = null } = {}) {
+  // Como AngelitoRepository.createGroup: guarda la zona del evento y su diferencia con UTC [R-33]
+  async createGroup(fs, uid, {
+    groupName = "Navidad en casa", budget = null, eventDate = null,
+    timeZone = "America/Santo_Domingo", utcOffsetMinutes = -240,
+  } = {}) {
     const ref = await addDoc(collection(fs, "angelito_groups"),
-      groupData({ adminId: uid, members: [uid], status: "PENDING", groupName: groupName.trim(), budget, eventDate }));
+      groupData({
+        adminId: uid, members: [uid], status: "PENDING", groupName: groupName.trim(), budget, eventDate,
+        timeZone, utcOffsetMinutes,
+      }));
     return ref.id;
   },
   async observeUserGroups(fs, uid) {
@@ -324,12 +336,17 @@ export const app = {
   async getGroup(fs, groupId) {
     return (await getDoc(groupRef(fs, groupId))).data();
   },
-  async updateGroup(fs, groupId, adminId, { groupName, budget = null, eventDate = null, description = "" }) {
+  async updateGroup(fs, groupId, adminId, {
+    groupName, budget = null, eventDate = null, description = "", timeZone = null, utcOffsetMinutes = null,
+  }) {
     const g = (await getDoc(groupRef(fs, groupId))).data();
     if (g.adminId !== adminId) throw new Error("Solo el administrador puede editar el grupo");
     const updates = { groupName, description, locationName: "" };
     if (budget != null) updates.budget = budget;
     if (eventDate != null) updates.eventDate = eventDate;
+    // Solo si cambian la fecha o la zona [R-33]
+    if (timeZone != null) updates.timeZone = timeZone;
+    if (utcOffsetMinutes != null) updates.utcOffsetMinutes = utcOffsetMinutes;
     await updateDoc(groupRef(fs, groupId), updates);
   },
   async fillMemberNames(fs, groupId, names) {
@@ -602,7 +619,7 @@ export const app = {
     if (!g) throw new Error("Grupo no encontrado");
     if (g.adminId !== adminId) throw new Error("Solo el administrador puede revelar");
     if (g.status !== "ASSIGNED") throw new Error("No hay sorteo para revelar");
-    if (!canReveal(g.eventDate)) throw new Error("Todavía no es el día del evento");
+    if (!canReveal(g.eventDate, Date.now(), offsetOf(g))) throw new Error("Todavía no es el día del evento");
     await updateDoc(groupRef(fs, groupId), { status: "REVEALED" });
   },
   /** markCompleted: el admin lo completa desde el día del evento. [R-11] */
@@ -611,7 +628,7 @@ export const app = {
     if (!g) throw new Error("Grupo no encontrado");
     if (g.adminId !== adminId) throw new Error("Solo el administrador puede completarlo");
     if (g.status !== "ASSIGNED" && g.status !== "REVEALED") throw new Error("Solo un grupo sorteado");
-    if (!canReveal(g.eventDate)) throw new Error("Todavía no es el día del evento");
+    if (!canReveal(g.eventDate, Date.now(), offsetOf(g))) throw new Error("Todavía no es el día del evento");
     await updateDoc(groupRef(fs, groupId), {
       status: "COMPLETED",
       wasRevealed: g.status === "REVEALED",
@@ -647,7 +664,7 @@ export const app = {
     if (g.adminId !== adminId) throw new Error("Solo el administrador puede disolver el sorteo");
     if (!isDrawn(g)) throw new Error("No hay sorteo para disolver");
     if (g.status === "REVEALED") throw new Error("Ya se reveló: no se puede disolver");
-    if (hasEventPassed(g.eventDate)) throw new Error("No se puede disolver después de la fecha del evento");
+    if (hasEventPassed(g.eventDate, Date.now(), offsetOf(g))) throw new Error("No se puede disolver después de la fecha del evento");
     const toRemove = anonymized.filter((m) => g.members.includes(m) && m !== g.adminId);
     const remaining = g.members.filter((m) => !toRemove.includes(m));
     const restoredLock = g.lockedBeforeDraw ?? g.isLocked ?? false; // [R-12]

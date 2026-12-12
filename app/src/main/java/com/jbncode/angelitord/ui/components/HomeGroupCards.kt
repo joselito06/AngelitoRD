@@ -55,6 +55,9 @@ import com.jbncode.angelitord.models.MyRequestState
 import com.jbncode.angelitord.ui.theme.cardBorder
 import com.jbncode.angelitord.utils.MIN_GROUP_MEMBERS
 import com.jbncode.angelitord.utils.daysUntilEvent
+import com.jbncode.angelitord.utils.zone
+import java.time.LocalDate
+import java.time.ZoneId
 import com.jbncode.angelitord.utils.budgetText
 import com.jbncode.angelitord.utils.formatEventDay
 import com.jbncode.angelitord.utils.missingMembers
@@ -201,7 +204,7 @@ private fun MembersSummary(group: AngelitoGroup) {
     val parts = buildList {
         add(pluralStringResource(R.plurals.join_preview_members, group.members.size, group.members.size))
         group.budgetText()?.let { add(it) } // con la moneda del grupo [R-32]
-        group.eventDate?.let { add(whenText(it)) }
+        group.eventDate?.let { add(whenText(it, group.zone())) }
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
         AvatarStack(group)
@@ -210,10 +213,10 @@ private fun MembersSummary(group: AngelitoGroup) {
     }
 }
 
-/** "en 18 días", "mañana", "hoy" o el día si ya pasó. */
+/** "en 18 días", "mañana", "hoy" o el día si ya pasó; "hoy" en la zona del grupo [R-33]. */
 @Composable
-private fun whenText(eventDate: Long): String {
-    val days = daysUntilEvent(eventDate)
+private fun whenText(eventDate: Long, zone: ZoneId): String {
+    val days = daysUntilEvent(eventDate, LocalDate.now(zone))
     return when {
         days > 1 -> pluralStringResource(R.plurals.home_in_days, days.toInt(), days.toInt())
         days == 1L -> stringResource(R.string.home_tomorrow)

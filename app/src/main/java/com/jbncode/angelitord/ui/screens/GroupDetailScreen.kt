@@ -81,7 +81,8 @@ import com.jbncode.angelitord.utils.AdManager
 import com.jbncode.angelitord.utils.adminCandidates
 import com.jbncode.angelitord.utils.displayStatus
 import com.jbncode.angelitord.utils.formatEventDate
-import com.jbncode.angelitord.utils.hasEventPassed
+import com.jbncode.angelitord.utils.isEventOver
+import com.jbncode.angelitord.utils.zone
 import com.jbncode.angelitord.utils.isBeforeEvent
 import com.jbncode.angelitord.utils.isCompleted
 import com.jbncode.angelitord.utils.InviteCodes
@@ -401,7 +402,7 @@ fun GroupDetailScreen(
                             // No se disuelve después de la fecha del evento [S-08] ni después
                             // de revelar [V-02]
                             if (currentGroup?.status == GroupStatus.ASSIGNED &&
-                                !hasEventPassed(currentGroup.eventDate)
+                                !currentGroup.isEventOver()
                             ) {
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.detail_dissolve)) },
@@ -635,7 +636,7 @@ fun GroupDetailScreen(
                         DeletedMemberCard(
                             count = deletedCount,
                             // Disolver: no después de la fecha del evento [S-08]
-                            canRedo = !hasEventPassed(groupData.eventDate),
+                            canRedo = !groupData.isEventOver(),
                             onRedo = { showDissolveDrawDialog = true },
                             modifier = card
                         )
@@ -1180,8 +1181,10 @@ private fun EventFacts(group: AngelitoGroup) {
             add(Triple(Icons.Default.Payments, R.string.assignment_budget, it))
         }
         group.eventDate?.let {
-            val text = if (daysUntilEvent(it) < 0) eventCountdownText(it)
-            else stringResource(R.string.card_date_countdown, formatEventDate(it), eventCountdownText(it))
+            // En la zona del grupo [R-33]
+            val countdown = eventCountdownText(it, group.zone())
+            val text = if ((group.daysUntilEvent() ?: -1) < 0) countdown
+            else stringResource(R.string.card_date_countdown, formatEventDate(it), countdown)
             add(Triple(Icons.Default.Event, R.string.assignment_date, text))
         }
         group.placeText()?.let { add(Triple(Icons.Default.Place, R.string.assignment_place, it)) }

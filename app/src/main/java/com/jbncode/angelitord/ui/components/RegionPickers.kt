@@ -57,6 +57,7 @@ import com.jbncode.angelitord.utils.appLocale
 import com.jbncode.angelitord.utils.countryOptions
 import com.jbncode.angelitord.utils.currencyOptions
 import com.jbncode.angelitord.utils.matches
+import com.jbncode.angelitord.utils.timeZoneOptions
 
 /*
  * Selectores de idioma, país y moneda [R-30, R-32]. Todo sale del teléfono (java.util.Locale
@@ -137,6 +138,24 @@ fun CurrencyPickerSheet(selected: String, onSelect: (String) -> Unit, onDismiss:
     SearchablePickerSheet(
         title = stringResource(R.string.region_currency),
         searchLabel = stringResource(R.string.region_currency_search),
+        options = options,
+        selected = selected,
+        onSelect = onSelect,
+        onDismiss = onDismiss
+    )
+}
+
+/**
+ * Zonas horarias del evento [R-33]: la del teléfono primero y el resto de oeste a este. Se
+ * busca por ciudad ("Madrid"), por nombre ("hora del Atlántico") o por el identificador.
+ */
+@Composable
+fun TimeZonePickerSheet(selected: String, onSelect: (String) -> Unit, onDismiss: () -> Unit) {
+    val locale = LocalConfiguration.current.locales[0]
+    val options = remember(locale) { timeZoneOptions(appLocale()) }
+    SearchablePickerSheet(
+        title = stringResource(R.string.time_zone_title),
+        searchLabel = stringResource(R.string.time_zone_search),
         options = options,
         selected = selected,
         onSelect = onSelect,

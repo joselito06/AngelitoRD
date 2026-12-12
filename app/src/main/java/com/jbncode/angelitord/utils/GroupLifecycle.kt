@@ -8,6 +8,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.LocalTime
 import java.util.Locale
+import java.time.ZoneId
 import java.time.ZoneOffset
 import java.time.temporal.ChronoUnit
 import java.time.format.DateTimeFormatter
@@ -32,25 +33,82 @@ const val ADMIN_INACTIVE_DAYS = 30L
  */
 const val LIFECYCLE_BASELINE_MILLIS = 1_798_761_600_000L
 
-/**
- * eventDate es la medianoche UTC del día elegido (así la da el calendario). El día termina
- * 28 horas después: a la medianoche de República Dominicana (UTC-4).
+/*
+ * Zona horaria del evento [R-33]
+ *
+ * eventDate es la medianoche UTC del día elegido. Cada grupo guarda la zona de su evento
+ * (timeZone) y su diferencia con UTC en esa fecha (utcOffsetMinutes). Con ella:
+ *   inicio del día = eventDate - utcOffsetMinutes * 60000
+ *   fin del día    = inicio + 24 h
+ * Los grupos viejos no tienen los campos: se toman como República Dominicana (-240), que da
+ * lo mismo de antes (inicio = +4 h, fin = +28 h). Igual en firestore.rules (eventDayStart).
  */
-private const val EVENT_DAY_HOURS = 28L
+
+const val DEFAULT_TIME_ZONE = "America/Santo_Domingo"
+const val DEFAULT_UTC_OFFSET_MINUTES = -240
+
+/** Límites de las zonas reales: UTC-12 a UTC+14. Iguales en firestore.rules (isUtcOffsetOk). */
+const val MIN_UTC_OFFSET_MINUTES = -720
+const val MAX_UTC_OFFSET_MINUTES = 840
+
+private val DAY_MILLIS = TimeUnit.DAYS.toMillis(1)
+
+fun isValidUtcOffset(minutes: Int?): Boolean =
+    minutes != null && minutes in MIN_UTC_OFFSET_MINUTES..MAX_UTC_OFFSET_MINUTES
+
+/** La diferencia con UTC del grupo; los grupos viejos (o con un valor raro), la de RD. */
+fun AngelitoGroup.offsetMinutes(): Int = utcOffsetMinutes?.takeIf { isValidUtcOffset(it) } ?: DEFAULT_UTC_OFFSET_MINUTES
+
+/** La zona del grupo; los grupos viejos (o con un nombre que el teléfono no conoce), la de RD. */
+fun AngelitoGroup.zone(): ZoneId = zoneOrDefault(timeZone)
+
+fun zoneOrDefault(id: String?): ZoneId =
+    id?.let { runCatching { ZoneId.of(it) }.getOrNull() } ?: ZoneId.of(DEFAULT_TIME_ZONE)
+
+/** La fecha del evento (el día del calendario, sin hora). */
+fun eventLocalDate(eventDate: Long): LocalDate = Instant.ofEpochMilli(eventDate).atZone(ZoneOffset.UTC).toLocalDate()
 
 /**
- * Desde cuándo se puede revelar: la medianoche de RD del día del evento, 4 horas después
- * de eventDate (medianoche UTC). Igual en firestore.rules (revealOk). [V-02]
+ * Diferencia con UTC de [zone] al empezar el día del evento (así se respeta el horario de
+ * verano). Sin fecha, la de hoy. Es lo que se guarda en utcOffsetMinutes. [R-33]
  */
-private const val REVEAL_FROM_HOURS = 4L
+fun utcOffsetMinutesOn(eventDate: Long?, zone: ZoneId, today: LocalDate = LocalDate.now(zone)): Int {
+    val day = eventDate?.let { eventLocalDate(it) } ?: today
+    return day.atStartOfDay(zone).offset.totalSeconds / 60
+}
 
-/** El admin ya puede revelar quién le regaló a quién. Sin fecha del evento, nunca. [V-02] */
-fun canReveal(eventDate: Long?, now: Long = System.currentTimeMillis()): Boolean =
-    eventDate != null && now >= eventDate + TimeUnit.HOURS.toMillis(REVEAL_FROM_HOURS)
+/** Cuándo empieza el día del evento en la zona del grupo (milisegundos). */
+fun eventDayStart(eventDate: Long, offsetMinutes: Int = DEFAULT_UTC_OFFSET_MINUTES): Long =
+    eventDate - offsetMinutes * 60_000L
 
-/** Ya terminó el día del evento. Sin fecha, nunca pasa. [M-10, S-08, G-03] */
-fun hasEventPassed(eventDate: Long?, now: Long = System.currentTimeMillis()): Boolean =
-    eventDate != null && now > eventDate + TimeUnit.HOURS.toMillis(EVENT_DAY_HOURS)
+/** Cuándo termina el día del evento en la zona del grupo: 24 horas después de empezar. */
+fun eventDayEnd(eventDate: Long, offsetMinutes: Int = DEFAULT_UTC_OFFSET_MINUTES): Long =
+    eventDayStart(eventDate, offsetMinutes) + DAY_MILLIS
+
+/**
+ * El admin ya puede revelar quién le regaló a quién: desde que empieza el día del evento en la
+ * zona del grupo. Sin fecha del evento, nunca. Igual que revealOk en firestore.rules. [V-02, R-33]
+ */
+fun canReveal(
+    eventDate: Long?,
+    now: Long = System.currentTimeMillis(),
+    offsetMinutes: Int = DEFAULT_UTC_OFFSET_MINUTES
+): Boolean = eventDate != null && now >= eventDayStart(eventDate, offsetMinutes)
+
+/** Ya terminó el día del evento en la zona del grupo. Sin fecha, nunca pasa. [M-10, S-08, G-03, R-33] */
+fun hasEventPassed(
+    eventDate: Long?,
+    now: Long = System.currentTimeMillis(),
+    offsetMinutes: Int = DEFAULT_UTC_OFFSET_MINUTES
+): Boolean = eventDate != null && now > eventDayEnd(eventDate, offsetMinutes)
+
+/** Ya empezó el día del evento en la zona del grupo: se puede revelar y completar. */
+fun AngelitoGroup.isRevealTime(now: Long = System.currentTimeMillis()): Boolean =
+    canReveal(eventDate, now, offsetMinutes())
+
+/** Ya terminó el día del evento en la zona del grupo. */
+fun AngelitoGroup.isEventOver(now: Long = System.currentTimeMillis()): Boolean =
+    hasEventPassed(eventDate, now, offsetMinutes())
 
 /**
  * Fecha media en el idioma de la app ("24 dic 2027", "Dec 24, 2027") [R-30]. Siempre en UTC:
@@ -62,13 +120,14 @@ fun formatEventDate(eventDate: Long, locale: Locale = appLocale()): String =
 
 /**
  * Días que faltan para el evento: 0 = hoy, 1 = mañana, negativo = ya pasó. [V-05]
- * El día del evento es la fecha UTC de eventDate (así se guardó); [today] es la fecha
- * del teléfono, la que la persona ve en su calendario.
+ * El día del evento es la fecha de eventDate; [today] es la fecha de hoy en la zona del grupo
+ * (así "¡Es hoy!" sale el mismo día para todos los miembros) [R-33].
  */
-fun daysUntilEvent(eventDate: Long, today: LocalDate = LocalDate.now()): Long {
-    val eventDay = Instant.ofEpochMilli(eventDate).atZone(ZoneOffset.UTC).toLocalDate()
-    return ChronoUnit.DAYS.between(today, eventDay)
-}
+fun daysUntilEvent(eventDate: Long, today: LocalDate = LocalDate.now(ZoneId.of(DEFAULT_TIME_ZONE))): Long =
+    ChronoUnit.DAYS.between(today, eventLocalDate(eventDate))
+
+fun AngelitoGroup.daysUntilEvent(today: LocalDate = LocalDate.now(zone())): Long? =
+    eventDate?.let { daysUntilEvent(it, today) }
 
 /** El grupo se sorteó y ya terminó: cualquiera puede salir. [M-11, M-12, R-11] */
 fun AngelitoGroup.isCompleted(now: Long = System.currentTimeMillis()): Boolean {
@@ -85,12 +144,12 @@ fun AngelitoGroup.isCompleted(now: Long = System.currentTimeMillis()): Boolean {
 
 /**
  * El admin ya puede marcarlo como completado: sorteado (o revelado), no completado todavía,
- * y desde la medianoche de RD del día del evento. Igual que isMarkingCompleted en
- * firestore.rules. [R-11]
+ * y desde que empieza el día del evento en la zona del grupo. Igual que isMarkingCompleted en
+ * firestore.rules. [R-11, R-33]
  */
 fun AngelitoGroup.canMarkCompleted(now: Long = System.currentTimeMillis()): Boolean =
     (status == GroupStatus.ASSIGNED || status == GroupStatus.REVEALED) &&
-        !isCompleted(now) && canReveal(eventDate, now)
+        !isCompleted(now) && isRevealTime(now)
 
 /** Todos pueden ver quién le regaló a quién: revelado, o completado después de revelar. [V-02, R-11] */
 fun AngelitoGroup.isRevealed(): Boolean =
@@ -120,8 +179,26 @@ fun formatEventLongDay(eventDate: Long, locale: Locale = appLocale()): String =
  * minutos desde la medianoche [R-30].
  */
 fun formatEventTime(minutes: Int, locale: Locale = appLocale()): String =
-    DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale)
-        .format(LocalTime.of(minutes / 60, minutes % 60))
+    formatClock(LocalTime.of(minutes / 60, minutes % 60), locale)
+
+private fun formatClock(time: LocalTime, locale: Locale): String =
+    DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT).withLocale(locale).format(time)
+
+/** "Santo Domingo" de "America/Santo_Domingo"; "Buenos Aires" de "America/Argentina/Buenos_Aires". */
+fun zoneCity(zoneId: String): String = zoneId.substringAfterLast('/').replace('_', ' ')
+
+/**
+ * La hora del evento en la zona de quien mira, solo si es distinta de la del grupo (si no,
+ * null). Para "7:00 p. m. hora de Santo Domingo (6:00 p. m. tu hora)". [R-33]
+ */
+fun AngelitoGroup.eventTimeInZone(viewer: ZoneId = ZoneId.systemDefault(), locale: Locale = appLocale()): String? {
+    val date = eventDate ?: return null
+    val minutes = eventTime ?: return null
+    val atEvent = eventLocalDate(date).atTime(minutes / 60, minutes % 60).atZone(zone())
+    val local = atEvent.withZoneSameInstant(viewer)
+    if (local.offset == atEvent.offset) return null
+    return formatClock(local.toLocalTime(), locale)
+}
 
 /**
  * Patrón de día sin año: en español, el del diseño ("Mié 24 dic"); en los demás idiomas, el
@@ -167,7 +244,7 @@ fun nextYearCopy(group: AngelitoGroup, today: LocalDate = LocalDate.now()): Ange
 
 /** El evento todavía no pasa (o no tiene fecha): se puede reclamar la administración. [M-10] */
 fun AngelitoGroup.isBeforeEvent(now: Long = System.currentTimeMillis()): Boolean =
-    !isCompleted(now) && !hasEventPassed(eventDate, now)
+    !isCompleted(now) && !isEventOver(now)
 
 /** Días completos desde la última vez que el admin abrió la app. [M-10] */
 fun daysInactive(lastActiveMillis: Long?, now: Long = System.currentTimeMillis()): Long =

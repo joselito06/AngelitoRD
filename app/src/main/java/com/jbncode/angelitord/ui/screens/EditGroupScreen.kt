@@ -27,6 +27,8 @@ import com.jbncode.angelitord.viewmodel.GroupUiState
 import com.jbncode.angelitord.viewmodel.GroupViewModel
 import com.jbncode.angelitord.ui.components.GroupFormFields
 import com.jbncode.angelitord.utils.currencyCode
+import com.jbncode.angelitord.utils.zone
+import java.time.ZoneId
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -43,6 +45,10 @@ fun EditGroupScreen(
     var description by remember { mutableStateOf(group.description) }
     var eventDate by remember { mutableStateOf(group.eventDate) }
     var eventTime by remember { mutableStateOf(group.eventTime) }
+    // Zona del evento [R-33]: la del grupo (los viejos, RD). Al cambiar la fecha pasa a la del
+    // teléfono del admin, salvo que la haya elegido con "Cambiar".
+    var timeZone by remember { mutableStateOf(group.zone().id) }
+    var zoneChosen by remember { mutableStateOf(false) }
 
     // ✅ Estado para ubicación con OSM
     // Empieza con la del grupo: si empezaba vacía, guardar cualquier cambio la borraba
@@ -125,9 +131,17 @@ fun EditGroupScreen(
                 currency = currency,
                 onCurrencyChange = { currency = it },
                 eventDate = eventDate,
-                onEventDateChange = { eventDate = it },
+                onEventDateChange = {
+                    eventDate = it
+                    if (!zoneChosen && it != group.eventDate) timeZone = ZoneId.systemDefault().id
+                },
                 eventTime = eventTime,
                 onEventTimeChange = { eventTime = it },
+                timeZone = timeZone,
+                onTimeZoneChange = {
+                    timeZone = it
+                    zoneChosen = true
+                },
                 enabled = uiState !is GroupUiState.Loading,
                 modifier = Modifier.padding(bottom = 24.dp)
             )
@@ -172,6 +186,7 @@ fun EditGroupScreen(
                         groupName = groupName,
                         budget = budget.toDoubleOrNull(),
                         currency = currency,
+                        timeZone = timeZone.takeIf { it != group.zone().id },
                         eventDate = eventDate,
                         eventTime = eventTime,
                         description = description,

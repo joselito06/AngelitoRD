@@ -1577,3 +1577,130 @@ describe("Datos viejos (creados con la versión anterior) [P-01, S-03, SD-05]", 
     await assertSucceeds(app.toggleGroupLock(as(A), G, A));
   });
 });
+
+// =====================================================================================
+// Zona horaria del evento [R-33]. Inicio del día = eventDate - utcOffsetMinutes * 60000;
+// fin = inicio + 24 h. Las fechas se ponen relativas a ahora, con 30 min de margen.
+describe("Zona horaria del evento [R-33]", () => {
+  const HOUR = 60 * 60 * 1000;
+  const RD = { timeZone: "America/Santo_Domingo", utcOffsetMinutes: -240 };
+  const ES = { timeZone: "Europe/Madrid", utcOffsetMinutes: 60 };
+  const NY = { timeZone: "America/New_York", utcOffsetMinutes: -300 };
+  const ZONES = { RD, ES, NY };
+
+  // [eventDate relativa a ahora, zonas donde YA empezó el día del evento]
+  //  inicio: ES = e - 1 h, RD = e + 4 h, NY = e + 5 h
+  const STARTS = [
+    [+1.5 * HOUR, []],
+    [+0.5 * HOUR, ["ES"]],
+    [-4.5 * HOUR, ["ES", "RD"]],
+    [-5.5 * HOUR, ["ES", "RD", "NY"]],
+  ];
+  // [eventDate relativa a ahora, zonas donde YA TERMINÓ el día del evento]
+  //  fin: ES = e + 23 h, RD = e + 28 h, NY = e + 29 h
+  const ENDS = [
+    [-22.5 * HOUR, []],
+    [-23.5 * HOUR, ["ES"]],
+    [-28.5 * HOUR, ["ES", "RD"]],
+    [-29.5 * HOUR, ["ES", "RD", "NY"]],
+  ];
+
+  for (const [delta, started] of STARTS) {
+    for (const [name, zone] of Object.entries(ZONES)) {
+      const ok = started.includes(name);
+      const when = `${delta / HOUR > 0 ? "+" : ""}${delta / HOUR} h`;
+
+      test(`${ok ? "✅" : "❌"} revelar · ${name} (${zone.utcOffsetMinutes}) · eventDate ahora ${when}`, async () => {
+        await drawnGroup([A, B, C], { eventDate: Date.now() + delta, ...zone });
+        const write = updateDoc(gdoc(as(A)), { status: "REVEALED" });
+        await (ok ? assertSucceeds(write) : assertFails(write));
+      });
+
+      test(`${ok ? "✅" : "❌"} completar y salir · ${name} (${zone.utcOffsetMinutes}) · eventDate ahora ${when}`, async () => {
+        await drawnGroup([A, B, C], { eventDate: Date.now() + delta, ...zone });
+        const complete = updateDoc(gdoc(as(A)), {
+          status: "COMPLETED", wasRevealed: false, completedAt: serverTimestamp(),
+        });
+        await (ok ? assertSucceeds(complete) : assertFails(complete));
+        // Después del sorteo solo se sale de un grupo completado [M-11]
+        const leave = updateDoc(gdoc(as(B)), {
+          members: [A, C], [`memberNames.${B}`]: deleteField(), [`wishlists.${B}`]: deleteField(),
+        });
+        await (ok ? assertSucceeds(leave) : assertFails(leave));
+      });
+    }
+  }
+
+  /** Disolver sin las comprobaciones de la app, para probar solo las reglas. */
+  async function dissolveWrite(fs) {
+    const batch = writeBatch(fs);
+    for (const m of [A, B, C]) batch.delete(doc(fs, "angelito_groups", G, "assignments", m));
+    batch.update(gdoc(fs), {
+      members: [A, B, C], status: "READY", revealedAt: null, drawnAt: null, viewedBy: [],
+      isLocked: true, lockedBeforeDraw: deleteField(), assignments: deleteField(),
+    });
+    return batch.commit();
+  }
+
+  for (const [delta, ended] of ENDS) {
+    for (const [name, zone] of Object.entries(ZONES)) {
+      const ok = !ended.includes(name);
+      test(`${ok ? "✅" : "❌"} disolver · ${name} (${zone.utcOffsetMinutes}) · eventDate ahora ${delta / HOUR} h`, async () => {
+        await drawnGroup([A, B, C], { eventDate: Date.now() + delta, ...zone });
+        const write = dissolveWrite(as(A));
+        await (ok ? assertSucceeds(write) : assertFails(write));
+      });
+    }
+  }
+
+  test("✅ grupo viejo sin los campos = RD (-240): igual que antes", async () => {
+    await drawnGroup([A, B, C], { eventDate: Date.now() - 4.5 * HOUR });
+    await assertSucceeds(updateDoc(gdoc(as(A)), { status: "REVEALED" }));
+    await env.clearFirestore();
+    await drawnGroup([A, B, C], { eventDate: Date.now() - 3.5 * HOUR });
+    await assertFails(updateDoc(gdoc(as(A)), { status: "REVEALED" }));
+  });
+
+  test("✅ crear con zona y diferencia (RD, España, Nueva York, Kiribati +840, Baker -720)", async () => {
+    for (const zone of [RD, ES, NY, { timeZone: "Pacific/Kiritimati", utcOffsetMinutes: 840 },
+      { timeZone: "Etc/GMT+12", utcOffsetMinutes: -720 }]) {
+      await env.clearFirestore();
+      await assertSucceeds(app.createGroup(as(A), A, { eventDate: eventDateInDays(10), ...zone }));
+    }
+  });
+
+  test("❌ diferencia fuera de -720..840 o que no es entero; zona con caracteres raros", async () => {
+    const base = groupData({ adminId: A, members: [A], status: "PENDING" });
+    for (const bad of [841, -721, "60", 60.5, null]) {
+      await assertFails(setDoc(gdoc(as(A)), { ...base, timeZone: "Europe/Madrid", utcOffsetMinutes: bad }));
+    }
+    for (const bad of ["Europe Madrid", "x".repeat(65), 60, "<script>"]) {
+      await assertFails(setDoc(gdoc(as(A)), { ...base, timeZone: bad, utcOffsetMinutes: 60 }));
+    }
+    await seedGroup(env, G, { ...base, ...ES });
+    await assertFails(updateDoc(gdoc(as(A)), { utcOffsetMinutes: 900 }));
+  });
+
+  test("❌ crear con un día que ya terminó en la zona del grupo (✅ el mismo día sigue en RD)", async () => {
+    const eventDate = Date.now() - 23.5 * HOUR; // ES ya terminó (e + 23 h); RD sigue (e + 28 h)
+    await assertFails(app.createGroup(as(A), A, { eventDate, ...ES }));
+    await assertSucceeds(app.createGroup(as(A), A, { eventDate, ...RD }));
+  });
+
+  test("✅ cambiar la fecha y la zona; ❌ cambiar solo la zona si en la nueva ya terminó el día", async () => {
+    await seedGroup(env, G, groupData({ adminId: A, members: [A, B, C], eventDate: eventDateInDays(10), ...RD }));
+    await assertSucceeds(app.updateGroup(as(A), G, A, {
+      groupName: "Angelito Madrid", eventDate: eventDateInDays(20), ...ES,
+    }));
+    await env.clearFirestore();
+    await seedGroup(env, G, groupData({ adminId: A, members: [A, B, C], eventDate: Date.now() - 23.5 * HOUR, ...RD }));
+    await assertFails(updateDoc(gdoc(as(A)), ES));
+    // Sin tocar la fecha ni la zona, el grupo se sigue editando
+    await assertSucceeds(updateDoc(gdoc(as(A)), { groupName: "Otro nombre" }));
+  });
+
+  test("❌ un miembro que no es admin no puede cambiar la zona", async () => {
+    await seedGroup(env, G, groupData({ adminId: A, members: [A, B, C], eventDate: eventDateInDays(10), ...RD }));
+    await assertFails(updateDoc(gdoc(as(B)), ES));
+  });
+});

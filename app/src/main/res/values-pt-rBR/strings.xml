@@ -1036,6 +1036,12 @@
     <string name="validation_name_too_long">O nome pode ter até %1$d caracteres</string>
     <string name="validation_budget_positive">O valor precisa ser maior que 0</string>
     <string name="validation_date_passed">A data do evento já passou</string>
+    <string name="validation_time_zone">O fuso horário do evento não é válido</string>
+    <string name="time_zone_label">Horário de %1$s</string>
+    <string name="time_zone_change">Mudar</string>
+    <string name="time_zone_title">Fuso horário do evento</string>
+    <string name="time_zone_search">Buscar cidade ou fuso</string>
+    <string name="time_zone_event_time">%1$s horário de %2$s (%3$s no seu horário)</string>
 
     <!-- Erros do repositório [UI-07] -->
     <string name="repo_group_not_found">Grupo não encontrado</string>

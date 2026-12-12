@@ -1019,6 +1019,12 @@
     <string name="validation_name_too_long">The name can have up to %1$d characters</string>
     <string name="validation_budget_positive">The budget must be more than 0</string>
     <string name="validation_date_passed">The event date has passed</string>
+    <string name="validation_time_zone">The event time zone isn’t valid</string>
+    <string name="time_zone_label">%1$s time</string>
+    <string name="time_zone_change">Change</string>
+    <string name="time_zone_title">Event time zone</string>
+    <string name="time_zone_search">Search city or time zone</string>
+    <string name="time_zone_event_time">%1$s %2$s time (%3$s your time)</string>
 
     <!-- Repository errors [UI-07] -->
     <string name="repo_group_not_found">Group not found</string>

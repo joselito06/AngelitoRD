@@ -187,12 +187,37 @@ service cloud.firestore {
         return request.resource.data.get('budget', null) == null
           || request.resource.data.budget > 0;
       }
-      // El día del evento termina 28 h después de eventDate (medianoche en RD)
+      // ---- Zona horaria del evento [R-33] (igual que GroupLifecycle.kt) ----
+      // eventDate es la medianoche UTC del día. utcOffsetMinutes = diferencia con UTC de la
+      // zona del evento en esa fecha (-240 en RD, 60 en Madrid, -300 en Nueva York):
+      //   inicio del día = eventDate - utcOffsetMinutes * 60000;  fin = inicio + 24 h.
+      // Los grupos viejos no tienen el campo: -240 (RD), que da lo mismo de antes (+4 h y +28 h).
+      function utcOffsetOf(data) {
+        return data.get('utcOffsetMinutes', -240);
+      }
+      function dayStartOf(data) {
+        return data.eventDate - utcOffsetOf(data) * 60000;
+      }
+      // Opcional; entero entre -720 (UTC-12) y 840 (UTC+14), las zonas reales
+      function isUtcOffsetOk() {
+        return !('utcOffsetMinutes' in request.resource.data)
+          || (request.resource.data.utcOffsetMinutes is int
+              && request.resource.data.utcOffsetMinutes >= -720
+              && request.resource.data.utcOffsetMinutes <= 840);
+      }
+      // Opcional; nombre IANA ("America/Santo_Domingo"). Solo se muestra: las reglas usan el offset.
+      function isTimeZoneOk() {
+        return !('timeZone' in request.resource.data)
+          || (request.resource.data.timeZone is string
+              && request.resource.data.timeZone.size() <= 64
+              && request.resource.data.timeZone.matches('^[A-Za-z0-9_+/-]+$'));
+      }
+      // El día del evento todavía no terminó en su zona
       function isEventDateOk() {
         return request.resource.data.get('eventDate', null) == null
-          || request.time.toMillis() <= request.resource.data.eventDate + 100800000;
+          || request.time.toMillis() <= dayStartOf(request.resource.data) + 86400000;
       }
-      // Hora del evento: minutos desde la medianoche, hora de RD (0 a 1439), o nada.
+      // Hora del evento: minutos desde la medianoche, en la zona del grupo (0 a 1439), o nada.
       // Igual que EVENT_TIME_MAX en GroupValidation.kt
       function isEventTimeOk() {
         return request.resource.data.get('eventTime', null) == null
@@ -214,7 +239,10 @@ service cloud.firestore {
       function editedDetailsOk() {
         return (isUnchanged('groupName') || isGroupNameOk())
           && (isUnchanged('budget') || isBudgetOk())
-          && (isUnchanged('eventDate') || isEventDateOk())
+          // Al cambiar la fecha o la zona, el nuevo día no puede haber terminado [R-33]
+          && ((isUnchanged('eventDate') && isUnchanged('utcOffsetMinutes')) || isEventDateOk())
+          && (isUnchanged('utcOffsetMinutes') || isUtcOffsetOk())
+          && (isUnchanged('timeZone') || isTimeZoneOk())
           && (isUnchanged('eventTime') || isEventTimeOk())
           && (isUnchanged('currency') || isCurrencyOk());
       }
@@ -229,6 +257,7 @@ service cloud.firestore {
         && request.resource.data.get('inviteCode', '') == ''
         && request.resource.data.get('pendingRequests', []).size() == 0
         && isGroupNameOk() && isBudgetOk() && isEventDateOk() && isEventTimeOk() && isCurrencyOk()
+        && isUtcOffsetOk() && isTimeZoneOk()
         && request.resource.data.get('wasRevealed', false) == false
         && request.resource.data.get('completedAt', null) == null
         && wishesAfter().size() == 0
@@ -329,9 +358,13 @@ service cloud.firestore {
         return resource.data.get('drawnAt', null) == null
           ? lifecycleBaseline() : resource.data.drawnAt;
       }
-      // Terminó el día del evento (medianoche en RD). Sin fecha, nunca pasa.
+      // Ya empezó el día del evento en la zona del grupo (revelar y completar) [R-33]
+      function eventDayStarted() {
+        return eventDate() != null && request.time.toMillis() >= dayStartOf(resource.data);
+      }
+      // Terminó el día del evento en la zona del grupo. Sin fecha, nunca pasa. [R-33]
       function eventHasPassed() {
-        return eventDate() != null && request.time.toMillis() > eventDate() + 100800000;
+        return eventDate() != null && request.time.toMillis() > dayStartOf(resource.data) + 86400000;
       }
       // No se disuelve el sorteo después de la fecha del evento. [S-08]
       function dissolveDateOk() {
@@ -364,8 +397,8 @@ service cloud.firestore {
       // Revelar quién le regaló a quién [V-02]. En REVEALED todos los miembros leen todas
       // las asignaciones, así que pasar a REVEALED antes de tiempo dejaría al admin ver el
       // sorteo completo. Por eso:
-      // - solo de ASSIGNED a REVEALED, con fecha del evento y desde la medianoche de RD de
-      //   ese día (eventDate es la medianoche UTC: + 4 h), con la hora del servidor;
+      // - solo de ASSIGNED a REVEALED, con fecha del evento y desde que empieza ese día en la
+      //   zona del grupo (eventDayStarted, R-33), con la hora del servidor;
       // - sin cambiar nada más en la misma escritura;
       // - una vez revelado, se queda así (no se vuelve a ocultar ni se disuelve).
       // Igual que canReveal en GroupLifecycle.kt.
@@ -374,8 +407,7 @@ service cloud.firestore {
           ? request.resource.data.status == 'REVEALED'
           : (request.resource.data.status != 'REVEALED'
              || (resource.data.status == 'ASSIGNED'
-                 && eventDate() != null
-                 && request.time.toMillis() >= eventDate() + 14400000
+                 && eventDayStarted()
                  && changedOnly(['status'])));
       }
       // Anotar que ya vi mi angelito: solo me agrego yo, y mi asignación tiene viewedAt.
@@ -503,8 +535,8 @@ service cloud.firestore {
              : after == before);
       }
 
-      // Marcar como completado [R-11]: solo el admin, con el sorteo hecho y desde la
-      // medianoche de RD del día del evento (igual que revelar). Se guarda si ya estaba
+      // Marcar como completado [R-11]: solo el admin, con el sorteo hecho y desde que empieza
+      // el día del evento en la zona del grupo (igual que revelar, R-33). Se guarda si ya estaba
       // revelado (wasRevealed), para que la lista siga visible. No cambia nada más.
       // Igual que canMarkCompleted en GroupLifecycle.kt.
       function isMarkingCompleted() {
@@ -514,8 +546,7 @@ service cloud.firestore {
           && request.resource.data.wasRevealed == (resource.data.status == 'REVEALED')
           && request.resource.data.completedAt == request.time
           && changedOnly(['status', 'wasRevealed', 'completedAt'])
-          && eventDate() != null
-          && request.time.toMillis() >= eventDate() + 14400000;
+          && eventDayStarted();
       }
       // Completado se queda así (no vuelve a otro estado); ningún otro cambio del admin lo
       // pone ni toca wasRevealed y completedAt. [R-11]

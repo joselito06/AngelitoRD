@@ -22,6 +22,7 @@ fun AngelitoGroup.missingMembers(): Int = (MIN_GROUP_MEMBERS - participants().si
  * Devuelve el texto de strings.xml [UI-07]; el de nombre largo lleva MAX_GROUP_NAME.
  *
  * @param previous al editar: lo que no cambió no se revisa, para no trabar grupos viejos.
+ * @param offsetMinutes diferencia con UTC de la zona del evento ese día [R-33].
  */
 @StringRes
 fun groupDetailsError(
@@ -30,13 +31,15 @@ fun groupDetailsError(
     eventDate: Long?,
     previous: AngelitoGroup? = null,
     now: Long = System.currentTimeMillis(),
-    currency: String? = null
+    currency: String? = null,
+    offsetMinutes: Int = DEFAULT_UTC_OFFSET_MINUTES
 ): Int? = when {
     // Código ISO de 3 letras mayúsculas, igual que isCurrencyOk en firestore.rules [R-32]
     currency != null && currency != previous?.currency && !isValidCurrency(currency) -> R.string.validation_currency
     name != previous?.groupName && name.isBlank() -> R.string.validation_name_required
     name != previous?.groupName && name.length > MAX_GROUP_NAME -> R.string.validation_name_too_long
     budget != previous?.budget && budget != null && budget <= 0 -> R.string.validation_budget_positive
-    eventDate != previous?.eventDate && hasEventPassed(eventDate, now) -> R.string.validation_date_passed
+    offsetMinutes != previous?.utcOffsetMinutes && !isValidUtcOffset(offsetMinutes) -> R.string.validation_time_zone
+    eventDate != previous?.eventDate && hasEventPassed(eventDate, now, offsetMinutes) -> R.string.validation_date_passed
     else -> null
 }

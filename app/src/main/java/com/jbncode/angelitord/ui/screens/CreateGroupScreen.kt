@@ -60,6 +60,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.jbncode.angelitord.ui.components.GroupFormFields
 import com.jbncode.angelitord.utils.RegionManager
 import com.jbncode.angelitord.utils.defaultCurrencyFor
+import java.time.ZoneId
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.runtime.saveable.rememberSaveable
 
@@ -79,6 +80,8 @@ fun CreateGroupScreen(
     var description by remember { mutableStateOf("") }
     var eventDate by remember { mutableStateOf<Long?>(null) }
     var eventTime by remember { mutableStateOf<Int?>(null) }
+    // Zona del evento: la del teléfono del admin; se puede cambiar con "Cambiar" [R-33]
+    var timeZone by rememberSaveable { mutableStateOf(ZoneId.systemDefault().id) }
 
     // ✅ Estado para ubicación con OSM
     var eventLocation by remember { mutableStateOf<EventLocation?>(null) }
@@ -148,6 +151,8 @@ fun CreateGroupScreen(
                 onEventDateChange = { eventDate = it },
                 eventTime = eventTime,
                 onEventTimeChange = { eventTime = it },
+                timeZone = timeZone,
+                onTimeZoneChange = { timeZone = it },
                 enabled = uiState !is GroupUiState.Loading,
                 modifier = Modifier.padding(bottom = 16.dp)
             )
@@ -193,6 +198,7 @@ fun CreateGroupScreen(
                             adminId = currentUserId,
                             budget = budget.toDoubleOrNull(),
                             currency = currency,
+                            timeZone = timeZone,
                             eventDate = eventDate,
                             eventTime = eventTime,
                             description = description,

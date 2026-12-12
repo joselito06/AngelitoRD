@@ -1063,6 +1063,14 @@
     <string name="validation_name_too_long">El nombre puede tener hasta %1$d caracteres</string>
     <string name="validation_budget_positive">El presupuesto debe ser mayor que 0</string>
     <string name="validation_date_passed">La fecha del evento ya pasó</string>
+    <string name="validation_time_zone">La zona horaria del evento no es válida</string>
+    <!-- Zona horaria del evento [R-33]. %1$s = ciudad ("Santo Domingo") -->
+    <string name="time_zone_label">Hora de %1$s</string>
+    <string name="time_zone_change">Cambiar</string>
+    <string name="time_zone_title">Zona horaria del evento</string>
+    <string name="time_zone_search">Buscar ciudad o zona</string>
+    <!-- "7:00 p. m. hora de Santo Domingo (6:00 p. m. tu hora)": %1$s = hora del grupo, %2$s = ciudad, %3$s = tu hora -->
+    <string name="time_zone_event_time">%1$s hora de %2$s (%3$s tu hora)</string>
 
     <!-- Errores del repositorio [UI-07] -->
     <string name="repo_group_not_found">Grupo no encontrado</string>

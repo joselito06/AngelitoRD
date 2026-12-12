@@ -33,9 +33,18 @@ class EventRemindersTest {
     }
 
     @Test
-    fun `usa la zona del telefono, no la de RD`() {
+    fun `grupo viejo sin zona usa la del telefono`() {
         val madrid = ZoneId.of("Europe/Madrid")
         val reminder = planReminders(listOf(group), now = at("2027-12-01T12:00"), zone = madrid).last()
+        assertEquals(at("2027-12-23T09:00", madrid), reminder.triggerAt)
+    }
+
+    @Test
+    fun `con zona del grupo avisa a las 9 de esa zona aunque el telefono este en otra R-33`() {
+        val madrid = ZoneId.of("Europe/Madrid")
+        val inMadrid = group.copy(timeZone = "Europe/Madrid", utcOffsetMinutes = 60)
+        // El teléfono está en RD, pero el evento es en Madrid: 9:00 de Madrid
+        val reminder = planReminders(listOf(inMadrid), now = at("2027-12-01T12:00"), zone = rd).last()
         assertEquals(at("2027-12-23T09:00", madrid), reminder.triggerAt)
     }
 

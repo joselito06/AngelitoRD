@@ -18,8 +18,13 @@ import com.jbncode.angelitord.utils.MAX_GROUP_NAME
 import com.jbncode.angelitord.utils.EVENT_TIME_MAX
 import com.jbncode.angelitord.utils.groupDetailsError
 import com.jbncode.angelitord.utils.DEFAULT_CURRENCY
-import com.jbncode.angelitord.utils.hasEventPassed
-import com.jbncode.angelitord.utils.canReveal
+import com.jbncode.angelitord.utils.isEventOver
+import com.jbncode.angelitord.utils.isRevealTime
+import com.jbncode.angelitord.utils.offsetMinutes
+import com.jbncode.angelitord.utils.utcOffsetMinutesOn
+import com.jbncode.angelitord.utils.zoneOrDefault
+import com.jbncode.angelitord.utils.zone
+import java.time.ZoneId
 import com.jbncode.angelitord.utils.DrawResult
 import com.jbncode.angelitord.utils.MIN_GROUP_MEMBERS
 import com.jbncode.angelitord.utils.MAX_EXCLUSIONS
@@ -490,8 +495,12 @@ class AngelitoRepository @Inject constructor(
         locationAddress: String = "", // Dirección exacta del lugar
         locationPlaceName: String = "", // URL de la imagen del lugar
         currency: String = DEFAULT_CURRENCY, // [R-32]
+        timeZone: String = ZoneId.systemDefault().id, // [R-33]
     ): Result<String> = try {
-        groupDetailsError(groupName, budget, eventDate, currency = currency)?.let {
+        // Zona del evento y su diferencia con UTC en esa fecha (con horario de verano) [R-33]
+        val zone = zoneOrDefault(timeZone)
+        val offset = utcOffsetMinutesOn(eventDate, zone)
+        groupDetailsError(groupName, budget, eventDate, currency = currency, offsetMinutes = offset)?.let {
             throw Exception(str(it, MAX_GROUP_NAME)) // [G-03]
         }
         val group = AngelitoGroup(
@@ -504,6 +513,8 @@ class AngelitoRepository @Inject constructor(
             currency = currency,
             eventDate = eventDate,
             eventTime = eventTime?.takeIf { it in 0..EVENT_TIME_MAX },
+            timeZone = zone.id,
+            utcOffsetMinutes = offset,
             description = description,
             isLocked = false,
             locationName = locationName,
@@ -930,7 +941,7 @@ class AngelitoRepository @Inject constructor(
             group.status == GroupStatus.REVEALED -> Unit // ya estaba: nada que hacer
             group.status != GroupStatus.ASSIGNED -> throw Exception(str(R.string.repo_no_draw_to_reveal))
             eventDate == null -> throw Exception(str(R.string.repo_reveal_needs_date))
-            !canReveal(eventDate) ->
+            !group.isRevealTime() ->
                 throw Exception(str(R.string.repo_reveal_too_soon, formatEventDate(eventDate)))
             else -> groupRef.update("status", GroupStatus.REVEALED.name).await()
         }
@@ -995,7 +1006,7 @@ class AngelitoRepository @Inject constructor(
             group.status != GroupStatus.ASSIGNED && group.status != GroupStatus.REVEALED ->
                 throw Exception(str(R.string.repo_no_draw_to_complete))
             eventDate == null -> throw Exception(str(R.string.repo_complete_needs_date))
-            !canReveal(eventDate) ->
+            !group.isRevealTime() ->
                 throw Exception(str(R.string.repo_complete_too_soon, formatEventDate(eventDate)))
             else -> groupRef.update(
                 mapOf(
@@ -1138,7 +1149,7 @@ class AngelitoRepository @Inject constructor(
                 return Result.failure(Exception(str(R.string.repo_dissolve_revealed)))
             }
 
-            if (hasEventPassed(group.eventDate)) {
+            if (group.isEventOver()) {
                 return Result.failure(Exception(str(R.string.repo_dissolve_after_event))) // [S-08]
             }
 
@@ -1206,6 +1217,7 @@ class AngelitoRepository @Inject constructor(
         locationAddress: String = "", // Dirección exacta del lugar
         locationPlaceName: String = "", // URL de la imagen del lugar
         currency: String? = null, // null = no cambia [R-32]
+        timeZone: String? = null, // null = no cambia [R-33]
     ): Result<Unit> {
         return try {
             val groupRef = groupsCollection.document(groupId)
@@ -1216,7 +1228,19 @@ class AngelitoRepository @Inject constructor(
             if (group.adminId != adminId) {
                 return Result.failure(Exception(str(R.string.repo_only_admin_edit)))
             }
-            groupDetailsError(groupName, budget, eventDate, previous = group, currency = currency)?.let {
+            // Zona del evento: la elegida, o la que ya tenía el grupo (los viejos, RD). La
+            // diferencia con UTC se vuelve a calcular para la nueva fecha (horario de verano). [R-33]
+            // Solo se escriben si cambia la fecha o la zona: así un grupo viejo cuyo evento ya
+            // pasó se puede seguir editando (firestore.rules revisa la fecha si cambian).
+            val zone = zoneOrDefault(timeZone ?: group.timeZone)
+            val dateChanged = eventDate != null && eventDate != group.eventDate
+            val zoneChanged = timeZone != null && timeZone != group.zone().id
+            val offset = if (dateChanged || zoneChanged) {
+                utcOffsetMinutesOn(eventDate ?: group.eventDate, zone)
+            } else group.offsetMinutes()
+            groupDetailsError(
+                groupName, budget, eventDate, previous = group, currency = currency, offsetMinutes = offset
+            )?.let {
                 return Result.failure(Exception(str(it, MAX_GROUP_NAME))) // [G-03]
             }
 
@@ -1230,6 +1254,10 @@ class AngelitoRepository @Inject constructor(
             if (budget != null) updates["budget"] = budget
             if (currency != null && currency != group.currency) updates["currency"] = currency
             if (eventDate != null) updates["eventDate"] = eventDate
+            if (dateChanged || zoneChanged) {
+                updates["timeZone"] = zone.id
+                updates["utcOffsetMinutes"] = offset
+            }
             // La hora se puede quitar: null la borra
             updates["eventTime"] = eventTime?.takeIf { it in 0..EVENT_TIME_MAX }
             if (locationLatitude != null) updates["locationLatitude"] = locationLatitude

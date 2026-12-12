@@ -27,6 +27,8 @@ import com.jbncode.angelitord.utils.PreferencesManager
 import com.jbncode.angelitord.utils.nextYearCopy
 import com.jbncode.angelitord.utils.DEFAULT_CURRENCY
 import com.jbncode.angelitord.utils.currencyCode
+import com.jbncode.angelitord.utils.zone
+import java.time.ZoneId
 import com.jbncode.angelitord.utils.RepairResult
 import com.jbncode.angelitord.utils.needsCycleRepair
 import com.jbncode.angelitord.utils.detectDrawChanges
@@ -570,13 +572,14 @@ class GroupViewModel @Inject constructor(
         locationPlaceName: String = "", // URL de la imagen del lugar
         isRepeat: Boolean = false,
         currency: String = DEFAULT_CURRENCY, // [R-32]
+        timeZone: String = ZoneId.systemDefault().id, // zona del evento [R-33]
     ) {
         viewModelScope.launch {
             _uiState.value = GroupUiState.Loading
 
             repository.angelitoRepository.createGroup(
                 groupName, adminId, budget, eventDate, eventTime, description, locationName,
-                locationLatitude, locationLongitude, locationAddress, locationPlaceName, currency
+                locationLatitude, locationLongitude, locationAddress, locationPlaceName, currency, timeZone
             )
                 .onSuccess { groupId ->
                     notificationManager.subscribeToGroup(groupId)
@@ -875,7 +878,8 @@ class GroupViewModel @Inject constructor(
             locationAddress = next.locationAddress,
             locationPlaceName = next.locationPlaceName,
             isRepeat = true,
-            currency = next.currencyCode() // la misma moneda del año anterior [R-32]
+            currency = next.currencyCode(), // la misma moneda del año anterior [R-32]
+            timeZone = next.zone().id // y la misma zona del evento [R-33]
         )
     }
 
@@ -994,6 +998,7 @@ class GroupViewModel @Inject constructor(
         locationAddress: String = "", // Dirección exacta del lugar
         locationPlaceName: String = "", // URL de la imagen del lugar
         currency: String? = null, // null = no cambia [R-32]
+        timeZone: String? = null, // null = no cambia [R-33]
     ) {
         viewModelScope.launch {
             _uiState.value = GroupUiState.Loading
@@ -1001,7 +1006,7 @@ class GroupViewModel @Inject constructor(
             repository.angelitoRepository.updateGroup(
                 groupId, adminId, groupName, budget, eventDate, eventTime,
                 description, locationName, locationLatitude, locationLongitude, locationAddress, locationPlaceName,
-                currency
+                currency, timeZone
             )
                 .onSuccess {
                     _uiState.value = GroupUiState.GroupUpdated

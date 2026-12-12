@@ -112,7 +112,7 @@ fun GroupNextStep(
 ) {
     val status = group.displayStatus()
     val action = group.nextAction(status, currentUserId)
-    val countdown = group.eventDate?.takeIf { daysUntilEvent(it) >= 0 }?.let { eventCountdownText(it) }
+    val countdown = group.takeIf { (it.daysUntilEvent() ?: -1) >= 0 }?.countdownText()
     val isParticipant = currentUserId != null && currentUserId in group.participants()
     val isAdmin = currentUserId != null && currentUserId == group.adminId
 
@@ -354,7 +354,7 @@ fun MyAngelitoCard(
  */
 @Composable
 fun AdminEventDayCard(group: AngelitoGroup, onComplete: () -> Unit, onReveal: () -> Unit, modifier: Modifier = Modifier) {
-    val days = group.eventDate?.let { daysUntilEvent(it) } ?: 0
+    val days = group.daysUntilEvent() ?: 0
     NextStepCard(
         label = stringResource(R.string.step_admin_label),
         title = if (days >= 0) stringResource(R.string.admin_day_title_today)

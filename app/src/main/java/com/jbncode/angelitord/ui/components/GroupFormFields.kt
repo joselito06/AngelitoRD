@@ -24,6 +24,13 @@ import androidx.compose.ui.unit.dp
 import com.jbncode.angelitord.R
 import com.jbncode.angelitord.utils.MAX_GROUP_NAME
 import com.jbncode.angelitord.utils.hasEventPassed
+import com.jbncode.angelitord.utils.utcOffsetMinutesOn
+import com.jbncode.angelitord.utils.zoneCity
+import com.jbncode.angelitord.utils.zoneOrDefault
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.sp
 
 /**
  * Campos de Crear y Editar grupo, en el orden del diseño `CrearGrupo`: nombre (con contador),
@@ -44,10 +51,15 @@ fun GroupFormFields(
     onEventDateChange: (Long?) -> Unit,
     eventTime: Int?,
     onEventTimeChange: (Int?) -> Unit,
+    timeZone: String,
+    onTimeZoneChange: (String) -> Unit,
     enabled: Boolean,
     modifier: Modifier = Modifier
 ) {
     var showCurrencies by remember { mutableStateOf(false) }
+    var showZones by remember { mutableStateOf(false) }
+    // El día del evento termina a medianoche en la zona del grupo [R-33]
+    val offset = utcOffsetMinutesOn(eventDate, zoneOrDefault(timeZone))
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         AngelitoTextField(
             value = groupName,
@@ -86,10 +98,33 @@ fun GroupFormFields(
                 onDateChange = onEventDateChange,
                 label = stringResource(R.string.group_form_date),
                 // Al editar un grupo viejo la fecha puede haber pasado [G-03]
-                errorText = if (hasEventPassed(eventDate)) stringResource(R.string.field_date_past) else null,
+                errorText = if (hasEventPassed(eventDate, offsetMinutes = offset)) {
+                    stringResource(R.string.field_date_past)
+                } else null,
                 enabled = enabled,
+                timeZone = timeZone,
                 modifier = Modifier.weight(1f)
             )
+        }
+
+        // "Hora de Santo Domingo" · Cambiar: la zona del evento, sin configurar nada [R-33]
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(top = 0.dp)
+        ) {
+            Text(
+                text = stringResource(R.string.time_zone_label, zoneCity(timeZone)),
+                fontSize = 12.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier
+                    .weight(1f)
+                    .padding(start = 4.dp)
+            )
+            TextButton(onClick = { showZones = true }, enabled = enabled) {
+                Text(stringResource(R.string.time_zone_change), fontSize = 13.sp)
+            }
         }
 
         // Moneda del grupo (todos los miembros la ven igual) y hora del intercambio, opcional:
@@ -119,6 +154,17 @@ fun GroupFormFields(
                 modifier = Modifier.weight(1f)
             )
         }
+    }
+
+    if (showZones) {
+        TimeZonePickerSheet(
+            selected = timeZone,
+            onSelect = {
+                onTimeZoneChange(it)
+                showZones = false
+            },
+            onDismiss = { showZones = false }
+        )
     }
 
     if (showCurrencies) {

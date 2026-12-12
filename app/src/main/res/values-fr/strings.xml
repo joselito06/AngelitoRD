@@ -1036,6 +1036,12 @@
     <string name="validation_name_too_long">Le nom peut avoir jusqu’à %1$d caractères</string>
     <string name="validation_budget_positive">Le budget doit être supérieur à 0</string>
     <string name="validation_date_passed">La date de l’événement est passée</string>
+    <string name="validation_time_zone">Le fuseau horaire de l’événement n’est pas valide</string>
+    <string name="time_zone_label">Heure de %1$s</string>
+    <string name="time_zone_change">Changer</string>
+    <string name="time_zone_title">Fuseau horaire de l’événement</string>
+    <string name="time_zone_search">Chercher une ville ou un fuseau</string>
+    <string name="time_zone_event_time">%1$s heure de %2$s (%3$s chez toi)</string>
 
     <!-- Erreurs du dépôt [UI-07] -->
     <string name="repo_group_not_found">Groupe introuvable</string>

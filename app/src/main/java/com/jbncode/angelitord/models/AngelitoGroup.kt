@@ -40,10 +40,18 @@ data class AngelitoGroup(
     // Moneda del presupuesto, código ISO 4217 ("DOP", "USD", "EUR"). null = grupo viejo:
     // se muestra en RD$ (currencyCode()). Todos los miembros ven esta, no la de su país. [R-32]
     val currency: String? = null,
+    // El día del evento, guardado como la medianoche UTC de esa fecha (así la da el calendario).
     val eventDate: Long? = null,
-    // Hora del evento: minutos desde la medianoche, hora de RD (0 a 1439). null = sin hora.
-    // Va aparte de eventDate, que sigue siendo la medianoche UTC del día. [G-03]
+    // Hora del evento: minutos desde la medianoche, en la zona del grupo (0 a 1439). null = sin
+    // hora. Va aparte de eventDate. [G-03, R-33]
     val eventTime: Int? = null,
+    // Zona horaria IANA del evento ("America/Santo_Domingo"): la del teléfono del admin al crear
+    // o cambiar la fecha, o la que eligió. null = grupo viejo: República Dominicana. [R-33]
+    val timeZone: String? = null,
+    // Diferencia con UTC de esa zona EN LA FECHA DEL EVENTO (con horario de verano), en minutos:
+    // -240 en RD, 60 en Madrid en invierno. firestore.rules la usa para saber cuándo empieza y
+    // termina el día del evento. null = grupo viejo: -240. [R-33]
+    val utcOffsetMinutes: Int? = null,
     val description: String = "",
     val createdAt: Long = System.currentTimeMillis(),
     val revealedAt: Long? = null, // Cuando se revelen los angelitos

@@ -68,6 +68,79 @@ class GroupLifecycleTest {
         assertFalse(drawn.isRevealed())
     }
 
+    // ---- Zona horaria del evento [R-33] ----
+
+    private val hour = TimeUnit.HOURS.toMillis(1)
+    private fun inZone(zone: String, offset: Int) = drawn.copy(timeZone = zone, utcOffsetMinutes = offset)
+
+    @Test
+    fun `el dia del evento empieza y termina a medianoche en la zona del grupo`() {
+        // RD (-240): de event + 4 h a event + 28 h, como antes
+        assertEquals(event + 4 * hour, eventDayStart(event, -240))
+        assertEquals(event + 28 * hour, eventDayEnd(event, -240))
+        // España en invierno (+60): de event - 1 h a event + 23 h
+        assertEquals(event - hour, eventDayStart(event, 60))
+        assertEquals(event + 23 * hour, eventDayEnd(event, 60))
+        // Nueva York (-300): de event + 5 h a event + 29 h
+        assertEquals(event + 5 * hour, eventDayStart(event, -300))
+        assertEquals(event + 29 * hour, eventDayEnd(event, -300))
+    }
+
+    @Test
+    fun `revelar y completar segun la zona del grupo`() {
+        val es = inZone("Europe/Madrid", 60)
+        val ny = inZone("America/New_York", -300)
+        val now = event + 30 * 60_000L // las 12:30 a. m. UTC del 24
+        assertTrue(es.isRevealTime(now)) // en Madrid ya es la 1:30 a. m. del 24
+        assertFalse(drawn.isRevealTime(now)) // en RD todavía es el 23
+        assertFalse(ny.isRevealTime(now))
+        assertTrue(es.canMarkCompleted(now))
+        assertFalse(ny.canMarkCompleted(event + 4 * hour + 30 * 60_000L))
+        assertTrue(ny.canMarkCompleted(event + 5 * hour))
+    }
+
+    @Test
+    fun `el evento termina antes en Espana que en RD y en Nueva York`() {
+        val now = event + 23 * hour + 30 * 60_000L
+        assertTrue(inZone("Europe/Madrid", 60).isEventOver(now))
+        assertFalse(drawn.isEventOver(now))
+        assertFalse(inZone("America/New_York", -300).isEventOver(now))
+        assertTrue(inZone("America/New_York", -300).isEventOver(event + 29 * hour + 1))
+    }
+
+    @Test
+    fun `grupo viejo sin campos usa RD y valores raros tambien`() {
+        assertEquals(-240, drawn.offsetMinutes())
+        assertEquals("America/Santo_Domingo", drawn.zone().id)
+        assertEquals(-240, drawn.copy(utcOffsetMinutes = 900).offsetMinutes())
+        assertEquals("America/Santo_Domingo", drawn.copy(timeZone = "Marte/Base").zone().id)
+    }
+
+    @Test
+    fun `la diferencia con UTC se calcula en la fecha del evento con horario de verano`() {
+        val madrid = java.time.ZoneId.of("Europe/Madrid")
+        val newYork = java.time.ZoneId.of("America/New_York")
+        assertEquals(60, utcOffsetMinutesOn(event, madrid)) // diciembre: invierno
+        val july = Instant.parse("2027-07-15T00:00:00Z").toEpochMilli()
+        assertEquals(120, utcOffsetMinutesOn(july, madrid)) // julio: verano
+        assertEquals(-300, utcOffsetMinutesOn(event, newYork))
+        assertEquals(-240, utcOffsetMinutesOn(july, newYork))
+        assertEquals(-240, utcOffsetMinutesOn(event, java.time.ZoneId.of("America/Santo_Domingo")))
+    }
+
+    @Test
+    fun `la hora del evento en la zona de quien mira`() {
+        val group = drawn.copy(eventTime = 19 * 60, timeZone = "America/Santo_Domingo", utcOffsetMinutes = -240)
+        // En Nueva York (invierno, UTC-5) las 7 p. m. de RD son las 6 p. m.
+        assertEquals("6:00", group.eventTimeInZone(java.time.ZoneId.of("America/New_York"), Locale.US)?.take(4))
+        // Misma zona: no hace falta mostrarla
+        assertEquals(null, group.eventTimeInZone(java.time.ZoneId.of("America/Santo_Domingo"), Locale.US))
+        // Sin hora: nada
+        assertEquals(null, group.copy(eventTime = null).eventTimeInZone(java.time.ZoneId.of("Europe/Madrid"), Locale.US))
+        assertEquals("Santo Domingo", zoneCity("America/Santo_Domingo"))
+        assertEquals("Buenos Aires", zoneCity("America/Argentina/Buenos_Aires"))
+    }
+
     // ---- Repetir el próximo año ----
 
     @Test

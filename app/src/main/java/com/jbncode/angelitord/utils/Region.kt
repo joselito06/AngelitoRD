@@ -7,8 +7,13 @@ import androidx.core.content.edit
 import com.jbncode.angelitord.models.AngelitoGroup
 import java.text.Collator
 import java.text.Normalizer
+import java.time.Instant
+import java.time.ZoneId
+import java.time.ZoneOffset
+import java.time.format.TextStyle
 import java.util.Currency
 import java.util.Locale
+import kotlin.math.abs
 
 /**
  * País elegido en la bienvenida o en Configuración [R-32]. Se guarda solo en el teléfono
@@ -139,6 +144,48 @@ fun currencyOptions(locale: Locale = appLocale()): List<PickerOption> {
         .map { PickerOption(it, currencySymbol(it, locale), currencyName(it, locale), it) }
     val (first, rest) = all.partition { it.code in firstCurrencies }
     return first.sortedBy { firstCurrencies.indexOf(it.code) } + rest.sortedWith(compareBy(collator) { it.title })
+}
+
+/** Zonas de ciudades reales ("America/Santo_Domingo"), sin las técnicas ("Etc/GMT+4", "SystemV/…"). */
+private val zoneRegions = setOf("Africa", "America", "Antarctica", "Asia", "Atlantic", "Australia", "Europe", "Indian", "Pacific")
+
+/** "−4", "+1", "+5:30", "0": diferencia con UTC, corta para la columna de la izquierda. */
+fun shortOffset(offset: ZoneOffset): String {
+    val total = offset.totalSeconds / 60
+    if (total == 0) return "0"
+    val sign = if (total < 0) "−" else "+"
+    val hours = abs(total) / 60
+    val minutes = abs(total) % 60
+    return if (minutes == 0) "$sign$hours" else "$sign$hours:%02d".format(Locale.ROOT, minutes)
+}
+
+/**
+ * Zonas horarias para "Cambiar" en el formulario del grupo [R-33]: la del teléfono primero y
+ * el resto de oeste a este (por diferencia con UTC hoy) y por ciudad. Todo sale del teléfono
+ * (java.time): cero lecturas.
+ */
+fun timeZoneOptions(
+    locale: Locale = appLocale(),
+    phoneZone: String = ZoneId.systemDefault().id,
+    now: Instant = Instant.now()
+): List<PickerOption> {
+    val collator = Collator.getInstance(locale)
+    val all = ZoneId.getAvailableZoneIds()
+        .filter { '/' in it && it.substringBefore('/') in zoneRegions }
+        .map { id ->
+            val zone = ZoneId.of(id)
+            val offset = zone.rules.getOffset(now)
+            Triple(id, offset, zone.getDisplayName(TextStyle.FULL, locale))
+        }
+    val sorted = all.sortedWith(
+        compareBy<Triple<String, ZoneOffset, String>> { it.second.totalSeconds }
+            .thenComparing({ zoneCity(it.first) }, collator)
+    )
+    val options = sorted.map { (id, offset, name) ->
+        PickerOption(id, shortOffset(offset), zoneCity(id), "UTC${shortOffset(offset).takeIf { it != "0" }.orEmpty()} · $name")
+    }
+    val (first, rest) = options.partition { it.code == phoneZone }
+    return first + rest
 }
 
 /** Buscar sin tildes ni mayúsculas ("republica" encuentra "República Dominicana"). */

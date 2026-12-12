@@ -35,6 +35,9 @@ import com.jbncode.angelitord.utils.daysUntilEvent
 import com.jbncode.angelitord.utils.budgetText
 import com.jbncode.angelitord.utils.formatEventDay
 import com.jbncode.angelitord.utils.formatEventTime
+import com.jbncode.angelitord.utils.eventTimeInZone
+import com.jbncode.angelitord.utils.zone
+import com.jbncode.angelitord.utils.zoneCity
 import com.jbncode.angelitord.utils.placeText
 
 /**
@@ -64,9 +67,9 @@ fun EventInfoCard(group: AngelitoGroup, modifier: Modifier = Modifier) {
                         group.eventDate?.let { date ->
                             Fact(
                                 label = stringResource(R.string.info_date),
-                                value = eventDayAndTime(date, group.eventTime),
-                                // Cuenta regresiva antes del evento [V-05]
-                                note = if (daysUntilEvent(date) >= 0) eventCountdownText(date) else null,
+                                value = eventDayAndTime(group) ?: formatEventDay(date),
+                                // Cuenta regresiva antes del evento [V-05], en la zona del grupo [R-33]
+                                note = if ((group.daysUntilEvent() ?: -1) >= 0) group.countdownText() else null,
                                 modifier = Modifier.weight(1f)
                             )
                         }
@@ -142,9 +145,19 @@ fun EventInfoCard(group: AngelitoGroup, modifier: Modifier = Modifier) {
     }
 }
 
-/** "Mié 24 dic · 7:00 p. m.", o solo el día si no hay hora. */
-fun eventDayAndTime(eventDate: Long, eventTime: Int?): String =
-    eventTime?.let { "${formatEventDay(eventDate)} · ${formatEventTime(it)}" } ?: formatEventDay(eventDate)
+/**
+ * "Mié 24 dic · 7:00 p. m.", o solo el día si no hay hora. Si quien mira está en otra zona:
+ * "Mié 24 dic · 7:00 p. m. hora de Santo Domingo (6:00 p. m. tu hora)" [R-33]. null sin fecha.
+ */
+@Composable
+fun eventDayAndTime(group: AngelitoGroup): String? {
+    val date = group.eventDate ?: return null
+    val day = formatEventDay(date)
+    val minutes = group.eventTime ?: return day
+    val time = formatEventTime(minutes)
+    val mine = group.eventTimeInZone() ?: return "$day · $time"
+    return "$day · " + stringResource(R.string.time_zone_event_time, time, zoneCity(group.zone().id), mine)
+}
 
 @Composable
 private fun Fact(label: String, value: String, modifier: Modifier = Modifier, note: String? = null) {

@@ -374,6 +374,7 @@ fun AngelitoDateField(
     supportingText: String? = null,
     errorText: String? = null,
     enabled: Boolean = true,
+    timeZone: String? = null, // zona del evento: hasta cuándo se puede elegir hoy [R-33]
 ) {
     var showPicker by rememberSaveable { mutableStateOf(false) }
 
@@ -393,7 +394,7 @@ fun AngelitoDateField(
     if (showPicker) {
         val state = rememberDatePickerState(
             initialSelectedDateMillis = dateMillis,
-            selectableDates = EventDates // solo de hoy en adelante [G-03]
+            selectableDates = EventDates(timeZone) // solo de hoy en adelante [G-03, R-33]
         )
         DatePickerDialog(
             onDismissRequest = { showPicker = false },

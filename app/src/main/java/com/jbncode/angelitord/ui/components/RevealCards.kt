@@ -33,7 +33,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.jbncode.angelitord.R
 import com.jbncode.angelitord.models.AngelitoGroup
-import com.jbncode.angelitord.utils.canReveal
+import com.jbncode.angelitord.utils.isRevealTime
 import com.jbncode.angelitord.utils.formatEventDate
 
 /**
@@ -43,7 +43,7 @@ import com.jbncode.angelitord.utils.formatEventDate
 @Composable
 fun AdminRevealCard(group: AngelitoGroup, onReveal: () -> Unit, modifier: Modifier = Modifier) {
     val eventDate = group.eventDate
-    val ready = canReveal(eventDate)
+    val ready = group.isRevealTime() // desde que empieza el día en la zona del grupo [R-33]
     Card(
         modifier = modifier.fillMaxWidth(),
         colors = if (ready) CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.tertiaryContainer)

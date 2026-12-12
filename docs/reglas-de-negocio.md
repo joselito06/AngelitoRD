@@ -28,14 +28,22 @@ Leyenda: ✅ ya funciona así · 🔧 existe pero hay que corregirlo · 🆕 por
 "Grupo abierto" = estado `PENDING` o `READY` **y** no bloqueado.
 
 **Marcar como completado** [R-11]:
-1. ✅ Solo el admin, con el grupo `ASSIGNED` o `REVEALED`, con fecha del evento y desde la medianoche de RD de ese día (igual que revelar). Las reglas lo revisan con la hora del servidor (`isMarkingCompleted`).
+1. ✅ Solo el admin, con el grupo `ASSIGNED` o `REVEALED`, con fecha del evento y desde que empieza ese día en la zona del grupo (igual que revelar, R-33). Las reglas lo revisan con la hora del servidor (`isMarkingCompleted`).
 2. ✅ Se guarda `status: COMPLETED`, `completedAt` (hora del servidor) y `wasRevealed` (si ya estaba revelado). No cambia nada más en la misma escritura.
 3. ✅ No se puede deshacer: un grupo `COMPLETED` no vuelve a otro estado, y nadie cambia `wasRevealed` ni `completedAt` después (`completedOk`). Al crear un grupo los dos van vacíos.
 4. ✅ Pasa a Archivados y cualquier miembro puede salir, igual que con los 7 días (sección 7).
 5. ✅ Si se completó después de revelar (`wasRevealed: true`), todos siguen viendo quién le regaló a quién. Si se completó sin revelar, cada uno sigue viendo solo su propia asignación: las reglas no dejan decir `wasRevealed: true` si no estaba revelado.
 6. ✅ **Repetir el próximo año** (solo el admin, grupo completado): crea un grupo nuevo con el mismo nombre (con el año siguiente si lo tenía), presupuesto, moneda, hora, descripción y lugar, y la fecha un año después. **Sin miembros:** cada uno vuelve a entrar con el código nuevo y el admin acepta (E-07); nadie se agrega a un grupo sin pedirlo.
 
-**Hora del evento:** `eventTime` = minutos desde la medianoche, hora de RD (0 a 1439), opcional. Va aparte de `eventDate` (que sigue siendo la medianoche UTC del día). Las reglas solo aceptan un número entero en ese rango o nada (`isEventTimeOk`).
+**Hora del evento:** `eventTime` = minutos desde la medianoche, en la zona del grupo (0 a 1439), opcional. Va aparte de `eventDate` (que sigue siendo la medianoche UTC del día). Las reglas solo aceptan un número entero en ese rango o nada (`isEventTimeOk`).
+
+**Zona horaria del evento [R-33]:** cada grupo usa la zona de su evento, sin que nadie configure nada.
+- Al crear el grupo o cambiar la fecha se guardan `timeZone` (zona IANA del teléfono del admin, por ejemplo `"America/Santo_Domingo"`) y `utcOffsetMinutes` (la diferencia con UTC de esa zona **en la fecha del evento**, con horario de verano: -240 en RD, 60 en Madrid en invierno y 120 en verano, -300 en Nueva York en invierno). En el formulario, debajo de la fecha, sale "Hora de Santo Domingo" con **Cambiar** para elegir otra zona.
+- **Inicio del día del evento** = `eventDate - utcOffsetMinutes × 60000`; **fin** = inicio + 24 h. Con eso se decide revelar y completar (desde el inicio), disolver y reclamar la administración (hasta el fin), la fecha válida al crear o editar y los recordatorios (9:00 en la zona del grupo).
+- **Grupos viejos** sin los campos: se toman como RD (-240), que da lo mismo de antes (inicio = `eventDate` + 4 h, fin = + 28 h). Sus campos solo se escriben si el admin cambia la fecha o la zona.
+- Si quien mira está en otra zona, la hora se muestra con la del grupo y entre paréntesis la suya: "7:00 p. m. hora de Santo Domingo (6:00 p. m. tu hora)". "¡Es hoy!" y la cuenta regresiva usan la fecha de hoy en la zona del grupo.
+- Las reglas: `utcOffsetMinutes` es opcional, entero entre -720 y 840 (`isUtcOffsetOk`); `timeZone` es opcional, hasta 64 caracteres de letras, números y `_ + / -` (`isTimeZoneOk`); si cambian la fecha o la diferencia, el nuevo día no puede haber terminado. Solo el admin las cambia (`editedDetailsOk`).
+- Los 7 días para completar solo (sección 7) siguen contando desde `eventDate`, sin la zona.
 
 **Moneda del grupo [R-32]:** `currency` = código ISO 4217 (`"DOP"`, `"USD"`, `"EUR"`…), opcional. Al crear, la app propone la del país elegido en el teléfono (RD$, US$, €, R$, MX$ o la que da `java.util.Currency`) y el creador la puede cambiar; el admin la puede editar después. Todos los miembros ven la moneda del grupo, no la de su país. Los grupos viejos sin el campo se muestran en RD$. Las reglas solo aceptan 3 letras mayúsculas o que no exista (`isCurrencyOk`, al crear y en `editedDetailsOk`); igual que `isValidCurrency` en `utils/Region.kt`. El país del usuario **no** va a Firestore: se guarda solo en el teléfono.
 
@@ -140,7 +148,7 @@ Las tres condiciones se validan en `firestore.rules` con la hora del servidor (`
 5. ✅ El admin puede **disolver** el sorteo y volver a sortear cuando quiera. Se borran las asignaciones en la misma operación. [S-06]
    - ✅ Antes de confirmar, la app le dice cuántos miembros ya vieron su angelito. [S-07]
    - ✅ Los miembros se enteran con la revisión periódica en el teléfono (sección 11). [N-06]
-   - ✅ No se puede disolver después de la fecha del evento. El día termina a la medianoche de República Dominicana. [S-08]
+   - ✅ No se puede disolver después de la fecha del evento. El día termina a la medianoche en la zona del grupo (sección 2, R-33). [S-08]
    - ✅ Al disolver, se quitan del grupo los usuarios anonimizados ("Usuario eliminado"): solo seguían ahí para no romper el ciclo. Si quedan menos de 3, el grupo vuelve a `PENDING`. Las reglas solo dejan **quitar** miembros al disolver, nunca agregar. [S-12]
    - ✅ Al disolver, `isLocked` vuelve al valor de `lockedBeforeDraw` y ese campo se borra en la misma operación (sección 4.3). [R-12, reemplaza S-13]
      - Las reglas exigen que, al sortear, `lockedBeforeDraw` sea el bloqueo real de antes; al disolver, que `isLocked` sea ese valor y el campo desaparezca; y que nadie lo cambie en otro momento ni al crear el grupo.
@@ -170,7 +178,7 @@ Las tres condiciones se validan en `firestore.rules` con la hora del servidor (`
    - Está en el documento del grupo y todos los miembros la reciben por igual, para que el acceso no dependa del sorteo y no revele quién le regala a quién.
    - Por eso **no es secreta**: con una app modificada, otro miembro podría leerla.
 4. ✅ En `REVEALED` todos ven la lista completa de quién le regaló a quién. [V-02]
-   - Solo el admin revela, después de confirmar, y solo desde el **día del evento** (desde la medianoche de República Dominicana, con la hora del servidor). Sin fecha del evento no se puede revelar.
+   - Solo el admin revela, después de confirmar, y solo desde el **día del evento** (desde la medianoche en la zona del grupo, R-33, con la hora del servidor). Sin fecha del evento no se puede revelar.
    - Las reglas lo exigen porque en `REVEALED` cualquier miembro lee todas las asignaciones: revelar antes de tiempo dejaría al admin ver el sorteo completo. Antes de V-02 las reglas no lo impedían.
    - Al revelar no cambia nada más del grupo, y ya no se vuelve a `ASSIGNED` ni se disuelve.
    - ⚠️ **Riesgo aceptado:** el admin puede cambiar la fecha del evento a hoy (G-05) y revelar enseguida. Es el mismo admin que organiza; si hace falta, se puede exigir más adelante una fecha fijada antes del sorteo.
@@ -206,7 +214,7 @@ Cómo se entera cada persona:
 
 1. ✅ **Dentro de la app:** avisos en la pantalla principal y en el grupo. Hecho para el sorteo ("¡Ya se hizo el sorteo! Mira tu angelito"), las solicitudes y la transferencia de administración. Lo ya visto se guarda en el teléfono.
 2. ✅ **Revisión periódica en el teléfono:** WorkManager, cada ~12 horas y solo con internet, lee una vez los grupos del usuario (1 lectura por grupo, mínimo 1) y, si se hizo o se disolvió un sorteo o llegaron solicitudes o la administración de un grupo, muestra una **notificación local** que abre la app. Quien mandó una solicitud gasta 1 lectura más por cada una sin respuesta. No lee nada si no hay sesión, si el usuario apagó las notificaciones o si no hay permiso. Lo que el usuario ya vio en la app no se vuelve a avisar. [N-01, N-06, P-03]
-3. ✅ **Recordatorios del evento:** notificaciones locales **7 días y 1 día antes**, a las **9:00 a. m. hora del teléfono**, programadas con WorkManager. [N-08]
+3. ✅ **Recordatorios del evento:** notificaciones locales **7 días y 1 día antes**, a las **9:00 a. m. en la zona del grupo** (los grupos viejos sin zona, a las 9:00 del teléfono), programadas con WorkManager. [N-08, R-33]
    - Salen de los grupos que la app ya tiene (la lista en vivo y la revisión periódica): **0 lecturas**.
    - Se reprograman si cambia la fecha, el nombre del grupo o la zona horaria del teléfono; se cancelan si la persona sale, la sacan o el grupo se elimina (en cuanto la app o la revisión periódica lo ven).
    - Respetan el ajuste de notificaciones de la app y el permiso del teléfono (se revisan al momento de avisar). Al cerrar sesión o eliminar la cuenta se cancelan todos.

@@ -240,9 +240,9 @@ private fun NextActionMessage(group: AngelitoGroup, action: NextAction) {
         NextAction.FINISHED -> stringResource(R.string.next_finished)
     }
     // Antes del intercambio, la cuenta regresiva como recordatorio [V-05]
-    val countdown = group.eventDate
-        ?.takeIf { action == NextAction.SEE_ANGELITO || action == NextAction.PREPARE_GIFT }
-        ?.let { eventCountdownText(it) }
+    val countdown = group
+        .takeIf { action == NextAction.SEE_ANGELITO || action == NextAction.PREPARE_GIFT }
+        ?.countdownText()
 
     Row(
         modifier = Modifier.semantics(mergeDescendants = true) {},

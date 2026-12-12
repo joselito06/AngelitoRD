@@ -73,11 +73,11 @@ fun AngelitoGroup.nextAction(
         GroupStatus.READY -> if (isAdmin) NextAction.DRAW_AS_ADMIN else NextAction.WAIT_FOR_DRAW
         GroupStatus.ASSIGNED -> when {
             // Quien solo organiza no tiene angelito [S-10]; el día del evento revela igual
-            !isParticipant(userId) -> if (isAdmin && canReveal(eventDate, now)) NextAction.REVEAL_AS_ADMIN
+            !isParticipant(userId) -> if (isAdmin && isRevealTime(now)) NextAction.REVEAL_AS_ADMIN
                 else NextAction.ORGANIZER_ONLY
             // Primero su propio angelito; después, el día del evento, revelar [V-02]
             !hasViewed -> NextAction.SEE_ANGELITO
-            isAdmin && canReveal(eventDate, now) -> NextAction.REVEAL_AS_ADMIN
+            isAdmin && isRevealTime(now) -> NextAction.REVEAL_AS_ADMIN
             else -> NextAction.PREPARE_GIFT
         }
         GroupStatus.REVEALED -> NextAction.SEE_REVEAL
