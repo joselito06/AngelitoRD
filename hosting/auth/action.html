@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<!--
+  Página de acciones de Firebase Authentication [R-35]: restablecer contraseña, verificar el correo,
+  confirmar un correo nuevo y recuperar el correo anterior. Los correos llevan aquí con
+  ?mode=…&oobCode=…&apiKey=…&lang=… (URL de acción personalizada en cada plantilla de la consola).
+  Textos en action.js (5 idiomas según lang); colores y medidas de docs/diseno/README.md.
+-->
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="color-scheme" content="light dark">
+  <title>Angelito RD</title>
+  <link rel="stylesheet" href="/auth/action.css">
+  <script type="module" src="/auth/action.js"></script>
+</head>
+<body>
+  <main class="page">
+    <header class="brand">
+      <span class="brand-mark" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="28" height="28"><path fill="currentColor" d="M20 7h-2.18A3 3 0 0 0 12 3.76 3 3 0 0 0 6.18 7H4a2 2 0 0 0-2 2v2a1 1 0 0 0 1 1h1v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7h1a1 1 0 0 0 1-1V9a2 2 0 0 0-2-2Zm-5-2a1 1 0 1 1 0 2h-2V6a1 1 0 0 1 1-1Zm-6 0a1 1 0 0 1 1 1v1H9a1 1 0 0 1 0-2Zm2 14H6v-7h5Zm0-9H4V9h7Zm7 9h-5v-7h5Zm2-9h-7V9h7Z"/></svg>
+      </span>
+      <span class="brand-name">Angelito RD</span>
+    </header>
+
+    <section class="card" aria-live="polite">
+      <!-- Cargando -->
+      <div id="loading" class="state">
+        <span class="spinner" aria-hidden="true"></span>
+        <p id="loading-text" class="support"></p>
+      </div>
+
+      <!-- Contraseña nueva (mode=resetPassword) -->
+      <form id="reset-form" class="state" hidden novalidate>
+        <h1 id="reset-title" class="title"></h1>
+        <p id="reset-account" class="support"></p>
+
+        <div class="field" id="password-field">
+          <label for="password" id="password-label" class="field-label"></label>
+          <div class="field-box">
+            <svg class="field-icon" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M18 8h-1V6a5 5 0 0 0-10 0v2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V10a2 2 0 0 0-2-2ZM9 6a3 3 0 0 1 6 0v2H9Zm9 14H6V10h12Zm-6-3a2 2 0 1 0 0-4 2 2 0 0 0 0 4Z"/></svg>
+            <input id="password" name="password" type="password" autocomplete="new-password"
+                   minlength="8" maxlength="128" required aria-describedby="password-support">
+            <button type="button" id="toggle-password" class="field-action">
+              <svg id="icon-show" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M12 5C6.5 5 2.7 9.4 1.5 12c1.2 2.6 5 7 10.5 7s9.3-4.4 10.5-7C21.3 9.4 17.5 5 12 5Zm0 12a5 5 0 1 1 0-10 5 5 0 0 1 0 10Zm0-8a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"/></svg>
+              <svg id="icon-hide" viewBox="0 0 24 24" width="24" height="24" aria-hidden="true" hidden><path fill="currentColor" d="M2.8 2.8 1.4 4.2l3.1 3.1A12.6 12.6 0 0 0 1.5 12c1.2 2.6 5 7 10.5 7 1.9 0 3.6-.5 5.1-1.3l2.7 2.7 1.4-1.4ZM12 17a5 5 0 0 1-4.6-7l1.6 1.6a3 3 0 0 0 3.4 3.4l1.6 1.6c-.6.3-1.3.4-2 .4Zm0-12c-1.6 0-3 .4-4.3 1l2.2 2.2A5 5 0 0 1 16.8 15l2.6 2.6A12.5 12.5 0 0 0 22.5 12C21.3 9.4 17.5 5 12 5Zm.3 4.1 2.6 2.6A3 3 0 0 0 12.3 9Z"/></svg>
+            </button>
+          </div>
+          <p id="password-support" class="field-support"></p>
+        </div>
+
+        <button type="submit" id="save" class="btn-primary"></button>
+      </form>
+
+      <!-- Resultado (éxito o error) -->
+      <div id="result" class="state" hidden>
+        <span id="result-icon" class="result-icon" aria-hidden="true">
+          <svg id="icon-ok" viewBox="0 0 24 24" width="32" height="32"><path fill="currentColor" d="m9.5 16.2-4.2-4.2-1.4 1.4 5.6 5.6 11-11-1.4-1.4Z"/></svg>
+          <svg id="icon-error" viewBox="0 0 24 24" width="32" height="32" hidden><path fill="currentColor" d="M11 15h2v2h-2Zm0-8h2v6h-2Zm1-5a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 18a8 8 0 1 1 0-16 8 8 0 0 1 0 16Z"/></svg>
+        </span>
+        <h1 id="result-title" class="title"></h1>
+        <p id="result-text" class="support"></p>
+        <p id="result-note" class="note" hidden></p>
+        <div class="actions">
+          <button type="button" id="retry" class="btn-primary" hidden></button>
+          <a id="open-app" class="btn-primary" hidden></a>
+          <button type="button" id="secondary" class="btn-text" hidden></button>
+        </div>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

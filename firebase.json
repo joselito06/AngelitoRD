@@ -13,12 +13,26 @@
     "ignore": ["**/node_modules/**"],
     "appAssociation": "NONE",
     "rewrites": [
-      { "source": "/j/**", "destination": "/index.html" }
+      { "source": "/j/**", "destination": "/index.html" },
+      { "source": "/auth/action", "destination": "/auth/action.html" }
     ],
     "headers": [
       {
         "source": "/.well-known/assetlinks.json",
         "headers": [{ "key": "Content-Type", "value": "application/json" }]
+      },
+      {
+        "source": "/auth/**",
+        "headers": [
+          {
+            "key": "Content-Security-Policy",
+            "value": "default-src 'none'; script-src 'self' https://www.gstatic.com; style-src 'self'; img-src 'self' data:; connect-src 'self' https://identitytoolkit.googleapis.com https://securetoken.googleapis.com; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+          },
+          { "key": "X-Frame-Options", "value": "DENY" },
+          { "key": "X-Content-Type-Options", "value": "nosniff" },
+          { "key": "Referrer-Policy", "value": "strict-origin-when-cross-origin" },
+          { "key": "Cache-Control", "value": "no-cache" }
+        ]
       }
     ]
   }

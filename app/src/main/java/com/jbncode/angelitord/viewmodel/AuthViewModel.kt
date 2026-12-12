@@ -23,6 +23,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withTimeoutOrNull
 import com.google.firebase.FirebaseTooManyRequestsException
+import com.jbncode.angelitord.utils.LanguageManager
 import com.jbncode.angelitord.utils.hasPassword
 import java.time.LocalDate
 import javax.inject.Inject
@@ -58,12 +59,21 @@ class AuthViewModel @Inject constructor(
     private fun FirebaseUser?.needsVerification(): Boolean =
         this != null && hasPassword() && !isEmailVerified
 
+    /**
+     * Antes de CADA correo de Firebase Auth (verificación, restablecer contraseña, cambio de
+     * correo): el correo y el enlace (parámetro lang de hosting/auth/action.html) en el idioma
+     * que la persona tiene ahora en la app. [R-35]
+     */
+    private fun useAppLanguageForEmails() {
+        firebaseAuth.setLanguageCode(LanguageManager.emailLanguageTag(context))
+    }
+
     /** Volver a mandar el correo de verificación. */
     fun resendVerificationEmail() {
         val user = firebaseAuth.currentUser ?: return
         viewModelScope.launch {
             _verificationNotice.value = try {
-                firebaseAuth.setLanguageCode("es")
+                useAppLanguageForEmails()
                 user.sendEmailVerification().await()
                 str(R.string.verify_sent, user.email.orEmpty())
             } catch (_: FirebaseTooManyRequestsException) {
@@ -284,10 +294,10 @@ class AuthViewModel @Inject constructor(
                     // users/{uid} para llenar memberNames [P-01]
                     unitOfWork.angelitoRepository.setAuthDisplayName(name)
 
-                    // Correo de verificación, en español. Si falla no impide entrar: el
-                    // aviso de la pantalla principal tiene "Reenviar" [C-12]
+                    // Correo de verificación, en el idioma de la app [R-35]. Si falla no impide
+                    // entrar: el aviso de la pantalla principal tiene "Reenviar" [C-12]
                     runCatching {
-                        firebaseAuth.setLanguageCode("es")
+                        useAppLanguageForEmails()
                         result.user!!.sendEmailVerification().await()
                     }.onFailure { Log.w(TAG, "No se pudo enviar la verificación", it) }
                     _needsEmailVerification.value = true
@@ -358,7 +368,8 @@ class AuthViewModel @Inject constructor(
                     return@launch
                 }
 
-                // Enviar correo de recuperación
+                // Enviar correo de recuperación, en el idioma de la app [R-35]
+                useAppLanguageForEmails()
                 firebaseAuth.sendPasswordResetEmail(email).await()
                 _authState.value = AuthState.PasswordResetSent(str(R.string.auth_reset_sent, email))
                 //_authState.value = AuthState.Success("Email de recuperación enviado. Revisa tu bandeja de entrada")

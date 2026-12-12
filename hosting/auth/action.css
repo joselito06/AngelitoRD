@@ -1,0 +1,211 @@
+/* Colores del tema "Navidad clásica" (docs/diseno/README.md). 1 px = 1 dp. [R-35] */
+:root {
+  --primary: #A8102A;
+  --on-primary: #FFFFFF;
+  --primary-container: #FFDADB;
+  --on-primary-container: #40000A;
+  --secondary: #1B6B3A;
+  --secondary-container: #A6F4B5;
+  --on-secondary-container: #00210C;
+  --error: #BA1A1A;
+  --error-container: #FFDAD6;
+  --on-error-container: #410002;
+  --background: #FFF8F6;
+  --surface: #FFF8F6;
+  --on-surface: #231919;
+  --on-surface-variant: #534343;
+  --outline: #857372;
+  --card: #FFF0EF;          /* surfaceContainerLow */
+  --card-border: #EBD6D5;
+  --text-action: #8C0A22;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --primary: #FFB3B6;
+    --on-primary: #680017;
+    --primary-container: #8C0A22;
+    --on-primary-container: #FFDADB;
+    --secondary: #8AD79A;
+    --secondary-container: #005228;
+    --on-secondary-container: #A6F4B5;
+    --error: #FFB4AB;
+    --error-container: #93000A;
+    --on-error-container: #FFDAD6;
+    --background: #1A1111;
+    --surface: #1A1111;
+    --on-surface: #F1DEDD;
+    --on-surface-variant: #D8C1C0;
+    --outline: #A08C8B;
+    --card: #231919;
+    --card-border: #3A2C2C;
+    --text-action: #FFB3B6;
+  }
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html, body { margin: 0; }
+body {
+  min-height: 100vh;
+  background: var(--background);
+  color: var(--on-surface);
+  font-family: Roboto, system-ui, -apple-system, "Segoe UI", sans-serif;
+  font-size: 14px;
+  line-height: 20px;
+  -webkit-text-size-adjust: 100%;
+}
+
+.page {
+  max-width: 600px;          /* formularios con ancho máximo de 600 dp */
+  margin: 0 auto;
+  padding: 32px 16px 48px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.brand-mark {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+.brand-name { font-size: 22px; line-height: 28px; font-weight: 500; }
+
+/* Tarjeta tonal (R-13) */
+.card {
+  background: var(--card);
+  border: 1px solid var(--card-border);
+  border-radius: 16px;
+  padding: 24px 16px;
+}
+
+.state { display: flex; flex-direction: column; gap: 16px; }
+#loading, #result { align-items: center; text-align: center; }
+
+.title { margin: 0; font-size: 20px; line-height: 28px; font-weight: 500; }
+.support { margin: 0; color: var(--on-surface-variant); font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }
+.support strong { color: var(--on-surface); font-weight: 500; }
+.note {
+  margin: 0;
+  padding: 12px 16px;
+  border-radius: 12px;
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+  overflow-wrap: anywhere;
+}
+
+/* Campo estilo A: AngelitoTextField (R-05) */
+.field { display: flex; flex-direction: column; gap: 6px; text-align: left; }
+.field-label { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--on-surface-variant); }
+.field-box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 52px;
+  padding: 0 4px 0 12px;
+  background: var(--surface);
+  border: 1px solid var(--outline);
+  border-radius: 12px;
+}
+.field-icon { flex: none; color: var(--on-surface-variant); }
+.field-box input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--on-surface);
+  font: inherit;
+  font-size: 16px;
+}
+.field-action {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--on-surface-variant);
+  cursor: pointer;
+}
+.field-action:focus-visible { outline: 2px solid var(--primary); }
+.field-support { margin: 0; font-size: 12px; line-height: 16px; color: var(--on-surface-variant); }
+
+/* Con foco: 2 dp primary; con error: 2 dp error (padding compensado para no mover el texto) */
+.field:focus-within .field-label { color: var(--primary); }
+.field:focus-within .field-box { border: 2px solid var(--primary); padding-left: 11px; padding-right: 3px; }
+.field.has-error .field-label,
+.field.has-error .field-support { color: var(--error); }
+.field.has-error .field-box { border: 2px solid var(--error); padding-left: 11px; padding-right: 3px; }
+
+/* Botón principal: 52 dp, píldora, primary, ancho completo */
+.actions { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.btn-primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 52px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 26px;
+  background: var(--primary);
+  color: var(--on-primary);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+.btn-primary:disabled { opacity: .6; cursor: default; }
+.btn-primary:focus-visible, .btn-text:focus-visible { outline: 2px solid var(--on-surface); outline-offset: 2px; }
+
+/* Acción secundaria: botón de texto de 44 dp */
+.btn-text {
+  height: 44px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 22px;
+  background: transparent;
+  color: var(--text-action);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 500;
+  cursor: pointer;
+}
+.btn-text:disabled { opacity: .6; cursor: default; }
+
+.result-icon {
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+}
+.result-icon.is-error { background: var(--error-container); color: var(--on-error-container); }
+
+.spinner {
+  width: 40px;
+  height: 40px;
+  border: 4px solid var(--primary-container);
+  border-top-color: var(--primary);
+  border-radius: 50%;
+  animation: spin 1s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 3s; } }

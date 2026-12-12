@@ -12,7 +12,7 @@
     },
     "angelitord-120de": {
       "hosting": {
-        "invite": ["angelitord"]
+        "invite": ["angelitord", "angelitord-120de"]
       }
     }
   }

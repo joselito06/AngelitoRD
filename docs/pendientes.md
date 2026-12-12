@@ -7,6 +7,9 @@ Claude Agent: lee este archivo al terminar cada fase y recuérdale al dueño los
       (empieza con `e45d96a2`). Hacerlo cuando termine el rediseño y la fase 4, antes de publicar.
 - [ ] Confirmar App Check en la app de producción: Play Integrity configurado y, cuando las métricas
       muestren casi todo verificado, activar "Aplicar" para Firestore.
+- [ ] Correos de Authentication con página propia [R-35]: app web registrada, clave web restringida, Hosting
+      desplegado y URL de acción en las plantillas, en dev y prod (`docs/pendientes-consola.md`, paso 4).
+      Si se activa App Check "Aplicar" para Authentication, antes agregar reCAPTCHA a `hosting/auth/action.js`.
 - [ ] SHA-256 de producción en `hosting/.well-known/assetlinks.json` (hoy está en ceros) y desplegar Hosting.
 - [ ] Publicar la política de privacidad en Firebase Hosting y poner ese enlace en Google Play. Las páginas ya
       están en `hosting/privacidad.html` y `hosting/terminos.html`: falta `firebase deploy --only hosting --project prod`

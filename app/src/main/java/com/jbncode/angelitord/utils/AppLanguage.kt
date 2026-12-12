@@ -66,6 +66,18 @@ object LanguageManager {
         return AppLanguage.fromTag(fromAppCompat.ifBlank { savedTag(context) })
     }
 
+    /**
+     * Idioma de los correos de Firebase Authentication y de la página hosting/auth/action.html
+     * (parámetro lang del enlace) [R-35]: el elegido en la app; con "Según el teléfono", el del
+     * teléfono si es uno de los 5 y si no español.
+     */
+    fun emailLanguageTag(context: Context): String {
+        val chosen = current(context)
+        if (chosen != AppLanguage.SYSTEM) return chosen.tag
+        val phone = AppLanguage.fromTag(Resources.getSystem().configuration.locales[0].toLanguageTag())
+        return (if (phone == AppLanguage.SYSTEM) AppLanguage.SPANISH else phone).tag
+    }
+
     /** Elegir idioma. Se aplica sin reiniciar la app. */
     fun set(context: Context, language: AppLanguage) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit { putString(KEY_TAG, language.tag) }
