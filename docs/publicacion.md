@@ -106,19 +106,26 @@ Haz el paso 5 completo contra **angelitord-dev**, con una clave de cuenta de ser
 
 ---
 
-### 0.5 Enlaces de invitación: Firebase Hosting [E-03]
+### 0.5 Enlaces de invitación: Firebase Hosting [E-03, R-38]
 
-La página y `assetlinks.json` están en `hosting/`. Hazlo **antes** de publicar la app (paso 2), porque Android verifica el dominio al instalarla.
+La página, `assetlinks.json`, la política, los términos y la página de los correos (`auth/action`) están en `hosting/`. Hazlo **antes** de publicar la app (paso 2), porque Android verifica el dominio al instalarla.
 
-**a) Crear el sitio de prod** (una sola vez):
+**a) Dominios** (ya hecho, pasos en `docs/dominio.md`):
 
-```powershell
-firebase hosting:sites:create angelitord --project prod
-```
+| | Sitio de Hosting | Dominio propio (enlaces nuevos) | También responde |
+| --- | --- | --- | --- |
+| prod | `angelitord-120de` | `angelitoklk.com` | `angelitord-120de.web.app` |
+| dev | `angelitord-dev` | `dev.angelitoklk.com` | `angelitord-dev.web.app` (host viejo, sigue en el manifiesto de dev) |
 
-Si el nombre está ocupado o el plan no lo permite, usa el sitio que ya trae el proyecto: cambia `angelitord.web.app` por `angelitord-120de.web.app` en `app/build.gradle.kts` (sabor `prod`) y `angelitord` por `angelitord-120de` en `targets` de `.firebaserc`.
+Los dos dominios de cada proyecto sirven los mismos archivos, así que un solo `assetlinks.json` vale para ambos. El host de los enlaces sale de `app/build.gradle.kts` (`inviteHost`, y `inviteHostOld` para el viejo). En prod no hay host viejo: el sitio `angelitord` nunca existió.
 
-**b) Huella SHA-256 de Google Play:** Play Console → Angelito KLK → **Firma de apps de Play** (suele estar en *Integridad de la app* o en *Configuración*; también sirve el buscador de la consola). Copia la huella **SHA-256** del **certificado de la clave de firma de la app**, no la de la clave de subida. En `hosting/.well-known/assetlinks.json`, reemplaza con ella los ceros de `com.jbncode.angelitord`.
+Páginas (con `cleanUrls` en `firebase.json`, `/privacidad.html` redirige a `/privacidad`):
+
+- Política de privacidad (la que va en Google Play): `https://angelitoklk.com/privacidad`
+- Términos: `https://angelitoklk.com/terminos`
+- Acciones de los correos: `https://angelitoklk.com/auth/action` (dev: `https://dev.angelitoklk.com/auth/action`)
+
+**b) Huella SHA-256 de Google Play:** Play Console → Angelito KLK → **Configuración → Integridad de la app → Firma de apps** (también sirve el buscador de la consola). Copia la huella **SHA-256** del **certificado de la clave de firma de la app**, no la de la clave de subida. En `hosting/.well-known/assetlinks.json`, primer bloque (`"package_name": "com.jbncode.angelitord"`), reemplaza con ella la línea de ceros `00:00:…:00` dentro de `sha256_cert_fingerprints`. Luego despliega Hosting en prod (paso c). Si también quieres probar enlaces con un APK de release firmado por ti, agrega la huella de la clave de subida como segunda línea de esa lista.
 
 La otra huella es la de depuración de esta computadora, para probar la app dev. En otra computadora cambia. Para verla:
 
@@ -135,8 +142,9 @@ firebase deploy --only hosting --project prod
 
 **d) Comprobar:**
 
-- `https://angelitord.web.app/.well-known/assetlinks.json` muestra el archivo con tu huella.
-- `https://angelitord.web.app/j/K7PQX4` muestra el código y el botón de Google Play.
+- `https://angelitoklk.com/.well-known/assetlinks.json` (y `https://dev.angelitoklk.com/...`) muestra el archivo con tu huella.
+- `https://angelitoklk.com/j/K7PQX4` muestra el código y el botón de Google Play.
+- `https://angelitoklk.com/privacidad`, `/terminos` y `/auth/action` abren (sin dominio conectado, prueba lo mismo en `https://angelitord-120de.web.app/...`).
 - Con la app instalada (para dev, agrega `.dev` al paquete), el dominio debe salir como `verified`:
 
 ```powershell

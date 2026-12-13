@@ -213,7 +213,8 @@ document.documentElement.lang = AUTH_LANGUAGE[lang];
 history.replaceState(null, "", location.pathname);
 
 // ---------------------------------------------------------------- Enlace para abrir la app
-const isDev = location.hostname.startsWith("angelitord-dev");
+// dev: dev.angelitoklk.com o angelitord-dev.web.app / .firebaseapp.com [R-38]
+const isDev = location.hostname.startsWith("dev.") || location.hostname.startsWith("angelitord-dev");
 const APP_PACKAGE = isDev ? "com.jbncode.angelitord.dev" : "com.jbncode.angelitord";
 const PLAY_URL = "https://play.google.com/store/apps/details?id=com.jbncode.angelitord";
 

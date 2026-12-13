@@ -22,22 +22,24 @@ Hazlos en prod (angelitord-120de) y en dev.
       la clave que coincide con `apiKey` de la app web (suele llamarse "Browser key (auto created by Firebase)").
       **No toques la clave de Android.**
       - Restricciones de aplicaciones → **Sitios web**:
-        `https://angelitord-120de.web.app/*`, `https://angelitord-120de.firebaseapp.com/*`,
-        `https://angelitord.web.app/*`, `https://angelitord.firebaseapp.com/*`
+        `https://angelitoklk.com/*`, `https://angelitord-120de.web.app/*`, `https://angelitord-120de.firebaseapp.com/*`
+        (si ya estaban `angelitord.web.app` o `angelitord.firebaseapp.com`, bórralos: ese sitio no existe) [R-38]
       - Restricciones de API → Restringir clave → **Identity Toolkit API** y **Token Service API**.
-      - En dev, lo mismo con `https://angelitord-dev.web.app/*` y `https://angelitord-dev.firebaseapp.com/*`.
+      - En dev, lo mismo con `https://dev.angelitoklk.com/*`, `https://angelitord-dev.web.app/*` y
+        `https://angelitord-dev.firebaseapp.com/*`.
+      - Authentication → Configuración → **Dominios autorizados**: agrega `angelitoklk.com` (dev: `dev.angelitoklk.com`).
       - Los cambios tardan hasta 5 minutos.
 
    c) **Desplegar Hosting:** `firebase deploy --only hosting --project dev` (y luego `--project prod`).
-      En prod el destino `invite` despliega en `angelitord` y en `angelitord-120de`: si todavía no creaste el
-      sitio `angelitord` (docs/publicacion.md, 0.5 a), créalo o quítalo de `.firebaserc`, o el despliegue falla.
-      Comprueba que `https://angelitord-120de.web.app/auth/action` muestra "Este enlace ya no sirve" (sin parámetros).
+      En prod el destino `invite` despliega solo en `angelitord-120de` (desplegado el 13 dic 2026 en dev y prod).
+      Comprueba que `https://angelitoklk.com/auth/action` muestra "Este enlace ya no sirve" (sin parámetros).
 
    d) **URL de acción en las plantillas:** Authentication → **Plantillas** → abre cualquier plantilla
       (Verificación de dirección de correo, Restablecimiento de contraseña, Cambio de dirección de correo) → ✏️ →
       abajo, **Personalizar URL de acción** →
-      - prod: `https://angelitord-120de.web.app/auth/action`
-      - dev: `https://angelitord-dev.web.app/auth/action`
+      - prod: `https://angelitoklk.com/auth/action`
+      - dev: `https://dev.angelitoklk.com/auth/action`
+      (con el dominio todavía sin conectar, sirve `https://angelitord-120de.web.app/auth/action`)
       → Guardar. La URL es la misma para todas las plantillas: revísalo abriendo las otras.
 
    e) **Idioma:** la app manda el idioma en cada correo. Firebase traduce las plantillas que no cambiaste; si

@@ -61,7 +61,7 @@ Leyenda: ✅ ya funciona así · 🔧 existe pero hay que corregirlo · 🆕 por
 ### 4.1 Código e invitación
 1. ✅ Cada grupo tiene un **código corto de 6 caracteres** (ej. `K7P-QX4`), sin caracteres que se confunden (0/O, 1/I/L). Se guarda en `invite_codes/{código}` apuntando al grupo, con la vista previa. Los grupos viejos lo reciben cuando el admin los abre. [E-02]
    - ✅ Solo los **miembros** pueden leer el grupo. Con el código se ve la vista previa y se manda una solicitud (sección 4.2).
-2. ✅ El código se comparte como **enlace** (`angelitord.web.app/j/K7PQX4`) que abre la app, o una página con el botón de Google Play si no la tiene. No se usa Firebase Dynamic Links. [E-03]
+2. ✅ El código se comparte como **enlace** (`angelitoklk.com/j/K7PQX4`) que abre la app, o una página con el botón de Google Play si no la tiene. No se usa Firebase Dynamic Links. [E-03]
 3. ✅ El grupo muestra al admin un **código QR** del enlace, en la pantalla "Invitar al grupo" (con el código, WhatsApp, otra app, copiar enlace y código nuevo). Con el grupo bloqueado no se muestra el QR. [E-04, R-10]
    - ✅ Quien quiere entrar lo **escanea desde la app** con Google Code Scanner (Google Play services): **no pide permiso de cámara** y la imagen se procesa en el teléfono. Acepta el enlace o el código de 6 caracteres y abre la vista previa. También sirve la cámara del teléfono (abre el enlace). [R-10]
 4. ✅ El mensaje de invitación lleva primero el enlace y luego el código. [E-16]

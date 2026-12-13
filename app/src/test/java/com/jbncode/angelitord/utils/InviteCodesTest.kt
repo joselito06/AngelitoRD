@@ -47,11 +47,13 @@ class InviteCodesTest {
 
     @Test
     fun `lee el codigo de un enlace de invitacion`() {
-        assertEquals("K7PQX4", InviteCodes.fromLink("https://angelitord.web.app/j/K7PQX4"))
-        assertEquals("K7PQX4", InviteCodes.fromLink("https://angelitord.web.app/j/k7p-qx4?x=1"))
-        assertEquals("K7PQX4", InviteCodes.findIn("Entra aquí: https://angelitord.web.app/j/K7PQX4"))
-        assertNull(InviteCodes.fromLink("https://angelitord.web.app/j/K7PQX4ZZ"))
-        assertNull(InviteCodes.fromLink("https://angelitord.web.app/"))
+        assertEquals("K7PQX4", InviteCodes.fromLink("https://angelitoklk.com/j/K7PQX4"))
+        assertEquals("K7PQX4", InviteCodes.fromLink("https://dev.angelitoklk.com/j/k7p-qx4?x=1"))
+        assertEquals("K7PQX4", InviteCodes.findIn("Entra aquí: https://angelitoklk.com/j/K7PQX4"))
+        // Los enlaces viejos ya compartidos también se leen (QR o portapapeles) [R-38]
+        assertEquals("K7PQX4", InviteCodes.fromLink("https://angelitord-dev.web.app/j/K7PQX4"))
+        assertNull(InviteCodes.fromLink("https://angelitoklk.com/j/K7PQX4ZZ"))
+        assertNull(InviteCodes.fromLink("https://angelitoklk.com/"))
     }
 
     @Test

@@ -10,10 +10,11 @@ Claude Agent: lee este archivo al terminar cada fase y recuérdale al dueño los
 - [ ] Correos de Authentication con página propia [R-35]: app web registrada, clave web restringida, Hosting
       desplegado y URL de acción en las plantillas, en dev y prod (`docs/pendientes-consola.md`, paso 4).
       Si se activa App Check "Aplicar" para Authentication, antes agregar reCAPTCHA a `hosting/auth/action.js`.
-- [ ] SHA-256 de producción en `hosting/.well-known/assetlinks.json` (hoy está en ceros) y desplegar Hosting.
-- [ ] Publicar la política de privacidad en Firebase Hosting y poner ese enlace en Google Play. Las páginas ya
-      están en `hosting/privacidad.html` y `hosting/terminos.html`: falta `firebase deploy --only hosting --project prod`
-      y poner `https://angelitord.web.app/privacidad.html` en Play Console.
+- [ ] Política de privacidad en Google Play: ya está desplegada (13 dic 2026); falta poner
+      `https://angelitoklk.com/privacidad` en Play Console (y `/terminos` si la ficha lo pide) [R-38].
+- [ ] SHA-256 de la firma de Play en `hosting/.well-known/assetlinks.json` (`docs/publicacion.md`, 0.5 b) y
+      volver a desplegar Hosting en prod. Restringir la clave web también para angelitoklk.com
+      (`docs/pendientes-consola.md`, 4 b) [R-38].
 - [x] Un solo correo de soporte en toda la app: `AppInfo.SUPPORT_EMAIL` (soporte@angelitoklk.com).
 - [ ] Nombre nuevo "Angelito KLK" fuera del código [R-37]: crear el buzón soporte@angelitoklk.com (la app,
       la política y los términos ya lo muestran) y cambiar el nombre en Play Console (ficha de la tienda),

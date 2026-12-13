@@ -52,18 +52,19 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- Enlaces de invitación https://angelitord.web.app/j/K7PQX4 [E-03].
-                 El dominio sale de build.gradle.kts y se verifica con assetlinks.json -->
+            <!-- Enlaces de invitación https://angelitoklk.com/j/K7PQX4 [E-03, R-38].
+                 Los hosts salen de build.gradle.kts: el nuevo y el viejo (dev: angelitord-dev.web.app,
+                 para los enlaces ya compartidos; en prod es el mismo). Se verifican con assetlinks.json -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
 
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
 
-                <data
-                    android:scheme="https"
-                    android:host="${inviteHost}"
-                    android:pathPrefix="/j/" />
+                <data android:scheme="https" />
+                <data android:host="${inviteHost}" />
+                <data android:host="${inviteHostOld}" />
+                <data android:pathPrefix="/j/" />
             </intent-filter>
         </activity>
 

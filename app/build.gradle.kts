@@ -60,9 +60,11 @@ android {
             versionNameSuffix = "-dev"
             resValue("string", "app_name", "Angelito KLK (Dev)")
 
-            // Dominio de los enlaces de invitación [E-03]. Debe coincidir con .firebaserc
-            val inviteHost = "angelitord-dev.web.app"
+            // Dominio de los enlaces de invitación nuevos [E-03, R-38]: Hosting de dev (.firebaserc).
+            // El host viejo sigue en el manifiesto para que abran los enlaces ya compartidos.
+            val inviteHost = "dev.angelitoklk.com"
             manifestPlaceholders["inviteHost"] = inviteHost
+            manifestPlaceholders["inviteHostOld"] = "angelitord-dev.web.app"
             buildConfigField("String", "INVITE_HOST", "\"$inviteHost\"")
         }
         create("prod") {
@@ -70,8 +72,10 @@ android {
             // Mantiene el applicationId original: com.jbncode.angelitord
             resValue("string", "app_name", "Angelito KLK")
 
-            val inviteHost = "angelitord.web.app"
+            // En prod no hay enlaces viejos que conservar: un solo host [R-38]
+            val inviteHost = "angelitoklk.com"
             manifestPlaceholders["inviteHost"] = inviteHost
+            manifestPlaceholders["inviteHostOld"] = inviteHost
             buildConfigField("String", "INVITE_HOST", "\"$inviteHost\"")
         }
     }

@@ -12,6 +12,7 @@
     "public": "hosting",
     "ignore": ["**/node_modules/**"],
     "appAssociation": "NONE",
+    "cleanUrls": true,
     "rewrites": [
       { "source": "/j/**", "destination": "/index.html" },
       { "source": "/auth/action", "destination": "/auth/action.html" }
