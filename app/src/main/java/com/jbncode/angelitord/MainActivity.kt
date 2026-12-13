@@ -30,6 +30,7 @@ import androidx.compose.material.icons.filled.Group
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.*
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -426,9 +427,15 @@ fun AngelitoApp(
         // en teléfono, el detalle se abre en su propia pantalla (group_detail).
         composable("home") {
             val navigator = rememberListDetailPaneScaffoldNavigator<String>()
+            // En adaptive 1.1+ navegar es suspend (anima el cambio de panel)
+            val paneScope = rememberCoroutineScope()
+            val openDetail: (String) -> Unit = { id ->
+                paneScope.launch { navigator.navigateTo(ListDetailPaneScaffoldRole.Detail, id) }
+            }
+            val closeDetail: () -> Unit = { paneScope.launch { navigator.navigateBack() } }
             val twoPane = navigator.scaffoldDirective.maxHorizontalPartitions > 1
-            val selectedId = navigator.currentDestination?.content
-            BackHandler(twoPane && navigator.canNavigateBack()) { navigator.navigateBack() }
+            val selectedId = navigator.currentDestination?.contentKey
+            BackHandler(twoPane && navigator.canNavigateBack()) { closeDetail() }
             // Al plegar con un grupo abierto, sigue abierto a pantalla completa
             LaunchedEffect(twoPane) {
                 if (!twoPane && selectedId != null) {
@@ -450,7 +457,7 @@ fun AngelitoApp(
                         navController.navigate("join_group")
                     },
                     onGroupClick = { groupId ->
-                        if (twoPane) navigator.navigateTo(ListDetailPaneScaffoldRole.Detail, groupId)
+                        if (twoPane) openDetail(groupId)
                         else navController.navigate("group_detail/$groupId")
                     },
                     onNavigateToProfile = {
@@ -484,9 +491,9 @@ fun AngelitoApp(
                                     viewModel = groupViewModel,
                                     isHidden = userInfo?.hiddenGroups?.contains(groupId) == true,
                                     onHiddenChange = { profileViewModel.setGroupHidden(groupId, it) },
-                                    onNavigateBack = { navigator.navigateBack() },
+                                    onNavigateBack = closeDetail,
                                     onNavigateToEdit = { navController.navigate("edit_group/$groupId") },
-                                    onOpenGroup = { navigator.navigateTo(ListDetailPaneScaffoldRole.Detail, it) },
+                                    onOpenGroup = openDetail,
                                     onNavigateToInvite = { navController.navigate("invite/$groupId") }
                                 )
                             }

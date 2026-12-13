@@ -56,6 +56,8 @@
     <string name="scan_failed">No se pudo abrir el escáner. Revisa que Google Play services esté al día o escribe el código.</string>
     <string name="join_or_type">o escribe el código</string>
     <string name="join_use_copied">Usar el código copiado</string>
+    <string name="join_paste_code">Pegar código</string>
+    <string name="join_paste_none">No hay un código de invitación copiado</string>
     <!-- %1$s = organizador, %2$s = "6 miembros" -->
     <string name="join_preview_admin_members">Organiza %1$s · %2$s</string>
     <string name="join_preview_exchange">Intercambio: %1$s</string>

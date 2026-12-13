@@ -8,16 +8,14 @@ espressoCore = "3.7.0"
 lifecycleRuntimeKtx = "2.10.0"
 activityCompose = "1.8.0"
 coreSplashscreen = "1.2.0"
-composeBom = "2024.09.00"
-adaptive = "1.0.0"
+composeBom = "2026.02.01" # ui, foundation y material3 de la misma familia (foundation 1.10) [R-36]
+adaptive = "1.2.0" # la que pide material3 1.4 del BOM
 services = "4.4.2"
 firebaseBom = "33.1.1"
 crashlytics = "3.0.2"
 daggerHilt = "2.60.1"
 daggerHiltCompose = "1.0.0"
-iconsExtended = "1.7.6"
 navigation = "2.8.7"
-foundation = "1.9.4"
 maplibre = "13.8.0"
 workRuntime = "2.12.0"
 zxing = "3.5.4"
@@ -64,12 +62,12 @@ firebase-appcheck-debug = { module = "com.google.firebase:firebase-appcheck-debu
 
 
 navigation-compose = { module = "androidx.navigation:navigation-compose", version.ref = "navigation" }
-icons-extended = { module = "androidx.compose.material:material-icons-extended", version.ref = "iconsExtended" }
+icons-extended = { module = "androidx.compose.material:material-icons-extended" } # versión del BOM
 
 dagger-hilt = { module= "com.google.dagger:hilt-android", version.ref = "daggerHilt" }
 dagger-hilt-compiler = { module = "com.google.dagger:hilt-android-compiler", version.ref = "daggerHilt" }
 dagger-hilt-compose = { module = "androidx.hilt:hilt-navigation-compose", version.ref = "daggerHiltCompose" }
-androidx-compose-foundation = { group = "androidx.compose.foundation", name = "foundation", version.ref = "foundation" }
+androidx-compose-foundation = { group = "androidx.compose.foundation", name = "foundation" }
 
 # Mapa gratis y sin clave: MapLibre + estilos de OpenFreeMap [R-20]
 maplibre-android = { module = "org.maplibre.gl:android-sdk", version.ref = "maplibre" }

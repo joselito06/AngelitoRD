@@ -57,6 +57,8 @@
     <string name="scan_failed">Não foi possível abrir o leitor. Verifique se o Google Play Services está atualizado ou digite o código.</string>
     <string name="join_or_type">ou digite o código</string>
     <string name="join_use_copied">Usar o código copiado</string>
+    <string name="join_paste_code">Colar código</string>
+    <string name="join_paste_none">Não há um código de convite copiado</string>
     <string name="join_preview_admin_members">Organizado por %1$s · %2$s</string>
     <string name="join_preview_exchange">Troca: %1$s</string>
     <string name="join_request_hint_named">%1$s vai receber seu pedido e a gente avisa quando você for aceito</string>

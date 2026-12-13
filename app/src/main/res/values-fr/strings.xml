@@ -57,6 +57,8 @@
     <string name="scan_failed">Impossible d’ouvrir le scanner. Vérifie que les services Google Play sont à jour, ou saisis le code.</string>
     <string name="join_or_type">ou saisis le code</string>
     <string name="join_use_copied">Utiliser le code copié</string>
+    <string name="join_paste_code">Coller le code</string>
+    <string name="join_paste_none">Aucun code d\'invitation copié</string>
     <string name="join_preview_admin_members">Organisé par %1$s · %2$s</string>
     <string name="join_preview_exchange">Échange : %1$s</string>
     <string name="join_request_hint_named">%1$s recevra ta demande et on te préviendra quand tu seras accepté</string>

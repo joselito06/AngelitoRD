@@ -12,15 +12,20 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
 import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.outlined.ContentPaste
 import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.platform.Clipboard
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -37,6 +42,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -53,13 +59,14 @@ import com.jbncode.angelitord.utils.scanInviteQr
 import com.jbncode.angelitord.viewmodel.GroupUiState
 import com.jbncode.angelitord.viewmodel.GroupViewModel
 import com.jbncode.angelitord.viewmodel.JoinPreviewState
+import android.content.Context
 import kotlinx.coroutines.launch
 
 /**
  * Unirme a un grupo (diseño `Unirse`) [E-05, E-06, E-07, R-10]:
  * - Escanear el QR con Google Code Scanner: sin permiso de cámara; acepta el enlace o el código.
  * - O escribir el código en 6 casillas (mayúsculas automáticas, ignora guiones y espacios).
- * - "Usar el código copiado" si hay uno en el portapapeles.
+ * - "Usar el código copiado" si hay uno en el portapapeles, y "Pegar código" siempre [R-36].
  * - Con los 6 caracteres, la vista previa del grupo (1 lectura) y "Solicitar unirme".
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -75,7 +82,7 @@ fun JoinGroupScreen(
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val focusManager = LocalFocusManager.current
-    val clipboard = LocalClipboardManager.current
+    val clipboard = LocalClipboard.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val preview by viewModel.joinPreview.collectAsStateWithLifecycle()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -86,7 +93,7 @@ fun JoinGroupScreen(
     var clipboardCode by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) {
         viewModel.clearJoinPreview()
-        clipboardCode = clipboard.getText()?.text?.let { InviteCodes.findIn(it) }
+        clipboardCode = clipboard.readText(context)?.let { InviteCodes.findIn(it) }
     }
 
     // Llegó desde un enlace o un QR escaneado con la cámara: llenar el código [E-03]
@@ -123,6 +130,15 @@ fun JoinGroupScreen(
                 viewModel.resetState()
             }
             else -> {}
+        }
+    }
+
+    val pasteNone = stringResource(R.string.join_paste_none)
+    // "Pegar código": acepta el código (con o sin guion), un enlace o el mensaje completo [R-36]
+    val pasteFromClipboard: () -> Unit = {
+        scope.launch {
+            val pasted = clipboard.readText(context)?.let(::codeFromPastedText)
+            if (pasted != null) code = pasted else snackbarHostState.showSnackbar(pasteNone)
         }
     }
 
@@ -185,17 +201,25 @@ fun JoinGroupScreen(
                 modifier = Modifier.align(Alignment.CenterHorizontally)
             )
 
-            // El código detectado al abrir, o lo que haya en el portapapeles
+            // El código detectado al abrir; si no hay, "Pegar código" lee el portapapeles al tocarlo [R-36]
             val detected = clipboardCode
-            if ((detected != null && detected != code) || code.isEmpty()) {
+            if (detected != null && detected != code) {
                 PasteButton(
-                    onClick = {
-                        val fromClipboard = detected ?: clipboard.getText()?.text
-                            ?.let { InviteCodes.findIn(it) ?: InviteCodes.normalize(it) }
-                        fromClipboard?.let { code = it }
-                    },
+                    onClick = { code = detected },
                     modifier = Modifier.align(Alignment.CenterHorizontally)
                 )
+            } else {
+                TextButton(
+                    onClick = pasteFromClipboard,
+                    enabled = uiState !is GroupUiState.Loading,
+                    modifier = Modifier
+                        .align(Alignment.CenterHorizontally)
+                        .heightIn(min = 48.dp)
+                ) {
+                    Icon(Icons.Outlined.ContentPaste, null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(stringResource(R.string.join_paste_code), fontSize = 14.sp, fontWeight = FontWeight.Medium)
+                }
             }
 
             // Vista previa del grupo [E-06]
@@ -277,6 +301,24 @@ private fun ScanCard(enabled: Boolean, onScan: () -> Unit) {
     }
 }
 
+/** Texto del portapapeles (o null si está vacío o no es texto). */
+private suspend fun Clipboard.readText(context: Context): String? =
+    getClipEntry()?.clipData
+        ?.takeIf { it.itemCount > 0 }
+        ?.getItemAt(0)
+        ?.coerceToText(context)
+        ?.toString()
+        ?.takeIf { it.isNotBlank() }
+
+/**
+ * Código dentro de lo que pegó la persona: enlace de invitación, mensaje completo o el
+ * código solo ("k7p qx4"). Solo normaliza textos cortos, para no inventar un código
+ * con las letras de un mensaje cualquiera.
+ */
+private fun codeFromPastedText(text: String): String? =
+    InviteCodes.findIn(text)
+        ?: InviteCodes.normalize(text).takeIf { InviteCodes.isValid(it) && text.trim().length <= 12 }
+
 /** "Usar el código copiado": botón pequeño tonal. */
 @Composable
 private fun PasteButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -298,6 +340,11 @@ private fun PasteButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
 /**
  * Un solo campo de texto (para que pegar funcione) dibujado como 6 casillas K 7 P – Q X 4:
  * 42×54 dp, radio 12, borde 1.5 dp `outline`; la casilla actual con 2 dp `primary`.
+ *
+ * El campo real (`innerTextField`) se coloca encima de las casillas, invisible: tiene que
+ * estar en pantalla para que el menú de copiar/pegar sepa dónde mostrarse [R-36].
+ * El `TextFieldValue` vive en el estado (no se crea en cada recomposición) para no perder
+ * la selección ni el menú de pegar.
  */
 @Composable
 private fun CodeBoxesField(
@@ -307,16 +354,26 @@ private fun CodeBoxesField(
     modifier: Modifier = Modifier
 ) {
     val focusRequester = remember { FocusRequester() }
-    val colors = MaterialTheme.colorScheme
     // Las letras no crecen con la letra del teléfono: deben caber 6 casillas en 360 dp [UI-08]
     val charSize = with(LocalDensity.current) { 22.dp.toSp() }
 
+    var fieldValue by remember { mutableStateOf(TextFieldValue(code, TextRange(code.length))) }
+    // El código cambió desde fuera (QR, enlace, "Pegar código"): poner el cursor al final
+    LaunchedEffect(code) {
+        if (fieldValue.text != code) fieldValue = TextFieldValue(code, TextRange(code.length))
+    }
+
     val label = stringResource(R.string.join_code_field)
     BasicTextField(
-        value = TextFieldValue(code, selection = TextRange(code.length)),
-        onValueChange = { onCodeChange(InviteCodes.normalize(it.text)) },
+        value = fieldValue,
+        onValueChange = { new ->
+            val normalized = InviteCodes.normalize(new.text)
+            fieldValue = if (normalized == new.text) new else TextFieldValue(normalized, TextRange(normalized.length))
+            if (normalized != code) onCodeChange(normalized)
+        },
         enabled = enabled,
         singleLine = true,
+        cursorBrush = SolidColor(Color.Transparent),
         keyboardOptions = KeyboardOptions(
             capitalization = KeyboardCapitalization.Characters,
             keyboardType = KeyboardType.Ascii,
@@ -326,39 +383,55 @@ private fun CodeBoxesField(
         modifier = modifier
             .focusRequester(focusRequester)
             .semantics { contentDescription = label },
-        decorationBox = {
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                repeat(InviteCodes.LENGTH) { index ->
-                    if (index == 3) {
-                        Box(
-                            Modifier
-                                .padding(horizontal = 2.dp)
-                                .size(width = 10.dp, height = 2.dp)
-                                .background(colors.outline)
-                                .clearAndSetSemantics {}
-                        )
-                    }
-                    val isCurrent = index == code.length
-                    val shape = RoundedCornerShape(12.dp)
-                    Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier
-                            .size(width = 42.dp, height = 54.dp)
-                            .clip(shape)
-                            .background(colors.surfaceContainerLowest)
-                            .border(if (isCurrent) 2.dp else 1.5.dp, if (isCurrent) colors.primary else colors.outline, shape)
-                    ) {
-                        Text(
-                            text = code.getOrNull(index)?.toString().orEmpty(),
-                            fontSize = charSize,
-                            fontWeight = FontWeight.Medium,
-                            color = colors.onSurface
-                        )
-                    }
+        decorationBox = { innerTextField ->
+            Box {
+                CodeBoxes(code = code, charSize = charSize)
+                // El campo real, del tamaño de las casillas pero invisible
+                Box(
+                    Modifier
+                        .matchParentSize()
+                        .alpha(0f)
+                ) {
+                    innerTextField()
                 }
             }
         }
     )
+}
+
+@Composable
+private fun CodeBoxes(code: String, charSize: TextUnit) {
+    val colors = MaterialTheme.colorScheme
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
+        repeat(InviteCodes.LENGTH) { index ->
+            if (index == 3) {
+                Box(
+                    Modifier
+                        .padding(horizontal = 2.dp)
+                        .size(width = 10.dp, height = 2.dp)
+                        .background(colors.outline)
+                        .clearAndSetSemantics {}
+                )
+            }
+            val isCurrent = index == code.length
+            val shape = RoundedCornerShape(12.dp)
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier
+                    .size(width = 42.dp, height = 54.dp)
+                    .clip(shape)
+                    .background(colors.surfaceContainerLowest)
+                    .border(if (isCurrent) 2.dp else 1.5.dp, if (isCurrent) colors.primary else colors.outline, shape)
+            ) {
+                Text(
+                    text = code.getOrNull(index)?.toString().orEmpty(),
+                    fontSize = charSize,
+                    fontWeight = FontWeight.Medium,
+                    color = colors.onSurface
+                )
+            }
+        }
+    }
 }
 
 /** Vista previa del grupo antes de pedir entrar (diseño `Unirse`). */
