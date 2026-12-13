@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ícono de la pantalla de arranque [R-39]: la etiqueta blanca con aro negro.
+     El sistema lo dibuja en 240 dp y solo se ve el círculo central de 160 dp; con 25 % de margen
+     la etiqueta ocupa 120 dp y queda entera dentro del círculo (también el aro). -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:drawable="@drawable/splash_tag"
+    android:inset="25%" />

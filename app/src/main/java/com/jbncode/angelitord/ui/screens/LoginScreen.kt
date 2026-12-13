@@ -3,7 +3,6 @@ package com.jbncode.angelitord.ui.screens
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -25,7 +24,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -77,6 +75,7 @@ import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jbncode.angelitord.R
+import com.jbncode.angelitord.ui.components.AngelitoLogo
 import com.jbncode.angelitord.ui.components.AngelitoTextField
 import com.jbncode.angelitord.ui.components.ForgotPasswordDialog
 import com.jbncode.angelitord.ui.components.GoogleSignInButton
@@ -302,40 +301,18 @@ fun LoginScreen(
     }
 }
 
-/** Logo de 44 dp con el regalo, nombre de la app y frase. */
+/** Logo horizontal de la marca [R-39] y frase debajo. */
 @Composable
 private fun AuthHeader(tagline: String?) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            modifier = Modifier
-                .size(44.dp)
-                .clip(RoundedCornerShape(14.dp))
-                .background(MaterialTheme.colorScheme.primary),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                painter = painterResource(R.drawable.ic_gift),
-                contentDescription = stringResource(R.string.common_logo_description),
-                tint = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier.size(26.dp)
-            )
-        }
-        Spacer(modifier = Modifier.width(12.dp))
-        Column {
-            Text(
-                text = stringResource(R.string.app_name),
-                fontSize = 22.sp,
-                lineHeight = 28.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-            if (tagline != null) Text(
-                text = tagline,
-                fontSize = 13.sp,
-                lineHeight = 18.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-        }
+    Column {
+        AngelitoLogo(height = 52.dp)
+        if (tagline != null) Text(
+            text = tagline,
+            fontSize = 13.sp,
+            lineHeight = 18.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 6.dp)
+        )
     }
 }
 

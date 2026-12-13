@@ -73,7 +73,7 @@ fun AppTopBarWithLogo(
 ) {
     TopAppBar(
         title = {
-            AngelitoLogo(animated = true)
+            AngelitoLogo()
         },
         navigationIcon = {
             if (onNavigationClick != null && navigationIcon != null) {

@@ -1,43 +1,105 @@
 <!DOCTYPE html>
+<!--
+  Página de los enlaces de invitación /j/CÓDIGO [R-39]. Si la app está instalada y el enlace verificado,
+  Android abre la app directo y esta página no se ve. Colores del tema de la app (los mismos de
+  hosting/auth/action.css); logo de docs/diseno/logo.
+-->
 <html lang="es">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
+  <meta name="color-scheme" content="light dark">
   <meta property="og:title" content="Te invitaron a un Angelito">
   <meta property="og:description" content="Abre el enlace con la app Angelito KLK para entrar al grupo.">
   <title>Angelito KLK</title>
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/img/favicon-192.png">
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
   <style>
-    :root { color-scheme: light dark; }
+    :root {
+      --primary: #A8102A; --on-primary: #FFFFFF; --text-action: #8C0A22;
+      --background: #FFF8F6; --on-surface: #231919; --on-surface-variant: #534343;
+      --outline: #857372; --card: #FFF0EF; --card-border: #EBD6D5;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --primary: #FFB3B6; --on-primary: #680017; --text-action: #FFB3B6;
+        --background: #1A1111; --on-surface: #F1DEDD; --on-surface-variant: #D8C1C0;
+        --outline: #A08C8B; --card: #231919; --card-border: #3A2C2C;
+      }
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html, body { margin: 0; }
     body {
-      margin: 0; min-height: 100vh; display: grid; place-items: center;
-      font-family: system-ui, sans-serif; line-height: 1.5; text-align: center;
+      min-height: 100vh; display: grid; place-items: center;
+      background: var(--background); color: var(--on-surface);
+      font: 16px/1.5 Roboto, system-ui, -apple-system, "Segoe UI", sans-serif;
+      -webkit-text-size-adjust: 100%;
     }
-    main { max-width: 24rem; padding: 1.5rem; }
-    #code { font: 700 2.25rem ui-monospace, monospace; user-select: all; margin: .25rem 0 1.5rem; }
-    a {
-      display: block; padding: 1rem; border-radius: .75rem;
-      background: #b3261e; color: #fff; font-weight: 700; text-decoration: none;
+    main { width: 100%; max-width: 420px; padding: 32px 16px 40px; text-align: center; }
+    .brand img { display: block; height: 72px; width: auto; margin: 0 auto 28px; }
+    h1 { font-size: 24px; line-height: 32px; font-weight: 500; margin: 0 0 20px; }
+    .card {
+      background: var(--card); border: 1px solid var(--card-border); border-radius: 16px;
+      padding: 20px 16px; margin-bottom: 24px;
     }
+    .label { margin: 0; color: var(--on-surface-variant); font-size: 14px; line-height: 20px; }
+    #code {
+      margin: 4px 0 0; font: 700 40px/48px ui-monospace, "Roboto Mono", monospace;
+      letter-spacing: 2px; user-select: all;
+    }
+    .actions { display: flex; flex-direction: column; gap: 12px; }
+    .btn {
+      display: flex; align-items: center; justify-content: center; min-height: 52px; padding: 0 24px;
+      border-radius: 999px; font-size: 16px; font-weight: 500; text-decoration: none;
+    }
+    .btn-primary { background: var(--primary); color: var(--on-primary); }
+    .btn-outline { border: 1px solid var(--outline); color: var(--text-action); }
+    .btn:focus-visible { outline: 2px solid var(--on-surface); outline-offset: 2px; }
+    .hint { margin: 20px 0 0; color: var(--on-surface-variant); font-size: 14px; line-height: 20px; }
   </style>
 </head>
 <body>
   <main>
+    <header class="brand">
+      <picture>
+        <source srcset="/img/logo-oscuro.png" media="(prefers-color-scheme: dark)">
+        <img src="/img/logo.png" width="170" height="72" alt="Angelito KLK">
+      </picture>
+    </header>
     <h1>Te invitaron a un Angelito</h1>
-    <div id="invite" hidden>
-      <p>Código del grupo:</p>
+    <div id="invite" class="card" hidden>
+      <p class="label">Código del grupo</p>
       <p id="code"></p>
     </div>
-    <a href="https://play.google.com/store/apps/details?id=com.jbncode.angelitord">Descargar en Google Play</a>
-    <p>Cuando la instales, vuelve a tocar el enlace de la invitación o escribe el código en “Unirse a Grupo”.</p>
+    <div class="actions">
+      <a id="open-app" class="btn btn-primary" hidden>Abrir en Angelito KLK</a>
+      <a id="play" class="btn btn-outline" href="https://play.google.com/store/apps/details?id=com.jbncode.angelitord">Descargar en Google Play</a>
+    </div>
+    <p class="hint">Cuando la instales, vuelve a tocar el enlace de la invitación o escribe el código en “Unirse a Grupo”.</p>
   </main>
   <script>
     // /j/K7PQX4 -> K7P-QX4 (mismos caracteres que InviteCodes.ALPHABET en la app)
     const match = location.pathname.toUpperCase().match(/^\/J\/([A-HJKMNP-Z2-9]{3})-?([A-HJKMNP-Z2-9]{3})\/?$/);
+    const play = document.getElementById("play");
     if (match) {
       document.getElementById("code").textContent = match[1] + "-" + match[2];
       document.getElementById("invite").hidden = false;
+      // Solo en Android: intent:// abre la app con el mismo enlace; si no está instalada, Chrome va a Google Play
+      if (/Android/i.test(navigator.userAgent)) {
+        const isDev = location.hostname.startsWith("dev.") || location.hostname.startsWith("angelitord-dev");
+        const pkg = isDev ? "com.jbncode.angelitord.dev" : "com.jbncode.angelitord";
+        const open = document.getElementById("open-app");
+        open.href = "intent://" + location.host + "/j/" + match[1] + match[2] +
+          "#Intent;scheme=https;package=" + pkg +
+          ";S.browser_fallback_url=" + encodeURIComponent(play.href) + ";end";
+        open.hidden = false;
+      }
     }
+    // Sin el botón de abrir, Google Play es la acción principal
+    if (document.getElementById("open-app").hidden) play.className = "btn btn-primary";
   </script>
 </body>
 </html>

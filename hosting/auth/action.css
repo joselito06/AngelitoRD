@@ -63,23 +63,13 @@ body {
   padding: 32px 16px 48px;
 }
 
+/* Logo horizontal (hosting/img; el de texto blanco en modo oscuro) [R-39] */
 .brand {
   display: flex;
-  align-items: center;
   justify-content: center;
-  gap: 12px;
   margin-bottom: 24px;
 }
-.brand-mark {
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  background: var(--primary-container);
-  color: var(--on-primary-container);
-}
-.brand-name { font-size: 22px; line-height: 28px; font-weight: 500; }
+.brand img { display: block; height: 56px; width: auto; }
 
 /* Tarjeta tonal (R-13) */
 .card {

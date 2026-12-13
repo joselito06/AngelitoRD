@@ -4,7 +4,6 @@ import android.content.res.Resources
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -12,14 +11,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.CardGiftcard
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -38,7 +35,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -46,6 +42,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.jbncode.angelitord.R
+import com.jbncode.angelitord.ui.components.AngelitoLogo
 import com.jbncode.angelitord.ui.components.AngelitoTextField
 import com.jbncode.angelitord.ui.components.CountryPickerSheet
 import com.jbncode.angelitord.ui.components.LanguagePickerDialog
@@ -143,17 +140,8 @@ fun WelcomeContent(
                     .verticalScroll(rememberScrollState()),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Logo como en la Introducción: cuadrado primary con el regalo (decorativo)
-                Box(
-                    contentAlignment = Alignment.Center,
-                    modifier = Modifier
-                        .padding(top = 32.dp)
-                        .size(96.dp)
-                        .background(colors.primary, RoundedCornerShape(30.dp))
-                        .clearAndSetSemantics {}
-                ) {
-                    Icon(Icons.Default.CardGiftcard, null, tint = colors.onPrimary, modifier = Modifier.size(52.dp))
-                }
+                // Logo horizontal de la marca [R-39]
+                AngelitoLogo(height = 88.dp, modifier = Modifier.padding(top = 32.dp))
                 Spacer(Modifier.height(28.dp))
                 Text(
                     text = stringResource(R.string.welcome_title),

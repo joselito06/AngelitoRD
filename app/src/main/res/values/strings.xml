@@ -425,8 +425,6 @@
     <string name="menu_stat_groups">Grupos</string>
     <string name="menu_stat_angelito" translatable="false">Angelito</string>
     <string name="common_menu">Menú</string>
-    <string name="logo_angelito" translatable="false">Angelito</string>
-    <string name="logo_rd" translatable="false">" KLK"</string>
 
     <!-- Crear y editar grupo [UI-07] -->
     <string name="create_title">Crear grupo de Angelito</string>

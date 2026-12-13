@@ -5,6 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Política de privacidad · Angelito KLK</title>
   <meta name="description" content="Qué datos usa Angelito KLK, para qué y quién los ve.">
+  <link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="/img/favicon-192.png">
+  <link rel="apple-touch-icon" href="/img/apple-touch-icon.png">
   <!-- Mismo texto que privacy_* en app/src/main/res/values/strings.xml. Si cambias uno, cambia el otro
        y AppInfo.LEGAL_LAST_UPDATED. -->
   <style>
@@ -29,11 +32,19 @@
     .updated { color: var(--muted); font-size: .875rem; margin: 0 0 1.5rem; }
     .card { background: var(--card); color: var(--on-card); border-radius: 16px; padding: 1rem 1.25rem; }
     .card p { margin: .25rem 0 0; }
+    .brand { display: block; margin: 0 0 1.5rem; }
+    .brand img { display: block; height: 48px; width: auto; }
     footer { border-top: 1px solid var(--line); margin-top: 2.5rem; padding-top: 1rem; color: var(--muted); font-size: .875rem; }
   </style>
 </head>
 <body>
   <main>
+    <header class="brand">
+      <picture>
+        <source srcset="/img/logo-oscuro.png" media="(prefers-color-scheme: dark)">
+        <img src="/img/logo.png" width="113" height="48" alt="Angelito KLK">
+      </picture>
+    </header>
     <h1>Política de privacidad</h1>
     <p class="updated">Última actualización: 13 de diciembre de 2026</p>
 

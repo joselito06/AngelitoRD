@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ícono de las notificaciones [R-39]: silueta blanca de la etiqueta (ic_launcher_monochrome_432.png).
+     Coordenadas en píxeles de esa imagen de 432 px; el grupo recorta la parte con dibujo.
+     Huecos (evenOdd): el agujero del aro y el regalo (caja con contorno y lazo). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="216"
+    android:viewportHeight="216">
+    <group
+        android:translateX="-102.5"
+        android:translateY="-118.5">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M207,134 Q216,125 228,131 L262,155 Q268,160 268,170 L267,212 L217,318 Q211,327 201,321 L117,276 Q108,271 112,263 L155,176 Q158,170 163,166 Z
+                M219,161 a8,8 0 1,0 16,0 a8,8 0 1,0 -16,0 Z
+                M176.1,206.9 L221.6,232.1 L205.1,261.8 L159.6,236.6 Z
+                M179.6,219.1 L191,225.4 L183.2,239.4 L171.8,233.1 Z
+                M198,229.3 L209.3,235.6 L201.6,249.6 L190.2,243.3 Z
+                M190.3,209.6 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0 Z
+                M202.6,216.3 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0 Z" />
+        <group
+            android:pivotX="267"
+            android:pivotY="151"
+            android:rotation="-17.8">
+            <path
+                android:fillColor="#00000000"
+                android:strokeColor="#FFFFFFFF"
+                android:strokeWidth="9"
+                android:pathData="M227.5,151 a39.5,17.5 0 1,0 79,0 a39.5,17.5 0 1,0 -79,0 Z" />
+        </group>
+    </group>
+</vector>

@@ -1,142 +1,64 @@
 package com.jbncode.angelitord.ui.components
 
-import androidx.compose.animation.core.*
-import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.jbncode.angelitord.R
+import com.jbncode.angelitord.ui.theme.AngelitoRDTheme
+
+/** Proporción del logo horizontal (882 × 373 px). */
+private const val LOGO_ASPECT = 882f / 373f
 
 /**
- * Logo animado de Angelito KLK para el TopAppBar
+ * Logo horizontal de Angelito KLK (etiqueta + texto) [R-39]. En tema claro el azul y rojo;
+ * en tema oscuro el de texto blanco (docs/diseno/logo/README.md). Se decide por el color de
+ * fondo del tema, así también sigue al tema elegido dentro de la app.
+ * TalkBack lo lee como título con el nombre de la app [UI-08].
  */
 @Composable
 fun AngelitoLogo(
     modifier: Modifier = Modifier,
-    animated: Boolean = true
+    height: Dp = 40.dp
 ) {
-    // Animación sutil de rotación para el emoji
-    val infiniteTransition = rememberInfiniteTransition(label = "logo_animation")
-    val rotation by infiniteTransition.animateFloat(
-        initialValue = -5f,
-        targetValue = 5f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(2000, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "rotation"
-    )
-
-    // TalkBack lee "Angelito KLK" como título, sin el emoji [UI-08]
     val appTitle = stringResource(R.string.common_app_title)
-    val angelito = stringResource(R.string.logo_angelito)
-    val rd = stringResource(R.string.logo_rd)
-    Row(
-        modifier = modifier.clearAndSetSemantics {
-            contentDescription = appTitle
-            heading()
-        },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center
-    ) {
-        // Emoji de angelito con animación
-        Text(
-            text = "👼",
-            fontSize = 28.sp,
-            modifier = Modifier.rotate(if (animated) rotation else 0f)
-        )
-
-        Spacer(modifier = Modifier.width(8.dp))
-
-        // Texto con gradiente
-        Text(
-            text = buildAnnotatedString {
-                withStyle(
-                    style = SpanStyle(
-                        // Colores de marca: rojo navideño a dorado [UI-01]
-                        brush = Brush.horizontalGradient(
-                            colors = listOf(
-                                MaterialTheme.colorScheme.primary,
-                                MaterialTheme.colorScheme.tertiary
-                            )
-                        ),
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 24.sp
-                    )
-                ) {
-                    append(angelito)
-                }
-                withStyle(
-                    style = SpanStyle(
-                        color = MaterialTheme.colorScheme.primary,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 20.sp
-                    )
-                ) {
-                    append(rd)
-                }
-            },
-            textAlign = TextAlign.Center
-        )
-    }
+    val dark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+    Image(
+        painter = painterResource(if (dark) R.drawable.logo_horizontal_dark else R.drawable.logo_horizontal),
+        contentDescription = null,
+        contentScale = ContentScale.Fit,
+        modifier = modifier
+            .size(width = height * LOGO_ASPECT, height = height)
+            .clearAndSetSemantics {
+                contentDescription = appTitle
+                heading()
+            }
+    )
 }
 
-/**
- * Logo simple sin animación para pantallas secundarias
- */
+/** Logo más pequeño para barras superiores de pantallas secundarias. */
 @Composable
 fun AngelitoLogoSimple(
     modifier: Modifier = Modifier
 ) {
-    Row(
-        modifier = modifier,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Text(
-            text = "👼",
-            fontSize = 24.sp,
-            modifier = Modifier.clearAndSetSemantics {} // decorativo [UI-08]
-        )
-
-        Spacer(modifier = Modifier.width(6.dp))
-
-        Text(
-            text = stringResource(R.string.common_app_title),
-            style = MaterialTheme.typography.titleLarge,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.primary
-        )
-    }
-}
-
-/**
- * Logo minimalista con solo el emoji
- */
-@Composable
-fun AngelitoLogoIcon(
-    size: Int = 32,
-    modifier: Modifier = Modifier
-) {
-    Text(
-        text = "👼",
-        fontSize = size.sp,
-        modifier = modifier.clearAndSetSemantics {} // decorativo [UI-08]
-    )
+    AngelitoLogo(modifier = modifier, height = 32.dp)
 }
 
 /**
@@ -154,4 +76,32 @@ fun StyledTitle(
         color = MaterialTheme.colorScheme.onSurface,
         modifier = modifier
     )
+}
+
+@Composable
+private fun LogoPreviewContent() {
+    Surface {
+        Column(Modifier.padding(16.dp)) {
+            AngelitoLogo(height = 64.dp)
+            // Ícono de notificaciones a tamaño grande, para revisar la silueta [R-39]
+            Icon(
+                painter = painterResource(R.drawable.ic_stat_notification),
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(top = 16.dp).size(96.dp)
+            )
+        }
+    }
+}
+
+@Preview
+@Composable
+private fun AngelitoLogoPreview() {
+    AngelitoRDTheme(darkTheme = false) { LogoPreviewContent() }
+}
+
+@Preview
+@Composable
+private fun AngelitoLogoDarkPreview() {
+    AngelitoRDTheme(darkTheme = true) { LogoPreviewContent() }
 }

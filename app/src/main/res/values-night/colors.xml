@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Tema oscuro del sistema [UI-01, UI-09] -->
-    <color name="splash_background">#FF1A1111</color>
+    <!-- Tema oscuro del sistema [UI-01]. La pantalla de arranque sigue roja (#F82638) [R-39] -->
     <color name="window_background">#FF1A1111</color>
 </resources>

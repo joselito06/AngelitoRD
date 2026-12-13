@@ -146,7 +146,7 @@ class NotificationManagerHelper @Inject constructor(
         )
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_notification)
+            .setSmallIcon(R.drawable.ic_stat_notification)
             .setColor(context.getColor(R.color.notification_color))
             .setContentTitle(title)
             .setContentText(body)
@@ -181,7 +181,7 @@ class NotificationManagerHelper @Inject constructor(
         if (!hasPostNotificationsPermission()) return
 
         val notification = NotificationCompat.Builder(context, CHANNEL_ID)
-            .setSmallIcon(R.drawable.ic_notification)
+            .setSmallIcon(R.drawable.ic_stat_notification)
             .setContentTitle(context.getString(R.string.notification_test_title))
             .setContentText(context.getString(R.string.notification_test_text))
             .setStyle(

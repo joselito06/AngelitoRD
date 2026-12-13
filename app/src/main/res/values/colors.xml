@@ -9,8 +9,10 @@
     <color name="christmas_gold">#FF7A5900</color>
     <color name="notification_color">#FFA8102A</color>
 
-    <!-- Pantalla de inicio [UI-09] -->
-    <color name="splash_background">#FFA8102A</color>
+    <!-- Rojo del ícono (docs/diseno/logo/README.md) [R-39]: fondo del ícono adaptativo
+         y de la pantalla de arranque, en tema claro y oscuro -->
+    <color name="ic_launcher_background">#FFF82638</color>
+    <color name="splash_background">#FFF82638</color>
     <!-- Fondo de la ventana antes de que Compose dibuje (evita un destello de otro color) -->
     <color name="window_background">#FFFFF8F6</color>
 </resources>

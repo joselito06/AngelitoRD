@@ -53,9 +53,9 @@ fun AboutScreen(
         ) {
             Spacer(modifier = Modifier.height(32.dp))
 
-            // Logo de la app
+            // Etiqueta de la marca (la versión para fondos claros y oscuros) [R-39]
             Image(
-                painter = painterResource(id = R.drawable.ic_launcher_foreground),
+                painter = painterResource(id = R.drawable.logo_tag),
                 contentDescription = stringResource(R.string.common_logo_description),
                 modifier = Modifier.size(120.dp)
             )

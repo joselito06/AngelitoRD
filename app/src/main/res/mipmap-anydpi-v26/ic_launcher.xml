@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ícono de la app [R-39]: etiqueta blanca con aro negro sobre rojo #F82638 (docs/diseno/logo/README.md).
+     Capas en mipmap-*dpi/ic_launcher_foreground.png y ic_launcher_monochrome.png (108 dp). -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_background" />
+    <foreground android:drawable="@mipmap/ic_launcher_foreground" />
+    <monochrome android:drawable="@mipmap/ic_launcher_monochrome" />
+</adaptive-icon>
