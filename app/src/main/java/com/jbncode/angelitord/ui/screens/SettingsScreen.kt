@@ -68,6 +68,7 @@ import com.jbncode.angelitord.ui.components.rememberNotificationPermissionReques
 import com.jbncode.angelitord.ui.components.CountryPickerSheet
 import com.jbncode.angelitord.ui.components.LanguagePickerDialog
 import com.jbncode.angelitord.ui.components.displayName
+import com.jbncode.angelitord.utils.AdManager
 import com.jbncode.angelitord.utils.LanguageManager
 import com.jbncode.angelitord.utils.RegionManager
 import com.jbncode.angelitord.utils.countryName
@@ -106,6 +107,8 @@ fun SettingsScreen(
     val versionName = stringResource(R.string.app_version_name)
     // Quien entró con Google no tiene contraseña que cambiar [C-11]
     val usesPassword = remember { FirebaseAuth.getInstance().currentUser?.hasPassword() == true }
+    // Solo donde la ley lo pide (Europa y Reino Unido), según UMP [R-40]
+    val adPrivacyRequired by AdManager.privacyOptionsRequired.collectAsStateWithLifecycle()
 
     var showDeleteAccountDialog by remember { mutableStateOf(false) }
     // Idioma de la app: solo en el teléfono, se aplica sin reiniciar [R-30]
@@ -204,6 +207,8 @@ fun SettingsScreen(
             onVibrationChange = viewModel::updateVibrationSetting,
             onSoundChange = viewModel::updateSoundSetting,
             onAnalyticsChange = viewModel::updateAnalyticsSetting,
+            showAdPrivacyOptions = adPrivacyRequired,
+            onAdPrivacyOptions = { context.findActivity()?.let(AdManager::showPrivacyOptions) },
             onNavigateToAppearance = onNavigateToAppearance,
             onNavigateToProfile = onNavigateToProfile,
             onChangePassword = onChangePassword,
@@ -301,7 +306,9 @@ fun SettingsContent(
     onNavigateToPrivacy: () -> Unit,
     onNavigateToAbout: () -> Unit,
     onDeleteAccount: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    showAdPrivacyOptions: Boolean = false,
+    onAdPrivacyOptions: () -> Unit = {}
 ) {
         Column(
             modifier = modifier
@@ -388,6 +395,15 @@ fun SettingsContent(
                     checked = analyticsEnabled,
                     onCheckedChange = onAnalyticsChange
                 )
+                // Cambiar o retirar el consentimiento de anuncios [R-40]
+                if (showAdPrivacyOptions) {
+                    SettingsDivider()
+                    SettingsLinkRow(
+                        title = stringResource(R.string.settings_ad_privacy),
+                        subtitle = stringResource(R.string.settings_ad_privacy_hint),
+                        onClick = onAdPrivacyOptions
+                    )
+                }
             }
 
             // AYUDA

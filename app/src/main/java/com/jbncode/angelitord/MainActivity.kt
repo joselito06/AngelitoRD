@@ -16,16 +16,8 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.AddCircle
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Event
-import androidx.compose.material.icons.filled.Archive
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.foundation.clickable
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.material.icons.filled.GroupAdd
-import androidx.compose.material.icons.filled.Payments
-import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.Group
 import androidx.compose.material3.*
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
@@ -34,16 +26,12 @@ import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.DialogProperties
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -61,10 +49,6 @@ import com.jbncode.angelitord.ui.components.GroupNoticeBanners
 import com.jbncode.angelitord.ui.components.NoticeBanner
 import com.jbncode.angelitord.utils.GroupNotices
 import com.jbncode.angelitord.utils.AppInfo
-import com.jbncode.angelitord.utils.formatEventDate
-import com.jbncode.angelitord.ui.components.AppTopBarWithLogo
-import com.jbncode.angelitord.ui.components.DrawNoticeBanner
-import com.jbncode.angelitord.ui.components.MyRequestCard
 import com.jbncode.angelitord.utils.InviteCodes
 import com.jbncode.angelitord.utils.displayStatus
 import com.jbncode.angelitord.utils.hasUnseenDraw
@@ -72,16 +56,11 @@ import com.jbncode.angelitord.utils.toDrawState
 import com.jbncode.angelitord.ui.components.NotificationPermissionPrompt
 import com.jbncode.angelitord.ui.components.needsNotificationPermission
 import com.jbncode.angelitord.ui.components.UserProfileMenu
-import com.jbncode.angelitord.ui.components.MemberAvatarStack
 import com.jbncode.angelitord.ui.components.EmailVerificationBanner
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import com.jbncode.angelitord.ui.components.EmptyGroupsIllustration
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.text.style.TextAlign
-import com.jbncode.angelitord.ui.components.eventCountdownText
-import com.jbncode.angelitord.utils.daysUntilEvent
-import com.jbncode.angelitord.utils.missingMembers
-import com.jbncode.angelitord.utils.formatBudget
 import com.jbncode.angelitord.utils.isParticipant
 import com.jbncode.angelitord.ui.screens.AboutScreen
 import com.jbncode.angelitord.ui.screens.CreateGroupScreen
@@ -108,11 +87,6 @@ import com.jbncode.angelitord.viewmodel.GroupUiState
 import com.jbncode.angelitord.viewmodel.GroupViewModel
 import com.jbncode.angelitord.viewmodel.ProfileViewModel
 import com.jbncode.angelitord.viewmodel.SettingsViewModel
-import com.google.android.gms.ads.AdRequest
-import com.google.android.gms.ads.AdSize
-import com.google.android.gms.ads.AdView
-import com.google.android.gms.ads.MobileAds
-import com.google.firebase.BuildConfig
 import com.google.firebase.auth.FirebaseAuth
 import dagger.hilt.android.AndroidEntryPoint
 import androidx.activity.compose.BackHandler
@@ -135,6 +109,7 @@ import com.jbncode.angelitord.ui.components.HomeSectionHeader
 import com.jbncode.angelitord.ui.components.MyRequestTonalCard
 import com.jbncode.angelitord.ui.components.ArchivedToggle
 import com.jbncode.angelitord.ui.components.AdBannerBar
+import com.jbncode.angelitord.utils.AdManager
 import com.jbncode.angelitord.utils.PreferencesManager
 import javax.inject.Inject
 import kotlin.getValue
@@ -190,8 +165,15 @@ class MainActivity : AppCompatActivity() {
 
     override fun onStart() {
         super.onStart()
+        AdManager.onAppForeground()
         // Última actividad, como máximo una vez al día [C-10]
         authViewModel.recordDailyActivity()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // Cuenta el tiempo fuera de la app para la sesión del intersticial [AD-02]
+        AdManager.onAppBackground()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -205,8 +187,9 @@ class MainActivity : AppCompatActivity() {
             fetchRemoteConfig()
         }
 
-        // Inicializar AdMob
-        MobileAds.initialize(this) {}
+        // Anuncios [R-40]: primero el consentimiento (Europa y Reino Unido); AdMob se inicia
+        // después, fuera del hilo principal, y solo si se pueden pedir anuncios.
+        AdManager.gatherConsent(this)
 
         // Borde a borde [UI-02]: barras del sistema transparentes; cada pantalla aplica
         // los insets con el padding de su Scaffold.

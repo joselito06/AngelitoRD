@@ -168,6 +168,8 @@ dependencies {
 
     // AdMob
     implementation(libs.play.services.ads)
+    // Consentimiento de anuncios antes de cargarlos [R-40]
+    implementation(libs.ump)
     implementation(libs.play.services.code.scanner)
 
     // Custom Tabs: enlaces de tiendas en el navegador [R-29]

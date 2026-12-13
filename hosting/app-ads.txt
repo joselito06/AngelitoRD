@@ -1,0 +1,5 @@
+# Vendedores autorizados de los anuncios de Angelito KLK [R-40]
+# Se publica en https://angelitoklk.com/app-ads.txt (Firebase Hosting, sitio de prod).
+# El pub-ID es el de AdMob → Configuración → Información de la cuenta (el mismo número de
+# los ID de anuncio de release en app/build.gradle.kts: ca-app-pub-7091067576578095/…).
+google.com, pub-7091067576578095, DIRECT, f08c47fec0942fa0
