@@ -1,7 +1,12 @@
-# AngelitoRD — contexto para Claude
+# Angelito KLK — contexto para Claude
 
 App Android para organizar el **Angelito** (intercambio de regalos secreto, "amigo secreto") en República Dominicana.
 Un admin crea un grupo, invita personas, hace el sorteo y cada miembro ve solo a quién le regala.
+
+**Nombre:** el usuario ve **Angelito KLK** (antes Angelito RD; cambio por motivo legal, R-37). Los nombres internos
+siguen con `angelitord` y no se cambian: applicationId y paquetes `com.jbncode.angelitord`, `Theme.AngelitoRD`,
+`AngelitoRDTheme`, proyectos de Firebase (`angelitord-dev`, `angelitord-120de`) y sitios de Hosting. Cambiar el
+applicationId crearía otra app en Google Play y Firebase. Correo de soporte: `AppInfo.SUPPORT_EMAIL`.
 
 Toda la interfaz y los mensajes para el usuario van **en español**.
 

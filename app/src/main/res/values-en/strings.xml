@@ -8,7 +8,7 @@
     <string name="notification_permission_message">Turn on notifications to know when your groups do the draw, when the event date or place changes, and when the exchange day is getting close.</string>
     <string name="notification_permission_accept">Turn on</string>
     <string name="notification_permission_later">Not now</string>
-    <string name="notification_permission_denied">Notifications are off for AngelitoRD. You can turn them on in your phone settings.</string>
+    <string name="notification_permission_denied">Notifications are off for Angelito KLK. You can turn them on in your phone settings.</string>
     <string name="notification_permission_open_settings">Open settings</string>
 
     <!-- Delete account [C-06, C-07, C-08] -->
@@ -52,7 +52,7 @@
     <string name="scan_title">Scan QR code</string>
     <string name="scan_body">Point at the QR the organizer shows you</string>
     <string name="scan_button">Open the scanner</string>
-    <string name="scan_not_invite">That QR isn’t an Angelito RD invite.</string>
+    <string name="scan_not_invite">That QR isn’t an Angelito KLK invite.</string>
     <string name="scan_failed">Couldn’t open the scanner. Make sure Google Play services is up to date, or type the code.</string>
     <string name="join_or_type">or type the code</string>
     <string name="join_use_copied">Use the copied code</string>
@@ -258,8 +258,8 @@
     <string name="invite_regenerate_hint">Use it if the code reached the wrong person. The current one will stop working.</string>
 
     <!-- Invite message [E-16] -->
-    <string name="invite_message">🎁 You’re invited to an Angelito (Secret Santa)! 🎁\n\n%1$s invites you to the group “%2$s”.\n\n1️⃣ Download Angelito RD:\n%3$s\n\n2️⃣ Tap “Join group” and type the code:\n🔑 %4$s\n\n🎄 It’s going to be fun! 🎄</string>
-    <string name="invite_subject">Angelito RD invite – %1$s</string>
+    <string name="invite_message">🎁 You’re invited to an Angelito (Secret Santa)! 🎁\n\n%1$s invites you to the group “%2$s”.\n\n1️⃣ Download Angelito KLK:\n%3$s\n\n2️⃣ Tap “Join group” and type the code:\n🔑 %4$s\n\n🎄 It’s going to be fun! 🎄</string>
+    <string name="invite_subject">Angelito KLK invite – %1$s</string>
     <string name="invite_chooser">Share invite via…</string>
 
     <!-- Members [P-01, C-07] -->
@@ -283,7 +283,7 @@
     <string name="common_password_placeholder">At least 6 characters</string>
     <string name="common_password_show">Show password</string>
     <string name="common_password_hide">Hide password</string>
-    <string name="common_logo_description">Angelito RD logo</string>
+    <string name="common_logo_description">Angelito KLK logo</string>
     <string name="common_fill_all_fields">Please fill in all fields</string>
     <string name="common_network_error">Connection error. Check your internet</string>
     <string name="common_error_detail">Error: %1$s</string>
@@ -390,12 +390,12 @@
 
     <!-- Required update [CF-04, UI-07] -->
     <string name="update_title">Update required</string>
-    <string name="update_body">To keep enjoying Angelito RD, you need to install the latest version.</string>
+    <string name="update_body">To keep enjoying Angelito KLK, you need to install the latest version.</string>
     <string name="update_required_version">Required version: %1$s</string>
     <string name="update_help">If you have trouble, try uninstalling the current version and installing the new one, or contact support.</string>
     <string name="update_button">Update on Google Play</string>
     <string name="update_contact">Contact support</string>
-    <string name="update_email_subject">Update problem - Angelito RD</string>
+    <string name="update_email_subject">Update problem - Angelito KLK</string>
     <string name="update_email_body">Hi, I’m having trouble updating to version %1$s.\nMy current version is: %2$s</string>
     <string name="common_no_email_app">No email app found</string>
 
@@ -695,10 +695,10 @@
 
     <!-- Share the app and support [UI-07] -->
     <string name="share_code_clip_label">Angelito code</string>
-    <string name="share_app_message">🎁 Check out Angelito RD! 🎁\n\nOrganize gift exchanges (Secret Santa) in an easy and fun way.\n\n✨ Create groups\n🎲 Do automatic draws\n🎯 Set budgets\n📍 Share the location\n\nDownload it now!\n%1$s\n\n🎄 Make your Angelito perfect! 🎄</string>
-    <string name="share_app_subject">Try Angelito RD!</string>
-    <string name="share_app_chooser">Share Angelito RD via…</string>
-    <string name="support_email_subject">Question about Angelito RD</string>
+    <string name="share_app_message">🎁 Check out Angelito KLK! 🎁\n\nOrganize gift exchanges (Secret Santa) in an easy and fun way.\n\n✨ Create groups\n🎲 Do automatic draws\n🎯 Set budgets\n📍 Share the location\n\nDownload it now!\n%1$s\n\n🎄 Make your Angelito perfect! 🎄</string>
+    <string name="share_app_subject">Try Angelito KLK!</string>
+    <string name="share_app_chooser">Share Angelito KLK via…</string>
+    <string name="support_email_subject">Question about Angelito KLK</string>
     <string name="common_no_browser">Couldn’t open the browser</string>
 
     <!-- GroupViewModel messages when the error has no text [UI-07] -->
@@ -766,7 +766,7 @@
     <string name="settings_section_help">Help</string>
     <string name="settings_guide">How it works</string>
     <string name="settings_guide_hint">Guide and intro</string>
-    <string name="settings_footer">AngelitoRD · version %1$s</string>
+    <string name="settings_footer">Angelito KLK · version %1$s</string>
     <string name="settings_appearance">Appearance</string>
     <string name="settings_theme_row">Theme and colors</string>
     <string name="appearance_summary_light">light mode</string>
@@ -780,7 +780,7 @@
     <string name="region_currency">Currency</string>
     <string name="region_currency_search">Search currency</string>
     <string name="region_no_results">No results</string>
-    <string name="welcome_title">Welcome to Angelito RD</string>
+    <string name="welcome_title">Welcome to Angelito KLK</string>
     <string name="welcome_body">Choose your language and country. You can change them anytime in Settings.</string>
     <string name="welcome_country_hint">For your groups’ currency and the date and number format.</string>
     <string name="welcome_storage_title">Only on your phone</string>
@@ -815,7 +815,7 @@
     <string name="settings_delete_account">Delete account</string>
     <string name="settings_delete_account_hint">Deletes your account and your data</string>
     <!-- SettingsViewModel messages -->
-    <string name="settings_notifications_blocked">Notifications are blocked in your system settings. Please turn them on in Settings &gt; Apps &gt; Angelito RD</string>
+    <string name="settings_notifications_blocked">Notifications are blocked in your system settings. Please turn them on in Settings &gt; Apps &gt; Angelito KLK</string>
     <string name="settings_notifications_on">Notifications on ✓</string>
     <string name="settings_notifications_off">Notifications off</string>
     <string name="settings_notifications_error">Couldn’t update notifications: %1$s</string>
@@ -839,7 +839,7 @@
     <!-- About [UI-07] -->
     <string name="about_title">About</string>
     <string name="about_tagline">🎁 The best app for your Angelito</string>
-    <string name="about_description">Angelito RD is the perfect app to organize your Christmas gift exchange (Secret Santa) with friends, family and coworkers. Create groups, invite people and do the draw in an easy and fun way.</string>
+    <string name="about_description">Angelito KLK is the perfect app to organize your Christmas gift exchange (Secret Santa) with friends, family and coworkers. Create groups, invite people and do the draw in an easy and fun way.</string>
     <string name="about_features">Features</string>
     <string name="about_feature_groups">Create groups</string>
     <string name="about_feature_groups_body">Organize exchanges with your family, friends or coworkers</string>
@@ -863,7 +863,7 @@
     <string name="help_contact">Contact us</string>
     <string name="help_email">Email</string>
     <string name="help_email_response">Reply within 24–48 hours</string>
-    <string name="help_email_subject">Angelito RD support</string>
+    <string name="help_email_subject">Angelito KLK support</string>
     <string name="help_phone">Phone</string>
     <string name="help_no_contact">No contact</string>
     <string name="help_hours">Mon–Fri: 9 AM – 6 PM</string>
@@ -910,7 +910,7 @@
     <string name="help_q_theme">Can I change the colors or use dark mode?</string>
     <string name="help_a_theme">Yes. Go to Settings &gt; Theme and colors. Choose a theme (Classic Christmas, Pine and snow, Gold at night or Phone colors) and the Light, Dark or System mode. It’s only saved on this phone. You can also change the language in Settings &gt; Language.</string>
     <string name="help_q_free">Is the app free?</string>
-    <string name="help_a_free">Yes. Angelito RD is free and supported by ads.</string>
+    <string name="help_a_free">Yes. Angelito KLK is free and supported by ads.</string>
     <string name="help_q_secure">Is my data safe?</string>
     <string name="help_a_secure">Only members of a group can see it, and your email isn’t shown to anyone, not even the organizer. Only you see who you’re giving to. The wishlist and the pairs who can’t get each other are seen by the group members. Read the Privacy Policy for more details.</string>
     <string name="help_q_wishlist_links">Can I add links to my wishlist?</string>
@@ -968,8 +968,8 @@
     <!-- Terms and conditions. %1$s = AppInfo.SUPPORT_EMAIL -->
     <string name="terms_title">Terms and conditions</string>
     <string name="terms_1_title">1. Acceptance</string>
-    <string name="terms_1_body">By creating an account or using Angelito RD you accept these terms and the Privacy Policy. If you don’t agree, don’t use the app.</string>
-    <string name="terms_2_title">2. What Angelito RD is</string>
+    <string name="terms_1_body">By creating an account or using Angelito KLK you accept these terms and the Privacy Policy. If you don’t agree, don’t use the app.</string>
+    <string name="terms_2_title">2. What Angelito KLK is</string>
     <string name="terms_2_body">A free app to organize gift exchanges (Angelito, also known as Secret Santa): create the group, invite people, do the draw and remember the date.\n\nThe app doesn’t buy, sell or deliver gifts, and doesn’t handle money. The budget set in the group is only a guide.</string>
     <string name="terms_3_title">3. Your account</string>
     <string name="terms_3_body">• You must be 13 or older.\n• Use a name your groups will recognize and an email that’s yours.\n• Take care of your password: you’re responsible for what’s done with your account.\n• You can change your name in Profile.</string>
@@ -987,12 +987,12 @@
     <string name="terms_9_body">• We may change these terms. We’ll update the date above and, if the change is important, we’ll let you know in the app.\n• You can stop using the app and delete your account anytime in Settings &gt; Danger zone &gt; Delete account.\n• These terms are governed by the laws of the Dominican Republic.</string>
     <string name="terms_10_title">10. Contact</string>
     <string name="terms_10_body">Write to us at %1$s or from the app in Settings &gt; Help and support. We reply within 24 to 48 hours.</string>
-    <string name="terms_footer">By using Angelito RD you accept these Terms and conditions.</string>
+    <string name="terms_footer">By using Angelito KLK you accept these Terms and conditions.</string>
 
     <!-- Privacy Policy. %1$s = AppInfo.SUPPORT_EMAIL -->
     <string name="privacy_title">Privacy Policy</string>
     <string name="privacy_intro_title">Your privacy matters</string>
-    <string name="privacy_intro_body">Here we explain what data Angelito RD uses, what for and who sees it.</string>
+    <string name="privacy_intro_body">Here we explain what data Angelito KLK uses, what for and who sees it.</string>
     <string name="privacy_1_title">1. What data we store</string>
     <string name="privacy_1_body">• Your account: name and email. Your password is stored by Firebase Authentication and we never see it. If you sign in with Google, we get your Google name and email.\n• Your groups: name, date, time, place, budget, currency and description of the event; who the members are; join requests and blocked people; the pairs who can’t get each other; and your wishlist.\n• The draw: who you’re giving to and when you saw it.\n• Technical data: your phone’s notification ID, the last day you opened the app and your notification preferences.\n\nWe don’t store your location: if you tap “Go to my location” when choosing the place, it’s only used to move the map. The QR scanner checks the image on your phone and doesn’t ask for camera access. The theme, color mode and language are only saved on your phone. The country you choose is saved only on your phone: it sets the default currency and the date and number format, and we don’t ask for location access to find it. We don’t ask for your phone number, contacts, photos or payment details.</string>
     <string name="privacy_2_title">2. What we use it for</string>
@@ -1008,7 +1008,7 @@
     <string name="privacy_7_title">7. What you can do</string>
     <string name="privacy_7_body">• Change your name in Profile.\n• Turn off notices and reminders in Settings &gt; Notifications.\n• Turn off statistics in Settings &gt; Privacy &gt; Usage statistics.\n• Reset or turn off the advertising ID in your phone’s Google settings.\n• Delete your account in Settings &gt; Danger zone &gt; Delete account.\n• Ask us for a copy of your data or to correct it, under Law 172-13 of the Dominican Republic, by writing to the support email.</string>
     <string name="privacy_8_title">8. Minors</string>
-    <string name="privacy_8_body">Angelito RD is for people 13 or older. If a child under 13 created an account, their parent or guardian can write to us and we’ll delete it.</string>
+    <string name="privacy_8_body">Angelito KLK is for people 13 or older. If a child under 13 created an account, their parent or guardian can write to us and we’ll delete it.</string>
     <string name="privacy_9_title">9. Changes to this policy</string>
     <string name="privacy_9_body">If we change it, we’ll update the date above and, if the change is important, we’ll let you know in the app.</string>
     <string name="privacy_10_title">10. Contact</string>

@@ -46,7 +46,7 @@ object PlaceSearch {
     /** Preferir resultados de República Dominicana sin excluir el resto (viewbox sin bounded). */
     private const val DR_VIEWBOX = "-72.01,19.93,-68.32,17.47"
 
-    private val USER_AGENT = "AngelitoRD/${BuildConfig.VERSION_NAME} (Android; ${BuildConfig.APPLICATION_ID})"
+    private val USER_AGENT = "AngelitoKLK/${BuildConfig.VERSION_NAME} (Android; ${BuildConfig.APPLICATION_ID})"
     private val locale: Locale = Locale.Builder().setLanguage("es").setRegion("DO").build()
 
     private val cache = object : LinkedHashMap<String, List<PlaceResult>>(16, 0.75f, true) {

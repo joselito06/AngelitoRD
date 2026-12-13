@@ -1,4 +1,4 @@
-# Requisitos — AngelitoRD
+# Requisitos — Angelito KLK
 
 Copia del cuadro de requisitos (hoja original: https://claude.ai/artifact/XYrTmLKTtzpuLbvwFvAKzj).
 Las reglas detalladas están en `docs/reglas-de-negocio.md`.

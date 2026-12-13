@@ -1,4 +1,4 @@
-# Reglas de negocio — AngelitoRD
+# Reglas de negocio — Angelito KLK
 
 Estas son las reglas acordadas para la app. Si el código o `firestore.rules` no coinciden con este documento, se corrige el código.
 Los IDs entre corchetes (ej. [E-07]) corresponden a `docs/requisitos.md`.

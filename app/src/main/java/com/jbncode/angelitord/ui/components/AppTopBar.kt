@@ -11,7 +11,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 
 /**
- * TopAppBar personalizado para Angelito RD con logo estilizado
+ * TopAppBar personalizado para Angelito KLK con logo estilizado
  * Automáticamente usa blanco en modo claro y negro en modo oscuro
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -60,7 +60,7 @@ fun AppTopBar(
 }
 
 /**
- * TopAppBar principal con logo animado de Angelito RD
+ * TopAppBar principal con logo animado de Angelito KLK
  * Usar para la pantalla principal/home
  */
 @OptIn(ExperimentalMaterial3Api::class)

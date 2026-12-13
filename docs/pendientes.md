@@ -14,7 +14,12 @@ Claude Agent: lee este archivo al terminar cada fase y recuérdale al dueño los
 - [ ] Publicar la política de privacidad en Firebase Hosting y poner ese enlace en Google Play. Las páginas ya
       están en `hosting/privacidad.html` y `hosting/terminos.html`: falta `firebase deploy --only hosting --project prod`
       y poner `https://angelitord.web.app/privacidad.html` en Play Console.
-- [x] Un solo correo de soporte en toda la app: `AppInfo.SUPPORT_EMAIL` (soporte.angelitord@gmail.com).
+- [x] Un solo correo de soporte en toda la app: `AppInfo.SUPPORT_EMAIL` (soporte@angelitoklk.com).
+- [ ] Nombre nuevo "Angelito KLK" fuera del código [R-37]: crear el buzón soporte@angelitoklk.com (la app,
+      la política y los términos ya lo muestran) y cambiar el nombre en Play Console (ficha de la tienda),
+      Firebase (nombre público y plantillas de correo, `docs/pendientes-consola.md`), la pantalla de
+      consentimiento de Google Cloud ("Continuar con Google"), AdMob y el canal de YouTube de Ayuda.
+      Revisar que el ícono y las imágenes de la tienda no digan "RD". Desplegar Hosting para las páginas nuevas.
 - [ ] Orden de publicación: app + `min_version_required` → reglas → migraciones con `--project`.
 - [ ] Borrar la clave de cuenta de servicio después de las migraciones.
 - [x] Política de privacidad: mencionar que el mapa usa OpenFreeMap y que, si el teléfono no encuentra

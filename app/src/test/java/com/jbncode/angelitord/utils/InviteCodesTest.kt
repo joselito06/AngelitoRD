@@ -35,7 +35,7 @@ class InviteCodesTest {
 
     @Test
     fun `encuentra el codigo en el mensaje de invitacion`() {
-        val message = "Descarga Angelito RD y CUANDO entres escribe el código: K7P-QX4 🎄"
+        val message = "Descarga Angelito KLK y CUANDO entres escribe el código: K7P-QX4 🎄"
         assertEquals("K7PQX4", InviteCodes.findIn(message))
     }
 

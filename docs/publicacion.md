@@ -1,4 +1,4 @@
-# Publicar una versión — AngelitoRD
+# Publicar una versión — Angelito KLK
 
 Guía para publicar la versión que incluye los arreglos de la fase 1 (S-03 asignaciones privadas, E-11, S-04, S-12, C-06 a C-08, N-01 a N-06 y las reglas nuevas de Firestore).
 
@@ -118,7 +118,7 @@ firebase hosting:sites:create angelitord --project prod
 
 Si el nombre está ocupado o el plan no lo permite, usa el sitio que ya trae el proyecto: cambia `angelitord.web.app` por `angelitord-120de.web.app` en `app/build.gradle.kts` (sabor `prod`) y `angelitord` por `angelitord-120de` en `targets` de `.firebaserc`.
 
-**b) Huella SHA-256 de Google Play:** Play Console → AngelitoRD → **Firma de apps de Play** (suele estar en *Integridad de la app* o en *Configuración*; también sirve el buscador de la consola). Copia la huella **SHA-256** del **certificado de la clave de firma de la app**, no la de la clave de subida. En `hosting/.well-known/assetlinks.json`, reemplaza con ella los ceros de `com.jbncode.angelitord`.
+**b) Huella SHA-256 de Google Play:** Play Console → Angelito KLK → **Firma de apps de Play** (suele estar en *Integridad de la app* o en *Configuración*; también sirve el buscador de la consola). Copia la huella **SHA-256** del **certificado de la clave de firma de la app**, no la de la clave de subida. En `hosting/.well-known/assetlinks.json`, reemplaza con ella los ceros de `com.jbncode.angelitord`.
 
 La otra huella es la de depuración de esta computadora, para probar la app dev. En otra computadora cambia. Para verla:
 
@@ -199,7 +199,7 @@ versionName = "1.1.0"    // antes "1.0.1"
 ## Paso 2 — Publicar en Google Play
 
 1. Android Studio → **Build → Generate Signed App Bundle / APK…** → **Android App Bundle** → variante **prodRelease** → firma con tu clave de subida de siempre.
-2. Play Console → AngelitoRD → **Prueba → Prueba interna** → crea una versión nueva con el `.aab` de `app/prod/release/`.
+2. Play Console → Angelito KLK → **Prueba → Prueba interna** → crea una versión nueva con el `.aab` de `app/prod/release/`.
 3. Instálala desde la prueba interna y repite la lista de pruebas del paso 0.3, ahora en **prod**. Las reglas de prod siguen siendo las viejas, y la app nueva debe funcionar igual.
 4. **Producción → Crear versión** → misma app → notas de la versión en español.
 5. Recomendado: lanzamiento **escalonado** (por ejemplo 20 %) y revisar Crashlytics 1 o 2 días antes de subir al 100 %.

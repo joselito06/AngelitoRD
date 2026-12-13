@@ -1,4 +1,4 @@
-# Diseño del rediseño · AngelitoRD
+# Diseño del rediseño · Angelito KLK
 
 Esta carpeta es la **fuente de verdad visual** del rediseño. Cada pantalla nueva o modificada debe verse igual
 que su imagen en `pantallas/`. Si algo del código actual contradice estas imágenes, gana la imagen.

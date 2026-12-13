@@ -23,7 +23,7 @@ import androidx.compose.ui.unit.sp
 import com.jbncode.angelitord.R
 
 /**
- * Logo animado de Angelito RD para el TopAppBar
+ * Logo animado de Angelito KLK para el TopAppBar
  */
 @Composable
 fun AngelitoLogo(
@@ -42,7 +42,7 @@ fun AngelitoLogo(
         label = "rotation"
     )
 
-    // TalkBack lee "Angelito RD" como título, sin el emoji [UI-08]
+    // TalkBack lee "Angelito KLK" como título, sin el emoji [UI-08]
     val appTitle = stringResource(R.string.common_app_title)
     val angelito = stringResource(R.string.logo_angelito)
     val rd = stringResource(R.string.logo_rd)

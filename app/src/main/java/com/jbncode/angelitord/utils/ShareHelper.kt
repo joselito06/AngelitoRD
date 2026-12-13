@@ -191,7 +191,7 @@ object ShareHelper {
     }
 
     /**
-     * Compartir la aplicación Angelito RD
+     * Compartir la aplicación Angelito KLK
      */
     fun shareApp(context: Context) {
         val message = context.getString(R.string.share_app_message, PLAY_STORE_URL)
@@ -233,7 +233,7 @@ object ShareHelper {
      */
     fun openWebsite(context: Context) {
         val intent = Intent(Intent.ACTION_VIEW).apply {
-            data = Uri.parse("https://angelitord.com")
+            data = Uri.parse("https://angelitoklk.com")
         }
 
         try {

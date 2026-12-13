@@ -3,7 +3,7 @@
     <color name="black">#FF000000</color>
     <color name="white">#FFFFFFFF</color>
 
-    <!-- Colores de marca de Angelito RD [UI-01]. Los mismos de ui/theme/Color.kt -->
+    <!-- Colores de marca de Angelito KLK [UI-01]. Los mismos de ui/theme/Color.kt -->
     <color name="christmas_red">#FFA8102A</color>
     <color name="christmas_green">#FF1B6B3A</color>
     <color name="christmas_gold">#FF7A5900</color>

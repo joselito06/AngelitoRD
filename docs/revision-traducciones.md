@@ -2,7 +2,7 @@
 
 Las 30 cadenas más visibles de cada idioma (primeras pantallas, pantalla principal, sorteo, notificaciones e invitación). Pide a una persona nativa que marque en la columna **OK** si suena natural, o que escriba su propuesta en **Corrección**. Los cambios se hacen en `app/src/main/res/values-xx/strings.xml`, con la misma clave.
 
-Contexto para quien revise: Angelito RD organiza un intercambio de regalos secreto (Secret Santa / amigo secreto). "Angelito" es un nombre propio y no se traduce; también es la persona a la que le regalas ("tu Angelito"). Tono cercano, tuteo (en portugués, "você"). `%1$s`, `%2$s`, `%d` son valores que pone la app y no se tocan.
+Contexto para quien revise: Angelito KLK organiza un intercambio de regalos secreto (Secret Santa / amigo secreto). "Angelito" es un nombre propio y no se traduce; también es la persona a la que le regalas ("tu Angelito"). Tono cercano, tuteo (en portugués, "você"). `%1$s`, `%2$s`, `%d` son valores que pone la app y no se tocan.
 
 Puntos que conviene mirar con atención:
 - **Francés:** "tirage" para el sorteo y "Père Noël secret" para Secret Santa. Los espacios antes de `:` `?` `!` son espacios normales (pueden quedar al final de una línea).

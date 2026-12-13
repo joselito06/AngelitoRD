@@ -12,7 +12,7 @@ import com.google.android.gms.ads.AdError
 import com.google.android.gms.ads.FullScreenContentCallback
 
 /**
- * AdManager optimizado para AngelitoRD.
+ * AdManager optimizado para Angelito KLK.
  * Gestiona la carga y visualización de anuncios intersticiales de forma segura.
  */
 object AdManager {

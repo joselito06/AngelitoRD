@@ -8,7 +8,7 @@
     <string name="notification_permission_message">Ative as notificações para saber quando seus grupos fizerem o sorteio, quando mudarem a data ou o local do evento e quando o dia da troca estiver chegando.</string>
     <string name="notification_permission_accept">Ativar</string>
     <string name="notification_permission_later">Agora não</string>
-    <string name="notification_permission_denied">As notificações estão desativadas para o AngelitoRD. Você pode ativá-las nas configurações do celular.</string>
+    <string name="notification_permission_denied">As notificações estão desativadas para o Angelito KLK. Você pode ativá-las nas configurações do celular.</string>
     <string name="notification_permission_open_settings">Abrir configurações</string>
 
     <!-- Excluir conta [C-06, C-07, C-08] -->
@@ -53,7 +53,7 @@
     <string name="scan_title">Ler código QR</string>
     <string name="scan_body">Aponte para o QR que o organizador mostrar</string>
     <string name="scan_button">Abrir o leitor</string>
-    <string name="scan_not_invite">Esse QR não é um convite do Angelito RD.</string>
+    <string name="scan_not_invite">Esse QR não é um convite do Angelito KLK.</string>
     <string name="scan_failed">Não foi possível abrir o leitor. Verifique se o Google Play Services está atualizado ou digite o código.</string>
     <string name="join_or_type">ou digite o código</string>
     <string name="join_use_copied">Usar o código copiado</string>
@@ -262,8 +262,8 @@
     <string name="invite_regenerate_hint">Use se o código chegou a quem não devia. O atual vai parar de funcionar.</string>
 
     <!-- Mensagem de convite [E-16] -->
-    <string name="invite_message">🎁 Você foi convidado para um Angelito (amigo secreto)! 🎁\n\n%1$s te convida para o grupo “%2$s”.\n\n1️⃣ Baixe o Angelito RD:\n%3$s\n\n2️⃣ Toque em “Entrar em grupo” e digite o código:\n🔑 %4$s\n\n🎄 Vai ser divertido! 🎄</string>
-    <string name="invite_subject">Convite do Angelito RD – %1$s</string>
+    <string name="invite_message">🎁 Você foi convidado para um Angelito (amigo secreto)! 🎁\n\n%1$s te convida para o grupo “%2$s”.\n\n1️⃣ Baixe o Angelito KLK:\n%3$s\n\n2️⃣ Toque em “Entrar em grupo” e digite o código:\n🔑 %4$s\n\n🎄 Vai ser divertido! 🎄</string>
+    <string name="invite_subject">Convite do Angelito KLK – %1$s</string>
     <string name="invite_chooser">Compartilhar convite por…</string>
 
     <!-- Membros [P-01, C-07] -->
@@ -288,7 +288,7 @@
     <string name="common_password_placeholder">Mínimo de 6 caracteres</string>
     <string name="common_password_show">Mostrar senha</string>
     <string name="common_password_hide">Ocultar senha</string>
-    <string name="common_logo_description">Logo do Angelito RD</string>
+    <string name="common_logo_description">Logo do Angelito KLK</string>
     <string name="common_fill_all_fields">Preencha todos os campos</string>
     <string name="common_network_error">Erro de conexão. Verifique sua internet</string>
     <string name="common_error_detail">Erro: %1$s</string>
@@ -397,12 +397,12 @@
 
     <!-- Atualização obrigatória [CF-04, UI-07] -->
     <string name="update_title">Atualização necessária</string>
-    <string name="update_body">Para continuar curtindo o Angelito RD, instale a versão mais recente.</string>
+    <string name="update_body">Para continuar curtindo o Angelito KLK, instale a versão mais recente.</string>
     <string name="update_required_version">Versão exigida: %1$s</string>
     <string name="update_help">Se tiver problemas, desinstale a versão atual e instale a nova, ou fale com o suporte.</string>
     <string name="update_button">Atualizar no Google Play</string>
     <string name="update_contact">Falar com o suporte</string>
-    <string name="update_email_subject">Problema com atualização - Angelito RD</string>
+    <string name="update_email_subject">Problema com atualização - Angelito KLK</string>
     <string name="update_email_body">Olá, estou com problemas para atualizar para a versão %1$s.\nMinha versão atual é: %2$s</string>
     <string name="common_no_email_app">Nenhum app de e-mail encontrado</string>
 
@@ -713,10 +713,10 @@
 
     <!-- Compartilhar o app e suporte [UI-07] -->
     <string name="share_code_clip_label">Código do Angelito</string>
-    <string name="share_app_message">🎁 Conheça o Angelito RD! 🎁\n\nOrganize trocas de presentes (amigo secreto) de um jeito fácil e divertido.\n\n✨ Crie grupos\n🎲 Faça sorteios automáticos\n🎯 Defina o valor\n📍 Combine o local\n\nBaixe agora!\n%1$s\n\n🎄 Organize o Angelito perfeito! 🎄</string>
-    <string name="share_app_subject">Experimente o Angelito RD!</string>
-    <string name="share_app_chooser">Compartilhar o Angelito RD por…</string>
-    <string name="support_email_subject">Dúvida sobre o Angelito RD</string>
+    <string name="share_app_message">🎁 Conheça o Angelito KLK! 🎁\n\nOrganize trocas de presentes (amigo secreto) de um jeito fácil e divertido.\n\n✨ Crie grupos\n🎲 Faça sorteios automáticos\n🎯 Defina o valor\n📍 Combine o local\n\nBaixe agora!\n%1$s\n\n🎄 Organize o Angelito perfeito! 🎄</string>
+    <string name="share_app_subject">Experimente o Angelito KLK!</string>
+    <string name="share_app_chooser">Compartilhar o Angelito KLK por…</string>
+    <string name="support_email_subject">Dúvida sobre o Angelito KLK</string>
     <string name="common_no_browser">Não foi possível abrir o navegador</string>
 
     <!-- Mensagens do GroupViewModel [UI-07] -->
@@ -786,7 +786,7 @@
     <string name="settings_section_help">Ajuda</string>
     <string name="settings_guide">Como funciona</string>
     <string name="settings_guide_hint">Guia e introdução</string>
-    <string name="settings_footer">AngelitoRD · versão %1$s</string>
+    <string name="settings_footer">Angelito KLK · versão %1$s</string>
     <string name="settings_appearance">Aparência</string>
     <string name="settings_theme_row">Tema e cores</string>
     <string name="appearance_summary_light">modo claro</string>
@@ -799,7 +799,7 @@
     <string name="region_currency">Moeda</string>
     <string name="region_currency_search">Buscar moeda</string>
     <string name="region_no_results">Nenhum resultado</string>
-    <string name="welcome_title">Bem-vindo ao Angelito RD</string>
+    <string name="welcome_title">Bem-vindo ao Angelito KLK</string>
     <string name="welcome_body">Escolha seu idioma e seu país. Você pode mudá-los quando quiser em Configurações.</string>
     <string name="welcome_country_hint">Para a moeda dos seus grupos e o formato de datas e números.</string>
     <string name="welcome_storage_title">Só no seu celular</string>
@@ -833,7 +833,7 @@
     <string name="settings_danger_zone">Zona de perigo</string>
     <string name="settings_delete_account">Excluir conta</string>
     <string name="settings_delete_account_hint">Apaga sua conta e seus dados</string>
-    <string name="settings_notifications_blocked">As notificações estão bloqueadas nas configurações do sistema. Ative em Configurações &gt; Apps &gt; Angelito RD</string>
+    <string name="settings_notifications_blocked">As notificações estão bloqueadas nas configurações do sistema. Ative em Configurações &gt; Apps &gt; Angelito KLK</string>
     <string name="settings_notifications_on">Notificações ativadas ✓</string>
     <string name="settings_notifications_off">Notificações desativadas</string>
     <string name="settings_notifications_error">Não foi possível atualizar as notificações: %1$s</string>
@@ -857,7 +857,7 @@
     <!-- Sobre [UI-07] -->
     <string name="about_title">Sobre</string>
     <string name="about_tagline">🎁 O melhor app para o seu Angelito</string>
-    <string name="about_description">O Angelito RD é o app perfeito para organizar seu amigo secreto de Natal com amigos, família e colegas de trabalho. Crie grupos, convide participantes e faça o sorteio de um jeito fácil e divertido.</string>
+    <string name="about_description">O Angelito KLK é o app perfeito para organizar seu amigo secreto de Natal com amigos, família e colegas de trabalho. Crie grupos, convide participantes e faça o sorteio de um jeito fácil e divertido.</string>
     <string name="about_features">Recursos</string>
     <string name="about_feature_groups">Crie grupos</string>
     <string name="about_feature_groups_body">Organize trocas com a família, os amigos ou os colegas</string>
@@ -881,7 +881,7 @@
     <string name="help_contact">Fale com a gente</string>
     <string name="help_email">E-mail</string>
     <string name="help_email_response">Resposta em 24 a 48 horas</string>
-    <string name="help_email_subject">Suporte Angelito RD</string>
+    <string name="help_email_subject">Suporte Angelito KLK</string>
     <string name="help_phone">Telefone</string>
     <string name="help_no_contact">Sem contato</string>
     <string name="help_hours">Seg–sex: 9h – 18h</string>
@@ -927,7 +927,7 @@
     <string name="help_q_theme">Posso mudar as cores ou usar o modo escuro?</string>
     <string name="help_a_theme">Sim. Vá em Configurações &gt; Tema e cores. Escolha um tema (Natal clássico, Pinheiro e neve, Dourado da noite ou Cores do celular) e o modo Claro, Escuro ou Sistema. É salvo só neste celular. Você também pode mudar o idioma em Configurações &gt; Idioma.</string>
     <string name="help_q_free">O app é gratuito?</string>
-    <string name="help_a_free">Sim. O Angelito RD é gratuito e se mantém com anúncios.</string>
+    <string name="help_a_free">Sim. O Angelito KLK é gratuito e se mantém com anúncios.</string>
     <string name="help_q_secure">Meus dados estão seguros?</string>
     <string name="help_a_secure">Só os membros de um grupo podem vê-lo, e seu e-mail não é mostrado a ninguém, nem ao organizador. Só você vê quem tirou. A lista de desejos e os pares que não podem se tirar são vistos pelos membros do grupo. Leia a Política de Privacidade para mais detalhes.</string>
     <string name="help_q_wishlist_links">Posso colocar links na minha lista de desejos?</string>
@@ -985,8 +985,8 @@
     <!-- Termos e condições. %1$s = AppInfo.SUPPORT_EMAIL -->
     <string name="terms_title">Termos e condições</string>
     <string name="terms_1_title">1. Aceitação</string>
-    <string name="terms_1_body">Ao criar uma conta ou usar o Angelito RD, você aceita estes termos e a Política de Privacidade. Se não concordar, não use o app.</string>
-    <string name="terms_2_title">2. O que é o Angelito RD</string>
+    <string name="terms_1_body">Ao criar uma conta ou usar o Angelito KLK, você aceita estes termos e a Política de Privacidade. Se não concordar, não use o app.</string>
+    <string name="terms_2_title">2. O que é o Angelito KLK</string>
     <string name="terms_2_body">Um app gratuito para organizar trocas de presentes (Angelito, também conhecido como amigo secreto): criar o grupo, convidar, fazer o sorteio e lembrar a data.\n\nO app não compra, vende nem entrega presentes, e não lida com dinheiro. O valor definido no grupo é só uma referência.</string>
     <string name="terms_3_title">3. Sua conta</string>
     <string name="terms_3_body">• Você precisa ter 13 anos ou mais.\n• Use um nome que seus grupos reconheçam e um e-mail que seja seu.\n• Cuide da sua senha: você é responsável pelo que for feito com sua conta.\n• Você pode mudar seu nome em Perfil.</string>
@@ -1004,12 +1004,12 @@
     <string name="terms_9_body">• Podemos mudar estes termos. Vamos atualizar a data acima e, se a mudança for importante, avisaremos no app.\n• Você pode parar de usar o app e excluir sua conta quando quiser em Configurações &gt; Zona de perigo &gt; Excluir conta.\n• Estes termos são regidos pelas leis da República Dominicana.</string>
     <string name="terms_10_title">10. Contato</string>
     <string name="terms_10_body">Escreva para %1$s ou pelo app em Configurações &gt; Ajuda e suporte. Respondemos em 24 a 48 horas.</string>
-    <string name="terms_footer">Ao usar o Angelito RD, você aceita estes Termos e condições.</string>
+    <string name="terms_footer">Ao usar o Angelito KLK, você aceita estes Termos e condições.</string>
 
     <!-- Política de Privacidade. %1$s = AppInfo.SUPPORT_EMAIL -->
     <string name="privacy_title">Política de Privacidade</string>
     <string name="privacy_intro_title">Sua privacidade importa</string>
-    <string name="privacy_intro_body">Aqui explicamos quais dados o Angelito RD usa, para quê e quem os vê.</string>
+    <string name="privacy_intro_body">Aqui explicamos quais dados o Angelito KLK usa, para quê e quem os vê.</string>
     <string name="privacy_1_title">1. Quais dados guardamos</string>
     <string name="privacy_1_body">• Sua conta: nome e e-mail. A senha é guardada pelo Firebase Authentication e nós não a vemos. Se você entra com o Google, recebemos seu nome e seu e-mail do Google.\n• Seus grupos: nome, data, hora, local, valor, moeda e descrição do evento; quem são os membros; os pedidos de entrada e as pessoas bloqueadas; os pares que não podem se tirar; e sua lista de desejos.\n• O sorteio: quem você tirou e quando viu.\n• Dados técnicos: o identificador de notificações do seu celular, o último dia em que você abriu o app e suas preferências de notificações.\n\nNão guardamos sua localização: se você toca em “Ir para minha localização” ao escolher o local, ela só serve para mover o mapa. O leitor de QR analisa a imagem no seu celular e não pede permissão de câmera. O tema, o modo de cores e o idioma são salvos só no seu celular. O país que você escolhe é salvo só no seu celular: ele define a moeda padrão e o formato de datas e números, e não pedimos permissão de localização para saber qual é. Não pedimos seu número, seus contatos, suas fotos nem dados de pagamento.</string>
     <string name="privacy_2_title">2. Para que usamos</string>
@@ -1025,7 +1025,7 @@
     <string name="privacy_7_title">7. O que você pode fazer</string>
     <string name="privacy_7_body">• Mudar seu nome em Perfil.\n• Desativar os avisos e os lembretes em Configurações &gt; Notificações.\n• Desativar as estatísticas em Configurações &gt; Privacidade &gt; Estatísticas de uso.\n• Redefinir ou desativar o identificador de publicidade nas configurações do Google do seu celular.\n• Excluir sua conta em Configurações &gt; Zona de perigo &gt; Excluir conta.\n• Pedir uma cópia dos seus dados ou a correção deles, conforme a Lei 172-13 da República Dominicana, escrevendo para o e-mail de suporte.</string>
     <string name="privacy_8_title">8. Menores de idade</string>
-    <string name="privacy_8_body">O Angelito RD é para pessoas de 13 anos ou mais. Se um menor de 13 anos criou uma conta, a mãe, o pai ou o responsável pode nos escrever e nós a apagamos.</string>
+    <string name="privacy_8_body">O Angelito KLK é para pessoas de 13 anos ou mais. Se um menor de 13 anos criou uma conta, a mãe, o pai ou o responsável pode nos escrever e nós a apagamos.</string>
     <string name="privacy_9_title">9. Mudanças nesta política</string>
     <string name="privacy_9_body">Se mudarmos, atualizamos a data acima e, se a mudança for importante, avisamos no app.</string>
     <string name="privacy_10_title">10. Contato</string>

@@ -2,19 +2,19 @@
 
 Hazlos en prod (angelitord-120de) y en dev.
 
-1. ⚙️ Configuración del proyecto → General → **Nombre público**: `Angelito RD`.
-   **Correo electrónico de asistencia**: soporte.angelitord@gmail.com.
+1. ⚙️ Configuración del proyecto → General → **Nombre público**: `Angelito KLK`.
+   **Correo electrónico de asistencia**: soporte@angelitoklk.com (debe existir el buzón) [R-37].
    (Este nombre sale en los correos como %APP_NAME% y en la pantalla de "Continuar con Google".)
 2. Authentication → **Plantillas**. En cada una (verificación, restablecer contraseña, cambio de correo):
-   - ✏️ → **Nombre del remitente**: `Angelito RD`
-   - **Responder a**: soporte.angelitord@gmail.com
-   - **Asunto**: por ejemplo "Restablece tu contraseña de Angelito RD".
+   - ✏️ → **Nombre del remitente**: `Angelito KLK`
+   - **Responder a**: soporte@angelitoklk.com
+   - **Asunto**: por ejemplo "Restablece tu contraseña de Angelito KLK".
    - En "Restablecer contraseña" también puedes cambiar el mensaje.
 3. La dirección del remitente (noreply@angelitord-120de.firebaseapp.com) no se puede cambiar sin un dominio propio.
 4. **Página propia para los enlaces de los correos [R-35]** (`hosting/auth/action.html`). Primero en dev, luego en prod.
 
    a) **Registrar una app web** (solo para tener la configuración web; no hace falta el SDK ni "Configurar Hosting"):
-      ⚙️ Configuración del proyecto → General → Tus apps → **Agregar app** → Web `</>` → apodo `Angelito RD web`
+      ⚙️ Configuración del proyecto → General → Tus apps → **Agregar app** → Web `</>` → apodo `Angelito KLK web`
       → Registrar → Continuar a la consola. La página la lee sola desde `/__/firebase/init.json`.
 
    b) **Restringir la clave web** (no es secreta, pero solo debe servir desde estos sitios):
@@ -45,7 +45,7 @@ Hazlos en prod (angelitord-120de) y en dev.
       llegue en español. Si llega en español, deja el asunto con el texto de Firebase.
 
    f) **Probar en dev:** app en inglés → "Olvidé mi contraseña" → el correo y la página en inglés → contraseña
-      nueva → "Open Angelito RD" abre la app. Lo mismo con una cuenta nueva (verificar correo).
+      nueva → "Open Angelito KLK" abre la app. Lo mismo con una cuenta nueva (verificar correo).
 
    g) **App Check:** la página no tiene proveedor de App Check. **No actives "Aplicar" para Authentication**
       sin registrar antes un proveedor reCAPTCHA para la app web y agregarlo a `hosting/auth/action.js`;

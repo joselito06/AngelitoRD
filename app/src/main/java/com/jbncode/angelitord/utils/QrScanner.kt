@@ -12,7 +12,7 @@ sealed interface QrScanResult {
     /** Código de invitación de 6 caracteres, sacado del enlace o del texto. */
     data class Code(val code: String) : QrScanResult
 
-    /** Se leyó un QR, pero no es una invitación de AngelitoRD. */
+    /** Se leyó un QR, pero no es una invitación de Angelito KLK. */
     data object NotAnInvite : QrScanResult
 
     /** La persona cerró el escáner. */
