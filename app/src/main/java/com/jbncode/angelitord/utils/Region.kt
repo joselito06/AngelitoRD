@@ -14,6 +14,18 @@ import java.time.format.TextStyle
 import java.util.Currency
 import java.util.Locale
 import kotlin.math.abs
+import androidx.compose.runtime.staticCompositionLocalOf
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+/**
+ * País actual para las pantallas [R-45]. Es *static* a propósito: cuando cambia, Compose vuelve a
+ * dibujar todo lo que está debajo (sin perder el estado ni la navegación), así cada
+ * formateador que llama a [appLocale] usa el país nuevo. Reemplaza al `recreate()` de antes,
+ * que cerraba la app.
+ */
+val LocalCountry = staticCompositionLocalOf<String?> { null }
 
 /**
  * País elegido en la bienvenida o en Configuración [R-32]. Se guarda solo en el teléfono
@@ -29,9 +41,20 @@ object RegionManager {
     private const val KEY_COUNTRY = "country"
     private const val KEY_WELCOME_SEEN = "welcome_seen"
 
+    private val _countryFlow = MutableStateFlow<String?>(null)
+
+    /**
+     * El país en vivo [R-45]. MainActivity lo pone en [LocalCountry]: al cambiarlo, todas las
+     * pantallas se vuelven a dibujar con el formato nuevo, sin recrear la Activity.
+     */
+    val countryFlow: StateFlow<String?> = _countryFlow.asStateFlow()
+
     /** País de [appLocale]; null = todavía no se cargó (vistas previas, pruebas). */
     @Volatile var country: String? = null
-        private set
+        private set(value) {
+            field = value
+            _countryFlow.value = value
+        }
 
     /** Cargar el país al iniciar la app (JetPackApp): guardado o, si no hay, el del teléfono. */
     fun init(context: Context) {

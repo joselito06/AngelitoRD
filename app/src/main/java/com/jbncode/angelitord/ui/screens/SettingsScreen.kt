@@ -267,10 +267,10 @@ fun SettingsScreen(
             onSelect = { chosen ->
                 showCountryPicker = false
                 if (chosen != country) {
+                    // Fechas y números con el país nuevo en todas las pantallas, sin recrear la
+                    // Activity: RegionManager.countryFlow → LocalCountry en MainActivity [R-45]
                     RegionManager.setCountry(context, chosen)
                     country = chosen
-                    // Fechas y números con el país nuevo en todas las pantallas
-                    context.findActivity()?.recreate()
                 }
             },
             onDismiss = { showCountryPicker = false }

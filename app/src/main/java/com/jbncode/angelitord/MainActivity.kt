@@ -111,6 +111,8 @@ import com.jbncode.angelitord.ui.components.ArchivedToggle
 import com.jbncode.angelitord.ui.components.AdBannerBar
 import com.jbncode.angelitord.utils.AdManager
 import com.jbncode.angelitord.utils.AppNotices
+import com.jbncode.angelitord.utils.LocalCountry
+import androidx.compose.runtime.CompositionLocalProvider
 import com.jbncode.angelitord.ui.components.AppNoticeCard
 import com.jbncode.angelitord.ui.components.MaintenanceScreen
 import com.jbncode.angelitord.ui.components.formWidth
@@ -209,10 +211,6 @@ class MainActivity : AppCompatActivity() {
             fetchRemoteConfig()
         }
 
-        // Anuncios [R-40]: primero el consentimiento (Europa y Reino Unido); AdMob se inicia
-        // después, fuera del hilo principal, y solo si se pueden pedir anuncios.
-        AdManager.gatherConsent(this)
-
         // Avisos y mantenimiento con los últimos valores guardados de Remote Config, antes del
         // primer cuadro: sin conexión también bloquea si corresponde [R-43]
         AppNotices.init(this)
@@ -224,6 +222,8 @@ class MainActivity : AppCompatActivity() {
             val context = LocalContext.current
             val showUpdate by settingsViewModel.showForceUpdate.collectAsState()
             val notices by AppNotices.state.collectAsStateWithLifecycle()
+            // País en vivo: cambiarlo vuelve a dibujar todo con el formato nuevo, sin recrear [R-45]
+            val country by RegionManager.countryFlow.collectAsStateWithLifecycle()
 
             // Modo y tema de color: solo en el teléfono, se aplican al instante [R-07, R-08, R-09]
             val themeMode by preferencesManager.themeModeFlow.collectAsStateWithLifecycle()
@@ -250,6 +250,7 @@ class MainActivity : AppCompatActivity() {
                 onDispose {}
             }
 
+            CompositionLocalProvider(LocalCountry provides country) {
             AngelitoRDTheme(darkTheme = darkTheme, colorTheme = colorTheme) {
                 Surface(
                     modifier = Modifier.fillMaxSize(),
@@ -271,6 +272,16 @@ class MainActivity : AppCompatActivity() {
                     }
                 }
             }
+            }
+        }
+
+        // Anuncios [R-40, R-45]: el consentimiento (UMP) carga un WebView y cambia recursos;
+        // si corre mientras Android arma la ventana, ésta no encuentra android:id/content y la app
+        // se cierra ("Window couldn't find content container view", NullPointerException en
+        // getChildAt al recrear). Por eso va después de setContent, cuando la ventana ya existe.
+        // MobileAds.initialize y la carga de anuncios salen de ahí, así que también quedan después.
+        window.decorView.post {
+            if (!isFinishing && !isDestroyed) AdManager.gatherConsent(this)
         }
     }
 }

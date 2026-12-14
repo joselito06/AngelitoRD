@@ -7,6 +7,9 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.text.contextmenu.data.TextContextMenuKeys
+import androidx.compose.foundation.text.contextmenu.modifier.filterTextContextMenuComponents
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -346,6 +349,7 @@ private fun PasteButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
  * El `TextFieldValue` vive en el estado (no se crea en cada recomposición) para no perder
  * la selección ni el menú de pegar.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun CodeBoxesField(
     code: String,
@@ -382,6 +386,10 @@ private fun CodeBoxesField(
         ),
         modifier = modifier
             .focusRequester(focusRequester)
+            // Sin "Autocompletar" en el menú de texto: en este campo invisible, Android 15+
+            // cerraba la app ("LayoutNode should be attached to an owner" en requestAutofill).
+            // Un código de invitación nunca se autocompleta; pegar sigue funcionando [R-45]
+            .filterTextContextMenuComponents { it.key != TextContextMenuKeys.AutofillKey }
             .semantics { contentDescription = label },
         decorationBox = { innerTextField ->
             Box {
