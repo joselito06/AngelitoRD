@@ -69,6 +69,9 @@ import com.jbncode.angelitord.ui.components.CountryPickerSheet
 import com.jbncode.angelitord.ui.components.LanguagePickerDialog
 import com.jbncode.angelitord.ui.components.displayName
 import com.jbncode.angelitord.utils.AdManager
+import com.jbncode.angelitord.utils.AppNotices
+import com.jbncode.angelitord.BuildConfig
+import androidx.compose.foundation.combinedClickable
 import com.jbncode.angelitord.utils.findActivity
 import com.jbncode.angelitord.ui.components.RemoveAdsSheet
 import com.jbncode.angelitord.ui.components.formatAdFreeUntil
@@ -116,6 +119,8 @@ fun SettingsScreen(
     val adsReady by AdManager.adsReady.collectAsStateWithLifecycle()
     val adFreeUntil by AdManager.adFreeUntil.collectAsStateWithLifecycle()
     var showRemoveAds by remember { mutableStateOf(false) }
+    // Solo debug: mantener presionada la versión abre el simulador de avisos [R-43]
+    var showDebugNotices by remember { mutableStateOf(false) }
 
     var showDeleteAccountDialog by remember { mutableStateOf(false) }
     // Idioma de la app: solo en el teléfono, se aplica sin reiniciar [R-30]
@@ -223,6 +228,7 @@ fun SettingsScreen(
                 stringResource(R.string.remove_ads_row_hint)
             },
             onRemoveAds = { showRemoveAds = true },
+            onVersionLongPress = if (BuildConfig.DEBUG) { { showDebugNotices = true } } else null,
             onNavigateToAppearance = onNavigateToAppearance,
             onNavigateToProfile = onNavigateToProfile,
             onChangePassword = onChangePassword,
@@ -238,6 +244,10 @@ fun SettingsScreen(
 
     if (showRemoveAds) {
         RemoveAdsSheet(onDismiss = { showRemoveAds = false })
+    }
+
+    if (showDebugNotices) {
+        DebugNoticesDialog(onDismiss = { showDebugNotices = false })
     }
 
     if (showLanguageDialog) {
@@ -329,7 +339,8 @@ fun SettingsContent(
     onAdPrivacyOptions: () -> Unit = {},
     showRemoveAds: Boolean = false,
     removeAdsSummary: String = "",
-    onRemoveAds: () -> Unit = {}
+    onRemoveAds: () -> Unit = {},
+    onVersionLongPress: (() -> Unit)? = null
 ) {
         Column(
             modifier = modifier
@@ -479,10 +490,46 @@ fun SettingsContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 8.dp)
-                    .clickable(role = Role.Button, onClick = onNavigateToAbout)
+                    .combinedClickable(
+                        role = Role.Button,
+                        onClick = onNavigateToAbout,
+                        onLongClick = onVersionLongPress
+                    )
                     .padding(vertical = 12.dp)
             )
         }
+}
+
+/** Solo debug: ver la tarjeta de aviso y la pantalla de mantenimiento sin tocar Remote Config. [R-43] */
+@Composable
+private fun DebugNoticesDialog(onDismiss: () -> Unit) {
+    val options = listOf(
+        R.string.debug_notice_soon to AppNotices.Simulation.MAINTENANCE_SOON,
+        R.string.debug_notice_info to AppNotices.Simulation.INFO,
+        R.string.debug_notice_block to AppNotices.Simulation.BLOCK_TWO_MINUTES,
+        R.string.debug_notice_now to AppNotices.Simulation.MAINTENANCE_NOW,
+        R.string.debug_notice_clear to AppNotices.Simulation.NONE
+    )
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.debug_notice_title)) },
+        text = {
+            Column {
+                options.forEach { (label, simulation) ->
+                    TextButton(
+                        onClick = {
+                            AppNotices.simulate(simulation)
+                            onDismiss()
+                        },
+                        modifier = Modifier.fillMaxWidth()
+                    ) { Text(stringResource(label), modifier = Modifier.fillMaxWidth()) }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) }
+        }
+    )
 }
 
 /**

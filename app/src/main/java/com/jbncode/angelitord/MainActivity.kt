@@ -110,6 +110,11 @@ import com.jbncode.angelitord.ui.components.MyRequestTonalCard
 import com.jbncode.angelitord.ui.components.ArchivedToggle
 import com.jbncode.angelitord.ui.components.AdBannerBar
 import com.jbncode.angelitord.utils.AdManager
+import com.jbncode.angelitord.utils.AppNotices
+import com.jbncode.angelitord.ui.components.AppNoticeCard
+import com.jbncode.angelitord.ui.components.MaintenanceScreen
+import com.jbncode.angelitord.ui.components.formWidth
+import com.google.firebase.remoteconfig.ConfigUpdateListenerRegistration
 import com.jbncode.angelitord.utils.findActivity
 import com.jbncode.angelitord.ui.components.NativeAdCard
 import com.jbncode.angelitord.utils.PreferencesManager
@@ -151,29 +156,44 @@ class MainActivity : AppCompatActivity() {
     }
 
     /**
-     * Único lugar que pide valores a Remote Config: solo con la app abierta, nunca desde un
-     * Worker. La librería respeta el intervalo mínimo (6 h en release): dentro de ese plazo
-     * responde con lo guardado en el teléfono y no gasta consulta. Si llegan valores nuevos,
-     * se revisa otra vez la versión mínima. [R-34]
+     * Pide valores a Remote Config solo con la app abierta, nunca desde un Worker. La librería
+     * respeta el intervalo mínimo (6 h en release): dentro de ese plazo responde con lo
+     * guardado en el teléfono y no gasta consulta. Si llegan valores nuevos, se revisa otra vez
+     * la versión mínima y el aviso de mantenimiento. [R-34, R-43]
+     * Excepciones (AppNotices): la actualización en vivo, "Reintentar" en mantenimiento y,
+     * con un aviso activo, una consulta cada 30 min al volver a la app.
      */
     private fun fetchRemoteConfig() {
         val version = getString(R.string.app_version_name)
         com.google.firebase.remoteconfig.FirebaseRemoteConfig.getInstance()
             .fetchAndActivate()
             .addOnSuccessListener(this) { activated ->
-                if (activated) settingsViewModel.checkVersion(version)
+                AppNotices.markFetched()
+                if (activated) {
+                    settingsViewModel.checkVersion(version)
+                    AppNotices.refreshFromActivated()
+                }
             }
     }
+
+    /** Remote Config en vivo mientras la app está en primer plano [R-43]. */
+    private var configUpdates: ConfigUpdateListenerRegistration? = null
 
     override fun onStart() {
         super.onStart()
         AdManager.onAppForeground()
+        // Aviso o mantenimiento sin reiniciar la app [R-43]
+        val version = getString(R.string.app_version_name)
+        configUpdates = AppNotices.listenForUpdates { settingsViewModel.checkVersion(version) }
+        AppNotices.onForeground()
         // Última actividad, como máximo una vez al día [C-10]
         authViewModel.recordDailyActivity()
     }
 
     override fun onStop() {
         super.onStop()
+        configUpdates?.remove()
+        configUpdates = null
         // Cuenta el tiempo fuera de la app para la sesión del intersticial [AD-02]
         AdManager.onAppBackground()
     }
@@ -193,12 +213,17 @@ class MainActivity : AppCompatActivity() {
         // después, fuera del hilo principal, y solo si se pueden pedir anuncios.
         AdManager.gatherConsent(this)
 
+        // Avisos y mantenimiento con los últimos valores guardados de Remote Config, antes del
+        // primer cuadro: sin conexión también bloquea si corresponde [R-43]
+        AppNotices.init(this)
+
         // Borde a borde [UI-02]: barras del sistema transparentes; cada pantalla aplica
         // los insets con el padding de su Scaffold.
         enableEdgeToEdge()
         setContent {
             val context = LocalContext.current
             val showUpdate by settingsViewModel.showForceUpdate.collectAsState()
+            val notices by AppNotices.state.collectAsStateWithLifecycle()
 
             // Modo y tema de color: solo en el teléfono, se aplican al instante [R-07, R-08, R-09]
             val themeMode by preferencesManager.themeModeFlow.collectAsStateWithLifecycle()
@@ -230,7 +255,12 @@ class MainActivity : AppCompatActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    if (showUpdate) {
+                    val maintenance = notices.block
+                    if (maintenance != null) {
+                        // Cubre toda la app y no se puede saltar; sin la app debajo no hay
+                        // lecturas de Firestore mientras dura [R-43]
+                        MaintenanceScreen(block = maintenance, onRetry = { AppNotices.retry() })
+                    } else if (showUpdate) {
                         // Bloqueamos la app mostrando SOLO el diálogo
                         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             ForceUpdateDialog(context)
@@ -915,8 +945,20 @@ fun HomeScreen(
         ) viewModel.resetState()
     }
 
+    // Aviso de mantenimiento o novedades (Remote Config), arriba de todo [R-43]
+    val appNotice by AppNotices.state.collectAsStateWithLifecycle()
+
     Column(modifier = modifier.fillMaxSize()) {
         topContent()
+        appNotice.card?.let { notice ->
+            AppNoticeCard(
+                notice = notice,
+                onDismiss = { AppNotices.dismiss(notice.id) },
+                modifier = Modifier
+                    .formWidth()
+                    .padding(start = 16.dp, end = 16.dp, top = 12.dp)
+            )
+        }
         PullToRefreshBox(
             isRefreshing = isRefreshing,
             onRefresh = { viewModel.refreshGroups() },

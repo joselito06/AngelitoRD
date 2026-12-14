@@ -823,6 +823,27 @@
     <string name="unlock_theme_title">Desbloquear %1$s</string>
     <string name="unlock_theme_body">Mira 2 videos cortos y este tema queda desbloqueado para siempre en este teléfono.</string>
     <string name="unlock_theme_done">%1$s ya es tuyo</string>
+    <!-- Avisos de mantenimiento y novedades desde Remote Config [R-43] -->
+    <string name="notice_maintenance_title">Mantenimiento programado</string>
+    <string name="notice_info_title">Aviso</string>
+    <string name="notice_maintenance_body">La app no estará disponible mientras dure el mantenimiento.</string>
+    <string name="notice_maintenance_body_soft">Algunas funciones pueden fallar mientras dure el mantenimiento.</string>
+    <string name="notice_info_body">Hay novedades en Angelito KLK.</string>
+    <string name="notice_dismiss">Cerrar aviso</string>
+    <string name="maintenance_title">Estamos en mantenimiento</string>
+    <string name="maintenance_body">Estamos mejorando Angelito KLK. Tus grupos, tu sorteo y tu lista de deseos están a salvo.</string>
+    <string name="maintenance_back_at">Volvemos a las %1$s</string>
+    <string name="maintenance_back_on">Volvemos el %1$s</string>
+    <string name="maintenance_back_soon">Volvemos pronto</string>
+    <string name="maintenance_retry">Reintentar</string>
+    <string name="maintenance_still_down">Seguimos en mantenimiento. Intenta de nuevo en unos minutos.</string>
+    <!-- Solo debug: simular avisos desde Configuración (mantén presionada la versión) -->
+    <string name="debug_notice_title" translatable="false">Simular avisos (solo debug)</string>
+    <string name="debug_notice_soon" translatable="false">Aviso de mantenimiento en 1 hora</string>
+    <string name="debug_notice_info" translatable="false">Aviso de novedades</string>
+    <string name="debug_notice_block" translatable="false">Pantalla de mantenimiento por 2 minutos</string>
+    <string name="debug_notice_now" translatable="false">Mantenimiento sin fin (maintenance_now)</string>
+    <string name="debug_notice_clear" translatable="false">Quitar la simulación</string>
     <string name="ad_label">Anuncio</string>
     <string name="settings_section_help">Ayuda</string>
     <string name="settings_guide">Cómo funciona</string>

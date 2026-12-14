@@ -10,6 +10,7 @@ import com.google.firebase.remoteconfig.FirebaseRemoteConfig
 import com.google.firebase.remoteconfig.FirebaseRemoteConfigSettings
 import com.jbncode.angelitord.notifications.GroupChangesWorker
 import com.jbncode.angelitord.utils.MapStyle
+import com.jbncode.angelitord.utils.AppNotices
 import com.jbncode.angelitord.utils.RegionManager
 import com.jbncode.angelitord.utils.WishlistLinks
 import dagger.hilt.android.HiltAndroidApp
@@ -66,7 +67,10 @@ class JetPackApp : Application() {
             MapStyle.KEY_LIGHT to MapStyle.DEFAULT_LIGHT,
             MapStyle.KEY_DARK to MapStyle.DEFAULT_DARK,
             // Tiendas permitidas en los enlaces de la lista de deseos, cambiables sin publicar [R-29]
-            WishlistLinks.KEY_DOMAINS to WishlistLinks.DEFAULT_DOMAINS_JSON
+            WishlistLinks.KEY_DOMAINS to WishlistLinks.DEFAULT_DOMAINS_JSON,
+            // Avisos de mantenimiento y novedades, sin publicar versión [R-43, docs/mantenimiento.md]
+            AppNotices.KEY_NOTICE to "{}",
+            AppNotices.KEY_MAINTENANCE_NOW to false
         )
         remoteConfig.setDefaultsAsync(defaultValues)
 

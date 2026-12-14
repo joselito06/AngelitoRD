@@ -8,6 +8,7 @@ import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.BackoffPolicy
+import com.jbncode.angelitord.utils.AppNotices
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.google.firebase.auth.FirebaseAuth
@@ -66,6 +67,9 @@ class GroupChangesWorker(
         val notifications = deps.notifications()
 
         val userId = deps.auth().currentUser?.uid ?: return Result.success()
+
+        // En mantenimiento no se lee ni se avisa nada (ni errores); la próxima revisión lo hace [R-43]
+        if (AppNotices.isBlockedNow()) return Result.success()
 
         // Sin avisos posibles: no gastar lecturas
         if (!prefs.notificationsEnabled || !notifications.hasPostNotificationsPermission()) {

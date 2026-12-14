@@ -12,6 +12,7 @@ import com.google.firebase.auth.FirebaseAuth
 import com.jbncode.angelitord.R
 import com.jbncode.angelitord.models.AngelitoGroup
 import com.jbncode.angelitord.utils.NotificationManagerHelper
+import com.jbncode.angelitord.utils.AppNotices
 import com.jbncode.angelitord.utils.PreferencesManager
 import com.jbncode.angelitord.utils.planReminders
 import dagger.hilt.EntryPoint
@@ -109,6 +110,9 @@ class EventReminderWorker(
         if (userId == null || deps.auth().currentUser?.uid != userId) return Result.success()
         // Configuración → Recordatorios del evento apagado
         if (!deps.preferences().eventRemindersEnabled) return Result.success()
+        // En mantenimiento no se avisa: se intenta de nuevo más tarde (espera creciente desde
+        // 30 min, setBackoffCriteria), así el recordatorio no se pierde [R-43]
+        if (AppNotices.isBlockedNow()) return Result.retry()
 
         val (title, body) = when (days) {
             1 -> applicationContext.getString(R.string.reminder_tomorrow_title) to
