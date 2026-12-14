@@ -23,9 +23,14 @@ import java.util.Locale
 /** Claro, Oscuro o el del sistema. Se guarda solo en el teléfono. [R-08] */
 enum class ThemeMode { LIGHT, DARK, SYSTEM }
 
-/** Temas de color. Se guarda solo en el teléfono. [R-09] */
-enum class ColorTheme {
-    CLASSIC, PINE, GOLD_NIGHT, DEVICE;
+/**
+ * Temas de color. Se guarda solo en el teléfono. [R-09]
+ * Los [special] se desbloquean viendo 2 videos con premio y quedan así para siempre en
+ * ese teléfono; los otros 4 son gratis. [R-41]
+ */
+enum class ColorTheme(val special: Boolean = false) {
+    CLASSIC, PINE, GOLD_NIGHT, DEVICE,
+    DOMINICAN_PARTY(special = true), NEW_YEAR(special = true);
 
     companion object {
         /** "Colores del teléfono" usa el color dinámico de Android 12 o más nuevo. */
@@ -201,6 +206,96 @@ val GoldNightDark = darkColorScheme(
     surfaceContainerHighest = Color(0xFF3C372F),
 )
 
+// ---------- Fiesta dominicana: azul y rojo de la bandera, verde palma [R-41] ----------
+val DominicanPartyLight = lightColorScheme(
+    primary = Color(0xFF00468C), onPrimary = Color.White,               // 9.4:1
+    primaryContainer = Color(0xFFD6E3FF), onPrimaryContainer = Color(0xFF001B3E), // 14.6:1
+    inversePrimary = Color(0xFFAAC7FF),
+    secondary = Color(0xFFB3122B), onSecondary = Color.White,           // 6.6:1
+    secondaryContainer = Color(0xFFFFDAD9), onSecondaryContainer = Color(0xFF410007),
+    tertiary = Color(0xFF006C4C), onTertiary = Color.White,             // 6.3:1
+    tertiaryContainer = Color(0xFF89F8C7), onTertiaryContainer = Color(0xFF002114),
+    error = ErrorLight, onError = OnErrorLight,
+    errorContainer = ErrorContainerLight, onErrorContainer = OnErrorContainerLight,
+    background = Color(0xFFFDFBFF), onBackground = Color(0xFF1A1C1E),
+    surface = Color(0xFFFDFBFF), onSurface = Color(0xFF1A1C1E),        // 16.9:1
+    surfaceVariant = Color(0xFFE0E2EC), onSurfaceVariant = Color(0xFF43474E), // 7.9:1
+    surfaceTint = Color(0xFF00468C),
+    inverseSurface = Color(0xFF2F3033), inverseOnSurface = Color(0xFFF1F0F4),
+    outline = Color(0xFF74777F), outlineVariant = Color(0xFFC4C6CF),
+    surfaceDim = Color(0xFFDAD9DD), surfaceBright = Color(0xFFFDFBFF),
+    surfaceContainerLowest = Color.White, surfaceContainerLow = Color(0xFFF6F5FA),
+    surfaceContainer = Color(0xFFF1F0F4), surfaceContainerHigh = Color(0xFFEBEAEE),
+    surfaceContainerHighest = Color(0xFFE3E2E6),
+)
+
+val DominicanPartyDark = darkColorScheme(
+    primary = Color(0xFFAAC7FF), onPrimary = Color(0xFF002F65),         // 7.8:1
+    primaryContainer = Color(0xFF00468C), onPrimaryContainer = Color(0xFFD6E3FF), // 7.6:1
+    inversePrimary = Color(0xFF00468C),
+    secondary = Color(0xFFFFB3B2), onSecondary = Color(0xFF680015),
+    secondaryContainer = Color(0xFF920720), onSecondaryContainer = Color(0xFFFFDAD9),
+    tertiary = Color(0xFF6CDBAC), onTertiary = Color(0xFF003826),
+    tertiaryContainer = Color(0xFF005138), onTertiaryContainer = Color(0xFF89F8C7),
+    error = ErrorDark, onError = OnErrorDark,
+    errorContainer = ErrorContainerDark, onErrorContainer = OnErrorContainerDark,
+    background = Color(0xFF111318), onBackground = Color(0xFFE2E2E9),
+    surface = Color(0xFF111318), onSurface = Color(0xFFE2E2E9),        // 15.1:1
+    surfaceVariant = Color(0xFF43474E), onSurfaceVariant = Color(0xFFC4C6CF), // 6.2:1
+    surfaceTint = Color(0xFFAAC7FF),
+    inverseSurface = Color(0xFFE2E2E9), inverseOnSurface = Color(0xFF2F3036),
+    outline = Color(0xFF8E9099), outlineVariant = Color(0xFF43474E),
+    surfaceDim = Color(0xFF111318), surfaceBright = Color(0xFF37393E),
+    surfaceContainerLowest = Color(0xFF0C0E13), surfaceContainerLow = Color(0xFF1A1C20),
+    surfaceContainer = Color(0xFF1E2025), surfaceContainerHigh = Color(0xFF282A2F),
+    surfaceContainerHighest = Color(0xFF33353A),
+)
+
+// ---------- Año nuevo: morado de medianoche, rosa y dorado [R-41] ----------
+val NewYearLight = lightColorScheme(
+    primary = Color(0xFF5B3E96), onPrimary = Color.White,               // 8.3:1
+    primaryContainer = Color(0xFFEBDDFF), onPrimaryContainer = Color(0xFF23005C), // 14.1:1
+    inversePrimary = Color(0xFFD3BBFF),
+    secondary = Color(0xFF7D5260), onSecondary = Color.White,           // 6.6:1
+    secondaryContainer = Color(0xFFFFD8E4), onSecondaryContainer = Color(0xFF31111D),
+    tertiary = Color(0xFF6B5E10), onTertiary = Color.White,             // 6.4:1
+    tertiaryContainer = Color(0xFFF5E388), onTertiaryContainer = Color(0xFF211B00),
+    error = ErrorLight, onError = OnErrorLight,
+    errorContainer = ErrorContainerLight, onErrorContainer = OnErrorContainerLight,
+    background = Color(0xFFFEF7FF), onBackground = Color(0xFF1D1B20),
+    surface = Color(0xFFFEF7FF), onSurface = Color(0xFF1D1B20),        // 16.6:1
+    surfaceVariant = Color(0xFFE7E0EB), onSurfaceVariant = Color(0xFF49454F), // 7.6:1
+    surfaceTint = Color(0xFF5B3E96),
+    inverseSurface = Color(0xFF322F35), inverseOnSurface = Color(0xFFF5EFF7),
+    outline = Color(0xFF7A757F), outlineVariant = Color(0xFFCAC4CF),
+    surfaceDim = Color(0xFFDED8E0), surfaceBright = Color(0xFFFEF7FF),
+    surfaceContainerLowest = Color.White, surfaceContainerLow = Color(0xFFF8F2FA),
+    surfaceContainer = Color(0xFFF2ECF4), surfaceContainerHigh = Color(0xFFECE6EE),
+    surfaceContainerHighest = Color(0xFFE6E0E9),
+)
+
+val NewYearDark = darkColorScheme(
+    primary = Color(0xFFD3BBFF), onPrimary = Color(0xFF3B1E75),         // 8.2:1
+    primaryContainer = Color(0xFF53378C), onPrimaryContainer = Color(0xFFEBDDFF), // 7.4:1
+    inversePrimary = Color(0xFF5B3E96),
+    secondary = Color(0xFFEFB8C8), onSecondary = Color(0xFF4A2532),
+    secondaryContainer = Color(0xFF633B48), onSecondaryContainer = Color(0xFFFFD8E4),
+    tertiary = Color(0xFFD8C76F), onTertiary = Color(0xFF383000),
+    tertiaryContainer = Color(0xFF524700), onTertiaryContainer = Color(0xFFF5E388),
+    error = ErrorDark, onError = OnErrorDark,
+    errorContainer = ErrorContainerDark, onErrorContainer = OnErrorContainerDark,
+    background = Color(0xFF141218), onBackground = Color(0xFFE6E0E9),
+    surface = Color(0xFF141218), onSurface = Color(0xFFE6E0E9),        // 15.0:1
+    surfaceVariant = Color(0xFF49454F), onSurfaceVariant = Color(0xFFCAC4CF), // 5.9:1
+    surfaceTint = Color(0xFFD3BBFF),
+    inverseSurface = Color(0xFFE6E0E9), inverseOnSurface = Color(0xFF322F35),
+    outline = Color(0xFF948F99), outlineVariant = Color(0xFF49454F),
+    surfaceDim = Color(0xFF141218), surfaceBright = Color(0xFF3B383E),
+    surfaceContainerLowest = Color(0xFF0F0D13), surfaceContainerLow = Color(0xFF1D1B20),
+    surfaceContainer = Color(0xFF211F24), surfaceContainerHigh = Color(0xFF2B292F),
+    surfaceContainerHighest = Color(0xFF36343A),
+)
+
 /**
  * Colores que Material 3 no trae [R-13, R-14, R-17]:
  * - cardBorder: borde de 1 dp de las tarjetas tonales;
@@ -255,6 +350,8 @@ fun colorSchemeFor(theme: ColorTheme, dark: Boolean, context: Context): ColorSch
     ColorTheme.CLASSIC -> if (dark) ClassicDark else ClassicLight
     ColorTheme.PINE -> if (dark) PineDark else PineLight
     ColorTheme.GOLD_NIGHT -> if (dark) GoldNightDark else GoldNightLight
+    ColorTheme.DOMINICAN_PARTY -> if (dark) DominicanPartyDark else DominicanPartyLight
+    ColorTheme.NEW_YEAR -> if (dark) NewYearDark else NewYearLight
     ColorTheme.DEVICE ->
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             if (dark) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)

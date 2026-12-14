@@ -69,6 +69,9 @@ import com.jbncode.angelitord.ui.components.CountryPickerSheet
 import com.jbncode.angelitord.ui.components.LanguagePickerDialog
 import com.jbncode.angelitord.ui.components.displayName
 import com.jbncode.angelitord.utils.AdManager
+import com.jbncode.angelitord.utils.findActivity
+import com.jbncode.angelitord.ui.components.RemoveAdsSheet
+import com.jbncode.angelitord.ui.components.formatAdFreeUntil
 import com.jbncode.angelitord.utils.LanguageManager
 import com.jbncode.angelitord.utils.RegionManager
 import com.jbncode.angelitord.utils.countryName
@@ -109,6 +112,10 @@ fun SettingsScreen(
     val usesPassword = remember { FirebaseAuth.getInstance().currentUser?.hasPassword() == true }
     // Solo donde la ley lo pide (Europa y Reino Unido), según UMP [R-40]
     val adPrivacyRequired by AdManager.privacyOptionsRequired.collectAsStateWithLifecycle()
+    // "Quitar anuncios" con videos: solo si se pueden pedir anuncios (consentimiento) [R-41]
+    val adsReady by AdManager.adsReady.collectAsStateWithLifecycle()
+    val adFreeUntil by AdManager.adFreeUntil.collectAsStateWithLifecycle()
+    var showRemoveAds by remember { mutableStateOf(false) }
 
     var showDeleteAccountDialog by remember { mutableStateOf(false) }
     // Idioma de la app: solo en el teléfono, se aplica sin reiniciar [R-30]
@@ -209,6 +216,13 @@ fun SettingsScreen(
             onAnalyticsChange = viewModel::updateAnalyticsSetting,
             showAdPrivacyOptions = adPrivacyRequired,
             onAdPrivacyOptions = { context.findActivity()?.let(AdManager::showPrivacyOptions) },
+            showRemoveAds = adsReady,
+            removeAdsSummary = if (adFreeUntil > 0L) {
+                stringResource(R.string.remove_ads_until, formatAdFreeUntil(adFreeUntil))
+            } else {
+                stringResource(R.string.remove_ads_row_hint)
+            },
+            onRemoveAds = { showRemoveAds = true },
             onNavigateToAppearance = onNavigateToAppearance,
             onNavigateToProfile = onNavigateToProfile,
             onChangePassword = onChangePassword,
@@ -220,6 +234,10 @@ fun SettingsScreen(
             onDeleteAccount = { showDeleteAccountDialog = true },
             modifier = Modifier.padding(padding)
         )
+    }
+
+    if (showRemoveAds) {
+        RemoveAdsSheet(onDismiss = { showRemoveAds = false })
     }
 
     if (showLanguageDialog) {
@@ -308,7 +326,10 @@ fun SettingsContent(
     onDeleteAccount: () -> Unit,
     modifier: Modifier = Modifier,
     showAdPrivacyOptions: Boolean = false,
-    onAdPrivacyOptions: () -> Unit = {}
+    onAdPrivacyOptions: () -> Unit = {},
+    showRemoveAds: Boolean = false,
+    removeAdsSummary: String = "",
+    onRemoveAds: () -> Unit = {}
 ) {
         Column(
             modifier = modifier
@@ -387,6 +408,17 @@ fun SettingsContent(
                 }
             }
 
+            // ANUNCIOS: videos opcionales para quitar los anuncios un tiempo [R-41]
+            if (showRemoveAds) {
+                SettingsSection(stringResource(R.string.settings_section_ads)) {
+                    SettingsLinkRow(
+                        title = stringResource(R.string.remove_ads_title),
+                        subtitle = removeAdsSummary,
+                        onClick = onRemoveAds
+                    )
+                }
+            }
+
             // PRIVACIDAD: la política de privacidad menciona este interruptor
             SettingsSection(stringResource(R.string.settings_section_privacy)) {
                 SettingsSwitchRow(
@@ -451,16 +483,6 @@ fun SettingsContent(
                     .padding(vertical = 12.dp)
             )
         }
-}
-
-/** La actividad detrás del contexto de Compose (puede venir envuelto). */
-private fun android.content.Context.findActivity(): android.app.Activity? {
-    var current: android.content.Context? = this
-    while (current is android.content.ContextWrapper) {
-        if (current is android.app.Activity) return current
-        current = current.baseContext
-    }
-    return null
 }
 
 /**

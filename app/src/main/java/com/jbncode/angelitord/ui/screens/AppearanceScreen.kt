@@ -57,6 +57,12 @@ import com.jbncode.angelitord.ui.theme.ThemeMode
 import com.jbncode.angelitord.ui.theme.cardBorder
 import com.jbncode.angelitord.ui.theme.colorSchemeFor
 import com.jbncode.angelitord.viewmodel.SettingsViewModel
+import com.jbncode.angelitord.ui.components.UnlockThemeSheet
+import com.jbncode.angelitord.utils.AdRules
+import com.jbncode.angelitord.utils.AdStore
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 
 /**
  * Apariencia: modo Claro/Oscuro/Sistema y tema de color. [R-08, R-09]
@@ -72,6 +78,13 @@ fun AppearanceScreen(
     val mode by viewModel.themeMode.collectAsStateWithLifecycle()
     val colorTheme by viewModel.colorTheme.collectAsStateWithLifecycle()
     val colors = MaterialTheme.colorScheme
+    // Temas especiales: se desbloquean con 2 videos, guardado solo en el teléfono [R-41]
+    val adState by AdStore.state.collectAsStateWithLifecycle()
+    var unlocking by remember { mutableStateOf<ColorTheme?>(null) }
+    val freeThemes = remember {
+        ColorTheme.entries.filter { !it.special && (it != ColorTheme.DEVICE || ColorTheme.deviceColorsAvailable) }
+    }
+    val specialThemes = remember { ColorTheme.entries.filter { it.special } }
 
     Scaffold(
         topBar = {
@@ -115,7 +128,29 @@ fun AppearanceScreen(
                 )
 
                 SectionLabel(stringResource(R.string.appearance_color), Modifier.padding(top = 8.dp))
-                ThemeGrid(selected = colorTheme, onSelect = viewModel::setColorTheme)
+                ThemeGrid(themes = freeThemes, selected = colorTheme, onSelect = viewModel::setColorTheme)
+
+                SectionLabel(stringResource(R.string.appearance_special), Modifier.padding(top = 8.dp))
+                Text(
+                    text = stringResource(R.string.appearance_special_note),
+                    fontSize = 12.sp,
+                    lineHeight = 16.sp,
+                    color = colors.onSurfaceVariant,
+                    modifier = Modifier.padding(start = 4.dp)
+                )
+                ThemeGrid(
+                    themes = specialThemes,
+                    selected = colorTheme,
+                    onSelect = { theme ->
+                        if (adState?.isUnlocked(theme) == true) viewModel.setColorTheme(theme)
+                        else unlocking = theme
+                    },
+                    // Mientras no se lee DataStore, se muestran bloqueados
+                    lockedProgress = { theme ->
+                        if (adState?.isUnlocked(theme) == true) null
+                        else adState?.themeVideos?.get(theme) ?: 0
+                    }
+                )
 
                 // Tarjeta tonal informativa [R-13]
                 Column(
@@ -144,6 +179,18 @@ fun AppearanceScreen(
             }
         }
     }
+
+    unlocking?.let { theme ->
+        UnlockThemeSheet(
+            theme = theme,
+            themeName = stringResource(theme.labelRes()),
+            onUnlocked = {
+                viewModel.setColorTheme(it)
+                unlocking = null
+            },
+            onDismiss = { unlocking = null }
+        )
+    }
 }
 
 /** Nombre del tema de color. */
@@ -153,6 +200,8 @@ fun ColorTheme.labelRes(): Int = when (this) {
     ColorTheme.PINE -> R.string.theme_pine
     ColorTheme.GOLD_NIGHT -> R.string.theme_gold
     ColorTheme.DEVICE -> R.string.theme_device
+    ColorTheme.DOMINICAN_PARTY -> R.string.theme_dominican
+    ColorTheme.NEW_YEAR -> R.string.theme_new_year
 }
 
 @StringRes
@@ -161,6 +210,8 @@ private fun ColorTheme.noteRes(): Int = when (this) {
     ColorTheme.PINE -> R.string.theme_pine_note
     ColorTheme.GOLD_NIGHT -> R.string.theme_gold_note
     ColorTheme.DEVICE -> R.string.theme_device_note
+    ColorTheme.DOMINICAN_PARTY -> R.string.theme_dominican_note
+    ColorTheme.NEW_YEAR -> R.string.theme_new_year_note
 }
 
 /** "modo claro", "modo oscuro", "según el teléfono" (resumen en Configuración). */
@@ -228,12 +279,17 @@ private fun ModeSelector(selected: ThemeMode, onSelect: (ThemeMode) -> Unit) {
     }
 }
 
-/** Tarjetas de los temas, dos por fila. "Colores del teléfono" solo en Android 12 o más. */
+/**
+ * Tarjetas de los temas, dos por fila. "Colores del teléfono" solo en Android 12 o más.
+ * [lockedProgress] devuelve los videos vistos de un tema bloqueado, o null si se puede usar.
+ */
 @Composable
-private fun ThemeGrid(selected: ColorTheme, onSelect: (ColorTheme) -> Unit) {
-    val themes = remember {
-        ColorTheme.entries.filter { it != ColorTheme.DEVICE || ColorTheme.deviceColorsAvailable }
-    }
+private fun ThemeGrid(
+    themes: List<ColorTheme>,
+    selected: ColorTheme,
+    onSelect: (ColorTheme) -> Unit,
+    lockedProgress: (ColorTheme) -> Int? = { null }
+) {
     Column(
         modifier = Modifier.selectableGroup(),
         verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -247,6 +303,7 @@ private fun ThemeGrid(selected: ColorTheme, onSelect: (ColorTheme) -> Unit) {
                     ThemeCard(
                         theme = theme,
                         selected = theme == selected,
+                        lockedProgress = lockedProgress(theme),
                         onClick = { onSelect(theme) },
                         modifier = Modifier
                             .weight(1f)
@@ -264,14 +321,17 @@ private fun ThemeCard(
     theme: ColorTheme,
     selected: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    lockedProgress: Int? = null
 ) {
     val colors = MaterialTheme.colorScheme
     val name = theme.labelRes()
     val note = theme.noteRes()
     // Vista previa con los colores reales de ese tema ("Dorado de noche" en su versión oscura)
     val context = LocalContext.current
-    val preview = remember(theme) { colorSchemeFor(theme, dark = theme == ColorTheme.GOLD_NIGHT, context = context) }
+    val preview = remember(theme) {
+        colorSchemeFor(theme, dark = theme == ColorTheme.GOLD_NIGHT || theme == ColorTheme.NEW_YEAR, context = context)
+    }
     val shape = RoundedCornerShape(16.dp)
 
     Column(
@@ -288,16 +348,32 @@ private fun ThemeCard(
     ) {
         ThemePreview(preview)
         Spacer(Modifier.height(10.dp))
-        Text(
-            text = stringResource(name),
-            fontSize = 14.sp,
-            lineHeight = 18.sp,
-            fontWeight = FontWeight.Medium,
-            color = colors.onSurface
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (lockedProgress != null) {
+                Icon(
+                    Icons.Filled.Lock,
+                    contentDescription = null,
+                    tint = colors.onSurfaceVariant,
+                    modifier = Modifier
+                        .padding(end = 4.dp)
+                        .size(14.dp)
+                )
+            }
+            Text(
+                text = stringResource(name),
+                fontSize = 14.sp,
+                lineHeight = 18.sp,
+                fontWeight = FontWeight.Medium,
+                color = colors.onSurface
+            )
+        }
         Spacer(Modifier.height(4.dp))
         Text(
-            text = stringResource(note),
+            text = if (lockedProgress != null) {
+                stringResource(R.string.theme_locked, lockedProgress, AdRules.THEME_VIDEOS_REQUIRED)
+            } else {
+                stringResource(note)
+            },
             fontSize = 12.sp,
             lineHeight = 16.sp,
             color = colors.onSurfaceVariant

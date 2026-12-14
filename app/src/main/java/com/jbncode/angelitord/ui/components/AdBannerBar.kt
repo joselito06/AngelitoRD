@@ -34,13 +34,14 @@ import com.jbncode.angelitord.utils.AdManager
  * `Inicio`; debajo deja el espacio de la barra de navegación (borde a borde).
  *
  * Banner adaptable anclado: ocupa todo el ancho disponible y AdMob elige el alto según el
- * teléfono. Sin consentimiento, o antes de iniciar AdMob, no se muestra la franja ni se
- * pide nada.
+ * teléfono. Sin consentimiento, antes de iniciar AdMob o con tiempo sin anuncios ganado con
+ * videos, no se muestra la franja ni se pide nada.
  */
 @Composable
 fun AdBannerBar(modifier: Modifier = Modifier) {
-    val adsReady by AdManager.adsReady.collectAsStateWithLifecycle()
-    if (!adsReady) return
+    // Sin consentimiento o con "Quitar anuncios" activo no hay franja [R-40, R-41]
+    val adsAllowed by AdManager.adsAllowed.collectAsStateWithLifecycle()
+    if (!adsAllowed) return
 
     Surface(
         modifier = modifier.fillMaxWidth(),

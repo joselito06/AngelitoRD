@@ -110,6 +110,8 @@ import com.jbncode.angelitord.ui.components.MyRequestTonalCard
 import com.jbncode.angelitord.ui.components.ArchivedToggle
 import com.jbncode.angelitord.ui.components.AdBannerBar
 import com.jbncode.angelitord.utils.AdManager
+import com.jbncode.angelitord.utils.findActivity
+import com.jbncode.angelitord.ui.components.NativeAdCard
 import com.jbncode.angelitord.utils.PreferencesManager
 import javax.inject.Inject
 import kotlin.getValue
@@ -487,12 +489,21 @@ fun AngelitoApp(
         }
 
         composable("create_group") {
+            val activity = LocalContext.current.findActivity()
+            // Se precarga mientras llena el formulario; nunca sale durante el formulario [R-41]
+            LaunchedEffect(Unit) { activity?.let { AdManager.loadInterstitial(it) } }
             CreateGroupScreen(
                 viewModel = groupViewModel,
                 onGroupCreated = { groupId ->
-                    navController.navigate("group_detail/$groupId") {
-                        popUpTo("home")
+                    // El formulario ya se cerró con éxito: pausa natural antes de abrir el
+                    // grupo nuevo. Con el límite global de AdManager [R-41].
+                    val openGroup = {
+                        navController.navigate("group_detail/$groupId") {
+                            popUpTo("home")
+                        }
                     }
+                    if (activity != null) AdManager.showInterstitial(activity) { openGroup() }
+                    else openGroup()
                 },
                 onNavigateBack = {
                     navController.popBackStack()
@@ -1070,6 +1081,16 @@ fun GroupsList(
 ) {
     val currentUserId = FirebaseAuth.getInstance().currentUser?.uid
 
+    // Una sola tarjeta de anuncio nativo: después del tercer grupo o, si hay menos, al final.
+    // Sin consentimiento o con "Quitar anuncios" activo no aparece [R-41]
+    val adsAllowed by AdManager.adsAllowed.collectAsStateWithLifecycle()
+    val nativeAd by AdManager.nativeAd.collectAsStateWithLifecycle()
+    val appContext = LocalContext.current.applicationContext
+    LaunchedEffect(adsAllowed, groups.isNotEmpty()) {
+        if (adsAllowed && groups.isNotEmpty()) AdManager.loadNativeAd(appContext)
+    }
+    val shownNativeAd = nativeAd.takeIf { adsAllowed && groups.isNotEmpty() }
+
     // COMPLETED se calcula con la fecha, no se guarda [V-03]. Los completados van a
     // "Archivados" al final [V-04]; los que la persona ocultó [M-13] quedan dentro, detrás
     // de "Ver grupos ocultos". Si el admin cambia la fecha, el grupo vuelve arriba solo.
@@ -1134,8 +1155,16 @@ fun GroupsList(
                 HomeSectionHeader(stringResource(R.string.home_section_active, active.size))
             }
         }
-        items(count = active.size, key = { index -> active[index].groupId }) { index ->
+        val adAfterThird = shownNativeAd != null && active.size >= 3
+        val firstActive = if (adAfterThird) 3 else active.size
+        items(count = firstActive, key = { index -> active[index].groupId }) { index ->
             groupItem(active[index])
+        }
+        if (adAfterThird) {
+            item(key = "native_ad") { NativeAdCard(shownNativeAd) }
+            items(count = active.size - 3, key = { index -> active[index + 3].groupId }) { index ->
+                groupItem(active[index + 3])
+            }
         }
 
         // Archivados: plegable y cerrado al empezar [V-04]
@@ -1170,6 +1199,11 @@ fun GroupsList(
                     }
                 }
             }
+        }
+
+        // Con menos de 3 grupos activos, al final de la lista
+        if (shownNativeAd != null && !adAfterThird) {
+            item(key = "native_ad") { NativeAdCard(shownNativeAd) }
         }
     }
 }

@@ -1,4 +1,10 @@
 
+// Bloques de anuncios nuevos de AdMob [R-41]: pégalos aquí al crearlos en AdMob → Apps →
+// Angelito KLK → Bloques de anuncios (formato "Bonificado"). Mientras estén vacíos, en release
+// los videos dicen "No hay videos ahora"; en debug siempre se usan los ID de prueba de Google.
+val rewardedNoAdsId = "" // klk_rewarded_sin_anuncios: ca-app-pub-7091067576578095/XXXXXXXXXX
+val rewardedThemeId = "" // klk_rewarded_tema:         ca-app-pub-7091067576578095/XXXXXXXXXX
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -33,10 +39,12 @@ android {
             //buildConfigField("String", "INTERSTITIAL_AD_ID", "\"ca-app-pub-3940256099942544/1033173712\"")
             //resValue("string", "ad_banner_id", "ca-app-pub-3940256099942544/6300978111")
             //resValue("string", "interstitial_ad_id", "ca-app-pub-3940256099942544/1033173712")
+            // ID de prueba de Google: nunca anuncios reales en debug
             resValue("string", "ad_banner_id", "ca-app-pub-3940256099942544/6300978111")
             resValue("string", "interstitial_ad_id", "ca-app-pub-3940256099942544/1033173712")
-            resValue("string", "app_loaded_ad_id", "ca-app-pub-3940256099942544/9257395921")
-            resValue("string", "native_ad_id", "ca-app-pub-3940256099942544/9257395921")
+            resValue("string", "native_ad_id", "ca-app-pub-3940256099942544/2247696110")
+            resValue("string", "rewarded_no_ads_id", "ca-app-pub-3940256099942544/5224354917")
+            resValue("string", "rewarded_theme_id", "ca-app-pub-3940256099942544/5224354917")
         }
         release {
             isMinifyEnabled = true
@@ -47,8 +55,10 @@ android {
             )
             resValue("string", "ad_banner_id", "ca-app-pub-7091067576578095/7680781798")
             resValue("string", "interstitial_ad_id", "ca-app-pub-7091067576578095/6368388484")
-            resValue("string", "app_loaded_ad_id", "ca-app-pub-7091067576578095/2138990129")
+            // Sin anuncios de apertura (App Open) [R-41]
             resValue("string", "native_ad_id", "ca-app-pub-7091067576578095/9825908453")
+            resValue("string", "rewarded_no_ads_id", rewardedNoAdsId)
+            resValue("string", "rewarded_theme_id", rewardedThemeId)
         }
     }
 
@@ -170,6 +180,8 @@ dependencies {
     implementation(libs.play.services.ads)
     // Consentimiento de anuncios antes de cargarlos [R-40]
     implementation(libs.ump)
+    // Premios de los videos y límites de anuncios, solo en el teléfono [R-41]
+    implementation(libs.androidx.datastore.preferences)
     implementation(libs.play.services.code.scanner)
 
     // Custom Tabs: enlaces de tiendas en el navegador [R-29]

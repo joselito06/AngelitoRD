@@ -168,6 +168,7 @@ fun HelpAndSupportScreen(
                 R.string.help_q_many to R.string.help_a_many,
                 R.string.help_q_theme to R.string.help_a_theme,
                 R.string.help_q_free to R.string.help_a_free,
+                R.string.help_q_remove_ads to R.string.help_a_remove_ads,
                 R.string.help_q_secure to R.string.help_a_secure,
                 R.string.help_q_delete to R.string.help_a_delete
             ).forEach { (question, answer) ->

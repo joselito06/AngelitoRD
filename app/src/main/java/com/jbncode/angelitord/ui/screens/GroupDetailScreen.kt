@@ -167,11 +167,16 @@ fun GroupDetailScreen(
     var showMenu by remember { mutableStateOf(false) }
     val snackbarHostState = remember { SnackbarHostState() }
 
-    // Salir con la flecha o el gesto de volver: aquí (y solo aquí) puede salir el anuncio
-    // de pantalla completa, una vez por sesión [AD-02]. Al salir porque el grupo se
-    // eliminó o me sacaron (navigateBackOnce) no se muestra.
+    // Hoja de confirmación del sorteo [R-26]
+    var showDrawSheet by rememberSaveable { mutableStateOf(false) }
+
+    // Salir con la flecha o el gesto de volver: aquí puede salir el anuncio de pantalla
+    // completa, con el límite global de AdManager [AD-02, R-41]. Nunca durante el sorteo ni
+    // la revelación. Al salir porque el grupo se eliminó o me sacaron (navigateBackOnce) no
+    // se muestra.
     val exitWithAd: () -> Unit = {
-        if (activity != null) AdManager.showOnceOnExit(activity) { onNavigateBack() }
+        val busy = uiState is GroupUiState.Loading || showDrawSheet || showRevealDialog || showAssignmentDialog
+        if (activity != null && !busy) AdManager.showInterstitial(activity) { onNavigateBack() }
         else onNavigateBack()
     }
     BackHandler(onBack = exitWithAd)
@@ -315,8 +320,6 @@ fun GroupDetailScreen(
         currentGroup?.displayStatus() == GroupStatus.READY && currentGroup.isLocked != true
     val isParticipant = currentGroup?.isParticipant(currentUserId) == true
     val isCompleted = currentGroup?.isCompleted() == true
-    // Hoja de confirmación del sorteo [R-26]
-    var showDrawSheet by rememberSaveable { mutableStateOf(false) }
     var showCompleteDialog by rememberSaveable { mutableStateOf(false) }
     var showRepeatDialog by rememberSaveable { mutableStateOf(false) }
     val listState = rememberLazyListState()
