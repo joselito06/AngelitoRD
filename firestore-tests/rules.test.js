@@ -161,11 +161,11 @@ describe("Crear grupo y validaciones [G-03]", () => {
 
   test("❌ crear un grupo con otros miembros, ya READY, con código o con nombres ajenos", async () => {
     const col = collection(as(A), "angelito_groups");
-    await assertFails(setDoc(doc(col), groupData({ adminId: A, members: [A, B], status: "PENDING" })));
-    await assertFails(setDoc(doc(col), groupData({ adminId: A, members: [A], status: "READY" })));
-    await assertFails(setDoc(doc(col), groupData({ adminId: A, members: [A], inviteCode: CODE })));
-    await assertFails(setDoc(doc(col), { ...groupData({ adminId: A, members: [A] }), memberNames: { [A]: "Ana", [B]: "B" } }));
-    await assertFails(setDoc(doc(col), groupData({ adminId: B, members: [B] })));
+    await assertFails(app.createGroupDoc(as(A), A, null, groupData({ adminId: A, members: [A, B], status: "PENDING" })));
+    await assertFails(app.createGroupDoc(as(A), A, null, groupData({ adminId: A, members: [A], status: "READY" })));
+    await assertFails(app.createGroupDoc(as(A), A, null, groupData({ adminId: A, members: [A], inviteCode: CODE })));
+    await assertFails(app.createGroupDoc(as(A), A, null, { ...groupData({ adminId: A, members: [A] }), memberNames: { [A]: "Ana", [B]: "B" } }));
+    await assertFails(app.createGroupDoc(as(A), A, null, groupData({ adminId: B, members: [B] })));
   });
 
   test("✅ editar el grupo; ❌ cambiar la fecha a una pasada; ❌ que lo edite un miembro", async () => {
@@ -663,8 +663,8 @@ describe("Disolver y eliminar [S-08, S-12, R-12]", () => {
 
   test("❌ crear un grupo con lockedBeforeDraw [R-12]", async () => {
     const ok = groupData({ adminId: A, members: [A], status: "PENDING" });
-    await assertSucceeds(setDoc(gdoc(as(A), "g-ok"), ok));
-    await assertFails(setDoc(gdoc(as(A)), { ...ok, lockedBeforeDraw: false }));
+    await assertSucceeds(app.createGroupDoc(as(A), A, "g-ok", ok));
+    await assertFails(app.createGroupDoc(as(A), A, G, { ...ok, lockedBeforeDraw: false }));
   });
 
   test("✅ disolver quita al 'Usuario eliminado'", async () => {
@@ -917,8 +917,8 @@ describe("Marcar como completado [R-11]", () => {
 
   test("❌ crear un grupo ya completado o con wasRevealed", async () => {
     const ok = groupData({ adminId: A, members: [A], status: "PENDING" });
-    await assertFails(setDoc(gdoc(as(A)), { ...ok, wasRevealed: true }));
-    await assertFails(setDoc(gdoc(as(A)), { ...ok, completedAt: Timestamp.now() }));
+    await assertFails(app.createGroupDoc(as(A), A, G, { ...ok, wasRevealed: true }));
+    await assertFails(app.createGroupDoc(as(A), A, G, { ...ok, completedAt: Timestamp.now() }));
   });
 });
 
@@ -926,14 +926,14 @@ describe("Marcar como completado [R-11]", () => {
 describe("Hora del evento", () => {
   test("✅ crear y editar con hora (7:00 p. m. = 1140)", async () => {
     const data = groupData({ adminId: A, members: [A], status: "PENDING", eventTime: 1140 });
-    await assertSucceeds(setDoc(gdoc(as(A)), data));
+    await assertSucceeds(app.createGroupDoc(as(A), A, G, data));
     await assertSucceeds(updateDoc(gdoc(as(A)), { eventTime: 600 }));
     await assertSucceeds(updateDoc(gdoc(as(A)), { eventTime: null }));
   });
 
   test("❌ hora fuera de rango o que no es un número", async () => {
     const data = groupData({ adminId: A, members: [A], status: "PENDING" });
-    await assertFails(setDoc(gdoc(as(A)), { ...data, eventTime: 1440 }));
+    await assertFails(app.createGroupDoc(as(A), A, G, { ...data, eventTime: 1440 }));
     await seedGroup(env, G, data);
     await assertFails(updateDoc(gdoc(as(A)), { eventTime: -1 }));
     await assertFails(updateDoc(gdoc(as(A)), { eventTime: "7pm" }));
@@ -944,14 +944,14 @@ describe("Hora del evento", () => {
 describe("Moneda del grupo [R-32]", () => {
   test("✅ crear con moneda y el admin la cambia", async () => {
     const data = groupData({ adminId: A, members: [A], status: "PENDING", currency: "DOP" });
-    await assertSucceeds(setDoc(gdoc(as(A)), data));
+    await assertSucceeds(app.createGroupDoc(as(A), A, G, data));
     await assertSucceeds(updateDoc(gdoc(as(A)), { currency: "EUR" }));
     assert.equal((await read(env, `angelito_groups/${G}`)).currency, "EUR");
   });
 
   test("✅ grupo viejo sin moneda: se crea y se edita igual, y el admin le pone una", async () => {
     const data = groupData({ adminId: A, members: [A], status: "PENDING" });
-    await assertSucceeds(setDoc(gdoc(as(A)), data));
+    await assertSucceeds(app.createGroupDoc(as(A), A, G, data));
     await assertSucceeds(updateDoc(gdoc(as(A)), { groupName: "Angelito 2027" }));
     await assertSucceeds(updateDoc(gdoc(as(A)), { currency: "USD" }));
   });
@@ -959,7 +959,7 @@ describe("Moneda del grupo [R-32]", () => {
   test("❌ moneda que no son 3 letras mayúsculas", async () => {
     const data = groupData({ adminId: A, members: [A], status: "PENDING" });
     for (const bad of ["dop", "RD$", "EURO", "US", "", 214, null]) {
-      await assertFails(setDoc(gdoc(as(A)), { ...data, currency: bad }));
+      await assertFails(app.createGroupDoc(as(A), A, G, { ...data, currency: bad }));
     }
     await seedGroup(env, G, { ...data, currency: "DOP" });
     await assertFails(updateDoc(gdoc(as(A)), { currency: "usd" }));
@@ -1167,9 +1167,9 @@ describe("Opciones del sorteo: exclusiones y solo organizo [S-09, S-10]", () => 
 
   test("❌ crear un grupo con exclusiones o con otra persona como 'solo organiza'", async () => {
     const col = collection(as(A), "angelito_groups");
-    await assertFails(setDoc(doc(col), groupData({ adminId: A, members: [A], exclusions: ["a|b"] })));
-    await assertFails(setDoc(doc(col), groupData({ adminId: A, members: [A], organizerOnlyUid: B })));
-    await assertSucceeds(setDoc(doc(col), groupData({ adminId: A, members: [A], organizerOnlyUid: A })));
+    await assertFails(app.createGroupDoc(as(A), A, null, groupData({ adminId: A, members: [A], exclusions: ["a|b"] })));
+    await assertFails(app.createGroupDoc(as(A), A, null, groupData({ adminId: A, members: [A], organizerOnlyUid: B })));
+    await assertSucceeds(app.createGroupDoc(as(A), A, null, groupData({ adminId: A, members: [A], organizerOnlyUid: A })));
   });
 });
 
@@ -1559,7 +1559,7 @@ describe("Datos viejos (creados con la versión anterior) [P-01, S-03, SD-05]", 
     await seed(env, (fs) => setDoc(doc(fs, "users", A), {
       userId: A, name: "Ana", email: `${A}@prueba.com`, fcmToken: "viejo", phoneNumber: "", createdAt: 1,
     }));
-    await assertSucceeds(updateDoc(doc(as(A), "users", A), { name: "Ana María" }));
+    await assertSucceeds(updateDoc(doc(as(A), "users", A), { name: "Ana María", updatedAt: serverTimestamp() }));
     await assertSucceeds(app.saveFcmToken(as(A), A, "nuevo", `${A}@prueba.com`, true));
     const u = await read(env, `users/${A}`);
     assert.equal("email" in u, false);
@@ -1672,10 +1672,10 @@ describe("Zona horaria del evento [R-33]", () => {
   test("❌ diferencia fuera de -720..840 o que no es entero; zona con caracteres raros", async () => {
     const base = groupData({ adminId: A, members: [A], status: "PENDING" });
     for (const bad of [841, -721, "60", 60.5, null]) {
-      await assertFails(setDoc(gdoc(as(A)), { ...base, timeZone: "Europe/Madrid", utcOffsetMinutes: bad }));
+      await assertFails(app.createGroupDoc(as(A), A, G, { ...base, timeZone: "Europe/Madrid", utcOffsetMinutes: bad }));
     }
     for (const bad of ["Europe Madrid", "x".repeat(65), 60, "<script>"]) {
-      await assertFails(setDoc(gdoc(as(A)), { ...base, timeZone: bad, utcOffsetMinutes: 60 }));
+      await assertFails(app.createGroupDoc(as(A), A, G, { ...base, timeZone: bad, utcOffsetMinutes: 60 }));
     }
     await seedGroup(env, G, { ...base, ...ES });
     await assertFails(updateDoc(gdoc(as(A)), { utcOffsetMinutes: 900 }));
@@ -1702,5 +1702,190 @@ describe("Zona horaria del evento [R-33]", () => {
   test("❌ un miembro que no es admin no puede cambiar la zona", async () => {
     await seedGroup(env, G, groupData({ adminId: A, members: [A, B, C], eventDate: eventDateInDays(10), ...RD }));
     await assertFails(updateDoc(gdoc(as(B)), ES));
+  });
+});
+
+// =====================================================================================
+// Límites contra abuso [R-42]: que nadie gaste la cuota gratis (plan Spark) ni llene la base.
+describe("Límites contra abuso [R-42]", () => {
+  const uids = (prefix, n) => Array.from({ length: n }, (_, i) => `${prefix}${i}`);
+  const userDoc = (fs, uid) => doc(fs, "users", uid);
+
+  /** Perfil con el contador de grupos ya avanzado (como si los hubiera creado antes). */
+  async function seedCounter(uid, groupsCreated, windowStartMillis) {
+    await seed(env, (fs) => setDoc(userDoc(fs, uid), {
+      userId: uid, name: nameOf(uid), createdAt: Date.now(),
+      groupsCreated, groupsWindowStart: Timestamp.fromMillis(windowStartMillis),
+    }));
+  }
+
+  // ---- Grupos creados por persona: 20 cada 30 días ----
+
+  test("✅ el primer grupo empieza la cuenta en users/{uid}", async () => {
+    await app.register(as(A), A, "Ana");
+    await assertSucceeds(app.createGroup(as(A), A));
+    const user = await read(env, `users/${A}`);
+    assert.equal(user.groupsCreated, 1);
+    assert.ok(user.groupsWindowStart);
+  });
+
+  test("✅ el grupo 20 de la ventana; ❌ el 21", async () => {
+    await seedCounter(A, 19, Date.now() - DAY);
+    await assertSucceeds(app.createGroup(as(A), A));
+    assert.equal((await read(env, `users/${A}`)).groupsCreated, 20);
+    await assert.rejects(app.createGroup(as(A), A), /Ya creaste 20 grupos/); // la app lo frena antes
+    // Y escribiendo directo, sin la app, tampoco
+    const fs = as(A);
+    const batch = writeBatch(fs);
+    batch.set(doc(collection(fs, "angelito_groups")), groupData({ adminId: A, members: [A], status: "PENDING" }));
+    batch.set(userDoc(fs, A), { groupsCreated: 21 }, { merge: true });
+    await assertFails(batch.commit());
+  });
+
+  test("✅ pasados 30 días la cuenta vuelve a 1", async () => {
+    await seedCounter(A, 20, Date.now() - 31 * DAY);
+    await assertSucceeds(app.createGroup(as(A), A));
+    assert.equal((await read(env, `users/${A}`)).groupsCreated, 1);
+  });
+
+  test("❌ crear un grupo sin sumar el contador", async () => {
+    await app.register(as(A), A, "Ana");
+    await assertFails(setDoc(doc(collection(as(A), "angelito_groups")),
+      groupData({ adminId: A, members: [A], status: "PENDING" })));
+  });
+
+  test("❌ bajar el contador, saltar de a 2 o empezar otra ventana antes de tiempo", async () => {
+    await seedCounter(A, 10, Date.now() - DAY);
+    await assertFails(updateDoc(userDoc(as(A), A), { groupsCreated: 0 }));
+    await assertFails(updateDoc(userDoc(as(A), A), { groupsCreated: 12 }));
+    await assertFails(updateDoc(userDoc(as(A), A), { groupsCreated: 1, groupsWindowStart: serverTimestamp() }));
+    await assertFails(updateDoc(userDoc(as(A), A), { groupsWindowStart: Timestamp.fromMillis(Date.now() - 40 * DAY) }));
+  });
+
+  // ---- Campos y tamaños del grupo ----
+
+  test("❌ crear un grupo con un campo que no existe", async () => {
+    const fs = as(A);
+    const batch = writeBatch(fs);
+    batch.set(doc(collection(fs, "angelito_groups")),
+      { ...groupData({ adminId: A, members: [A], status: "PENDING" }), relleno: "x".repeat(1000) });
+    batch.set(userDoc(fs, A), { groupsCreated: 1, groupsWindowStart: serverTimestamp() }, { merge: true });
+    await assertFails(batch.commit());
+  });
+
+  test("❌ el admin agrega un campo que no existe; ✅ los campos que faltan en grupos viejos sí", async () => {
+    const { viewedBy, ...old } = groupData({ adminId: A, members: [A, B, C] });
+    await seedGroup(env, G, old);
+    await assertFails(updateDoc(gdoc(as(A)), { relleno: "x" }));
+    await assertSucceeds(updateDoc(gdoc(as(A)), { viewedBy: [] }));
+  });
+
+  test("✅ descripción de 1000 y lugar de 300; ❌ más largos", async () => {
+    await openGroup();
+    await assertSucceeds(updateDoc(gdoc(as(A)), { description: "x".repeat(1000), locationAddress: "y".repeat(300) }));
+    await assertFails(updateDoc(gdoc(as(A)), { description: "x".repeat(1001) }));
+    await assertFails(updateDoc(gdoc(as(A)), { locationName: "x".repeat(301) }));
+    await assertFails(updateDoc(gdoc(as(A)), { locationAddress: "x".repeat(301) }));
+    await assertFails(updateDoc(gdoc(as(A)), { locationPlaceName: "x".repeat(301) }));
+    await assertFails(updateDoc(gdoc(as(A)), { inviteCode: "x".repeat(9) }));
+  });
+
+  test("❌ crear un grupo con una descripción de más de 1000", async () => {
+    const fs = as(A);
+    const batch = writeBatch(fs);
+    batch.set(doc(collection(fs, "angelito_groups")),
+      groupData({ adminId: A, members: [A], status: "PENDING", description: "x".repeat(1001) }));
+    batch.set(userDoc(fs, A), { groupsCreated: 1, groupsWindowStart: serverTimestamp() }, { merge: true });
+    await assertFails(batch.commit());
+  });
+
+  // ---- Listas ----
+
+  test("❌ bloquear a la persona 101; ✅ desbloquear con la lista llena", async () => {
+    const blocked = Object.fromEntries(uids("b", 100).map((u) => [u, "Bloqueado"]));
+    await seedGroup(env, G, groupData({ adminId: A, members: [A, B, C], inviteCode: CODE, blocked, pendingRequests: [X] }),
+      { requests: { [X]: { name: "Xavi", code: CODE, status: "PENDING", requestedAt: Timestamp.now() } }, inviteCode: CODE });
+    await assertFails(app.rejectJoinRequest(as(A), G, X, "Xavi", true));
+    await assertSucceeds(app.rejectJoinRequest(as(A), G, X, "Xavi", false)); // rechazar sin bloquear, sí
+    await assertSucceeds(app.unblockUser(as(A), G, "b0"));
+  });
+
+  test("❌ solicitar entrar cuando ya hay 100 solicitudes esperando", async () => {
+    await openGroup([A, B, C], { pendingRequests: uids("p", 100) });
+    await assertFails(app.requestToJoin(as(X), CODE, G, X));
+    await env.clearFirestore();
+    await openGroup([A, B, C], { pendingRequests: uids("p", 99) });
+    await assertSucceeds(app.requestToJoin(as(X), CODE, G, X));
+  });
+
+  test("❌ el admin llena viewedBy con más de 50", async () => {
+    await openGroup();
+    await assertFails(updateDoc(gdoc(as(A)), { viewedBy: uids("v", 51) }));
+  });
+
+  test("❌ solicitud con un código de más de 8 caracteres", async () => {
+    await openGroup();
+    const fs = as(X);
+    const batch = writeBatch(fs);
+    batch.set(doc(fs, "angelito_groups", G, "join_requests", X),
+      { name: "Xavi", code: "x".repeat(9), status: "PENDING", requestedAt: serverTimestamp() });
+    batch.update(gdoc(fs), { pendingRequests: arrayUnion(X) });
+    await assertFails(batch.commit());
+  });
+
+  // ---- Escribir el mismo documento muy seguido ----
+
+  test("✅ cambiar el nombre; ❌ cambiarlo otra vez enseguida (máximo 1 cada 5 s)", async () => {
+    await app.register(as(A), A, "Ana");
+    await assertSucceeds(app.updateUserInfo(as(A), A, "Ana María"));
+    await assertFails(app.updateUserInfo(as(A), A, "Ana María Pérez"));
+    // Sin la hora del servidor tampoco
+    await assertFails(updateDoc(userDoc(as(A), A), { name: "Otra" }));
+    // Otras cosas del perfil no esperan (ocultar grupos, última actividad)
+    await assertSucceeds(app.setGroupHidden(as(A), A, G, true));
+    await assertSucceeds(app.saveLastActive(as(A), A));
+  });
+
+  test("✅ cambiar el nombre pasados 5 s", async () => {
+    await seed(env, (fs) => setDoc(userDoc(fs, A), {
+      userId: A, name: "Ana", createdAt: Date.now(), updatedAt: Timestamp.fromMillis(Date.now() - 6000),
+    }));
+    await assertSucceeds(app.updateUserInfo(as(A), A, "Ana María"));
+  });
+
+  test("❌ updatedAt con la hora del teléfono", async () => {
+    await app.register(as(A), A, "Ana");
+    await assertFails(updateDoc(userDoc(as(A), A), { updatedAt: Timestamp.fromMillis(Date.now() + 365 * DAY) }));
+  });
+
+  test("✅ configuración; ❌ escribirla otra vez enseguida, con campos extra o sin hora del servidor", async () => {
+    await assertSucceeds(app.saveSettings(as(A), A));
+    await assertFails(app.saveSettings(as(A), A)); // menos de 2 s
+    await env.clearFirestore();
+    const ref = doc(as(A), "user_settings", A);
+    await assertFails(setDoc(ref, { notificationsEnabled: true, relleno: "x", updatedAt: serverTimestamp() }));
+    await assertFails(setDoc(ref, { notificationsEnabled: "sí", updatedAt: serverTimestamp() }));
+    await assertFails(setDoc(ref, { notificationsEnabled: true }));
+  });
+
+  test("✅ configuración pasados 2 s", async () => {
+    await seed(env, (fs) => setDoc(doc(fs, "user_settings", A), {
+      notificationsEnabled: true, updatedAt: Timestamp.fromMillis(Date.now() - 3000),
+    }));
+    await assertSucceeds(app.saveSettings(as(A), A));
+  });
+
+  // ---- Nadie lista colecciones enteras ----
+
+  test("❌ listar user_settings, private o los códigos; solo get del propio", async () => {
+    await seed(env, async (fs) => {
+      await setDoc(doc(fs, "user_settings", A), { notificationsEnabled: true });
+      await setDoc(doc(fs, "users", A, "private", "data"), { fcmToken: "t" });
+    });
+    await assertFails(getDocs(collection(as(A), "user_settings")));
+    await assertFails(getDocs(query(collection(as(A), "user_settings"), where("notificationsEnabled", "==", true))));
+    await assertFails(getDocs(collection(as(A), "users", A, "private")));
+    await assertSucceeds(getDoc(doc(as(A), "user_settings", A)));
+    await assertSucceeds(getDoc(doc(as(A), "users", A, "private", "data")));
   });
 });

@@ -35,7 +35,13 @@ import com.jbncode.angelitord.ui.theme.ColorTheme
 import com.jbncode.angelitord.ui.theme.ThemeMode
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import com.google.firebase.firestore.FieldValue
 import javax.inject.Inject
+
+/** Espera desde el último cambio antes de guardar la configuración en Firestore. [R-42] */
+private const val SETTINGS_SAVE_DELAY_MS = 2_500L
 
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
@@ -158,11 +164,17 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    private var pendingSave: Job? = null
+
     /**
-     * Guardar configuraciones en Firestore
+     * Guardar configuraciones en Firestore. Los cambios seguidos se juntan en una sola
+     * escritura, [SETTINGS_SAVE_DELAY_MS] después del último: firestore.rules acepta como
+     * mucho una cada 2 segundos. [R-42]
      */
     private fun saveSettingsToFirestore() {
-        viewModelScope.launch {
+        pendingSave?.cancel()
+        pendingSave = viewModelScope.launch {
+            delay(SETTINGS_SAVE_DELAY_MS)
             try {
                 val userId = firebaseAuth.currentUser?.uid ?: return@launch
 
@@ -171,7 +183,8 @@ class SettingsViewModel @Inject constructor(
                     "vibrationEnabled" to _settings.value.vibrationEnabled,
                     "soundEnabled" to _settings.value.soundEnabled,
                     "analyticsEnabled" to _settings.value.analyticsEnabled,
-                    "lastUpdated" to System.currentTimeMillis()
+                    "lastUpdated" to System.currentTimeMillis(),
+                    "updatedAt" to FieldValue.serverTimestamp()
                 )
 
                 firestore.collection("user_settings")

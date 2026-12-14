@@ -14,6 +14,20 @@ export const DAY = 24 * 60 * 60 * 1000;
 export const HOUR = 60 * 60 * 1000;
 export const LIFECYCLE_BASELINE_MILLIS = 1_798_761_600_000; // 1/1/2027 UTC
 export const MAX_GROUP_MEMBERS = 50;
+// Límites contra abuso, iguales a GroupValidation.kt [R-42]
+export const GROUP_LIMIT = 20;
+export const GROUP_LIMIT_WINDOW_DAYS = 30;
+export const MAX_DESCRIPTION = 1000;
+export const MAX_LOCATION_TEXT = 300;
+export const MAX_BLOCKED = 100;
+
+/** Copia de nextGroupCount (GroupValidation.kt): [grupos, ventana nueva] o null si llegó al límite. */
+export function nextGroupCount(count, windowStart, now = Date.now()) {
+  const expired = windowStart == null || now > windowStart + GROUP_LIMIT_WINDOW_DAYS * DAY + HOUR;
+  if (expired) return [1, true];
+  if (count >= GROUP_LIMIT) return null;
+  return [count + 1, false];
+}
 
 export async function createEnv() {
   return initializeTestEnvironment({
@@ -241,10 +255,12 @@ export const app = {
     if (snap.data()?.name) return;
     await setDoc(userRef(fs, uid), {
       userId: uid, name: (displayName ?? "").trim() || "Participante", createdAt: Date.now(),
+      updatedAt: serverTimestamp(), // [R-42]
     }, { merge: true });
   },
   async updateUserInfo(fs, uid, name) {
-    await updateDoc(userRef(fs, uid), { name });
+    // Con la hora del servidor: como mucho un cambio cada 5 s [R-42]
+    await updateDoc(userRef(fs, uid), { name, updatedAt: serverTimestamp() });
     const groups = await getDocs(query(collection(fs, "angelito_groups"), where("members", "array-contains", uid)));
     if (!groups.empty) {
       const batch = writeBatch(fs);
@@ -258,8 +274,10 @@ export const app = {
     });
   },
   async saveSettings(fs, uid) {
+    // SettingsViewModel junta los cambios seguidos; updatedAt con la hora del servidor [R-42]
     await setDoc(doc(fs, "user_settings", uid), {
-      notificationsEnabled: true, analyticsEnabled: true, lastUpdated: Date.now(),
+      notificationsEnabled: true, vibrationEnabled: true, soundEnabled: true, analyticsEnabled: true,
+      lastUpdated: Date.now(), updatedAt: serverTimestamp(),
     });
   },
   async deleteAccountData(fs, uid, myRequestGroupIds = []) {
@@ -322,12 +340,38 @@ export const app = {
     groupName = "Navidad en casa", budget = null, eventDate = null,
     timeZone = "America/Santo_Domingo", utcOffsetMinutes = -240,
   } = {}) {
-    const ref = await addDoc(collection(fs, "angelito_groups"),
-      groupData({
+    // Máximo 20 grupos cada 30 días, contados en users/{uid} en la misma transacción [R-42]
+    const ref = doc(collection(fs, "angelito_groups"));
+    await runTransaction(fs, async (tx) => {
+      const user = (await tx.get(userRef(fs, uid))).data() ?? {};
+      const next = nextGroupCount(user.groupsCreated ?? 0, user.groupsWindowStart?.toMillis() ?? null);
+      if (!next) throw new Error(`Ya creaste ${GROUP_LIMIT} grupos en los últimos ${GROUP_LIMIT_WINDOW_DAYS} días`);
+      const [groupsCreated, newWindow] = next;
+      const counter = { groupsCreated };
+      if (newWindow) counter.groupsWindowStart = serverTimestamp();
+      tx.set(ref, groupData({
         adminId: uid, members: [uid], status: "PENDING", groupName: groupName.trim(), budget, eventDate,
         timeZone, utcOffsetMinutes,
       }));
+      tx.set(userRef(fs, uid), counter, { merge: true });
+    });
     return ref.id;
+  },
+  /**
+   * Escribe un documento de grupo con datos a elección de la prueba, sumando el contador de
+   * users/{uid} como la app [R-42]. Sirve para probar qué campos aceptan las reglas al crear.
+   */
+  async createGroupDoc(fs, uid, id, data) {
+    const ref = id ? groupRef(fs, id) : doc(collection(fs, "angelito_groups"));
+    await runTransaction(fs, async (tx) => {
+      const user = (await tx.get(userRef(fs, uid))).data() ?? {};
+      const next = nextGroupCount(user.groupsCreated ?? 0, user.groupsWindowStart?.toMillis() ?? null);
+      const [groupsCreated, newWindow] = next ?? [GROUP_LIMIT + 1, false];
+      const counter = { groupsCreated };
+      if (newWindow) counter.groupsWindowStart = serverTimestamp();
+      tx.set(ref, data);
+      tx.set(userRef(fs, uid), counter, { merge: true });
+    });
   },
   async observeUserGroups(fs, uid) {
     const snap = await getDocs(query(collection(fs, "angelito_groups"), where("members", "array-contains", uid)));

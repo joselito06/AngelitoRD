@@ -8,6 +8,37 @@ import com.jbncode.angelitord.models.AngelitoGroup
 const val MAX_GROUP_NAME = 50
 const val MAX_GROUP_MEMBERS = 50
 
+/** Tamaños máximos contra abuso. Iguales en firestore.rules (detailsTextOk, adminListsOk). [R-42] */
+const val MAX_DESCRIPTION = 1000
+const val MAX_LOCATION_TEXT = 300
+const val MAX_BLOCKED = 100
+
+/** Grupos que una persona puede crear en [GROUP_LIMIT_WINDOW_DAYS] días. Igual en firestore.rules (groupCounterOk). [R-42] */
+const val GROUP_LIMIT = 20
+const val GROUP_LIMIT_WINDOW_DAYS = 30L
+
+/** Cambiar el nombre: como mucho una vez cada tantos segundos. Igual en firestore.rules (nameThrottleOk). [R-42] */
+const val NAME_CHANGE_SECONDS = 5L
+
+/**
+ * Contador de grupos creados en users/{uid} [R-42]. Devuelve el contador nuevo, o null si
+ * ya llegó al límite. Una ventana de 30 días empieza con el primer grupo; cuando termina,
+ * el contador vuelve a 1. Se deja 1 hora de margen por si el reloj del teléfono está
+ * adelantado (las reglas usan la hora del servidor).
+ *
+ * @return (grupos en la ventana, true si empieza una ventana nueva)
+ */
+fun nextGroupCount(count: Long, windowStart: Long?, now: Long): Pair<Long, Boolean>? {
+    val windowMs = GROUP_LIMIT_WINDOW_DAYS * 24 * 60 * 60 * 1000
+    val margin = 60 * 60 * 1000L
+    val expired = windowStart == null || now > windowStart + windowMs + margin
+    return when {
+        expired -> 1L to true
+        count >= GROUP_LIMIT -> null
+        else -> (count + 1) to false
+    }
+}
+
 /** Hora del evento: minutos desde la medianoche (0 a 1439). Igual en firestore.rules (isEventTimeOk). */
 const val EVENT_TIME_MAX = 23 * 60 + 59
 

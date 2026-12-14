@@ -2,8 +2,8 @@
 // Bloques de anuncios nuevos de AdMob [R-41]: pégalos aquí al crearlos en AdMob → Apps →
 // Angelito KLK → Bloques de anuncios (formato "Bonificado"). Mientras estén vacíos, en release
 // los videos dicen "No hay videos ahora"; en debug siempre se usan los ID de prueba de Google.
-val rewardedNoAdsId = "" // klk_rewarded_sin_anuncios: ca-app-pub-7091067576578095/XXXXXXXXXX
-val rewardedThemeId = "" // klk_rewarded_tema:         ca-app-pub-7091067576578095/XXXXXXXXXX
+val rewardedNoAdsId = "ca-app-pub-7091067576578095/3135048650" // klk_rewarded_sin_anuncios: ca-app-pub-7091067576578095/XXXXXXXXXX
+val rewardedThemeId = "ca-app-pub-7091067576578095/1574554971" // klk_rewarded_tema:         ca-app-pub-7091067576578095/XXXXXXXXXX
 
 plugins {
     alias(libs.plugins.android.application)

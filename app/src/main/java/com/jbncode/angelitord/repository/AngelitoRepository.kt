@@ -15,6 +15,13 @@ import com.jbncode.angelitord.utils.PreferencesManager
 import com.jbncode.angelitord.utils.ADMIN_INACTIVE_DAYS
 import com.jbncode.angelitord.utils.MAX_GROUP_MEMBERS
 import com.jbncode.angelitord.utils.MAX_GROUP_NAME
+import com.jbncode.angelitord.utils.MAX_BLOCKED
+import com.jbncode.angelitord.utils.MAX_DESCRIPTION
+import com.jbncode.angelitord.utils.MAX_LOCATION_TEXT
+import com.jbncode.angelitord.utils.GROUP_LIMIT
+import com.jbncode.angelitord.utils.GROUP_LIMIT_WINDOW_DAYS
+import com.jbncode.angelitord.utils.NAME_CHANGE_SECONDS
+import com.jbncode.angelitord.utils.nextGroupCount
 import com.jbncode.angelitord.utils.EVENT_TIME_MAX
 import com.jbncode.angelitord.utils.groupDetailsError
 import com.jbncode.angelitord.utils.DEFAULT_CURRENCY
@@ -515,17 +522,34 @@ class AngelitoRepository @Inject constructor(
             eventTime = eventTime?.takeIf { it in 0..EVENT_TIME_MAX },
             timeZone = zone.id,
             utcOffsetMinutes = offset,
-            description = description,
+            // Tamaños máximos, iguales en firestore.rules [R-42]
+            description = description.take(MAX_DESCRIPTION),
             isLocked = false,
-            locationName = locationName,
+            locationName = locationName.take(MAX_LOCATION_TEXT),
             locationLatitude = locationLatitude,
             locationLongitude = locationLongitude,
-            locationAddress = locationAddress,
-            locationPlaceName = locationPlaceName
+            locationAddress = locationAddress.take(MAX_LOCATION_TEXT),
+            locationPlaceName = locationPlaceName.take(MAX_LOCATION_TEXT)
         )
 
-        val documentRef = groupsCollection.add(group).await()
-        Result.success(documentRef.id)
+        // Máximo 20 grupos creados cada 30 días, contados en users/{uid} en la misma
+        // transacción (las reglas lo exigen). 1 lectura. [R-42]
+        val groupRef = groupsCollection.document()
+        val userRef = usersCollection.document(adminId)
+        firestore.runTransaction { transaction ->
+            val user = transaction.get(userRef)
+            val next = nextGroupCount(
+                count = user.getLong("groupsCreated") ?: 0L,
+                windowStart = user.getTimestamp("groupsWindowStart")?.toDate()?.time,
+                now = System.currentTimeMillis()
+            ) ?: throw Exception(str(R.string.repo_group_limit, GROUP_LIMIT, GROUP_LIMIT_WINDOW_DAYS))
+            val (count, newWindow) = next
+            val counter = mutableMapOf<String, Any>("groupsCreated" to count)
+            if (newWindow) counter["groupsWindowStart"] = FieldValue.serverTimestamp()
+            transaction.set(groupRef, group)
+            transaction.set(userRef, counter, SetOptions.merge())
+        }.await()
+        Result.success(groupRef.id)
     } catch (e: Exception) {
         Result.failure(e)
     }
@@ -572,7 +596,8 @@ class AngelitoRepository @Inject constructor(
                     wishlistField(userId) to FieldValue.delete()
                 )
                 if (isDrawn) transaction.delete(assignmentsCollection(groupId).document(userId))
-                if (requesterId != userId) {
+                // Con la lista de bloqueados llena (100) se expulsa sin bloquear [R-42]
+                if (requesterId != userId && group.blocked.size < MAX_BLOCKED) {
                     updates[blockedField(userId)] = group.memberNames[userId].orEmpty()
                 }
                 transaction.update(groupRef, updates)
@@ -1244,10 +1269,11 @@ class AngelitoRepository @Inject constructor(
                 return Result.failure(Exception(str(it, MAX_GROUP_NAME))) // [G-03]
             }
 
+            // Tamaños máximos, iguales en firestore.rules [R-42]
             val updates = mutableMapOf<String, Any?>(
                 "groupName" to groupName,
-                "description" to description,
-                "locationName" to locationName
+                "description" to description.take(MAX_DESCRIPTION),
+                "locationName" to locationName.take(MAX_LOCATION_TEXT)
             )
 
             // Solo actualizar si no son null o si se quiere limpiar
@@ -1262,8 +1288,8 @@ class AngelitoRepository @Inject constructor(
             updates["eventTime"] = eventTime?.takeIf { it in 0..EVENT_TIME_MAX }
             if (locationLatitude != null) updates["locationLatitude"] = locationLatitude
             if (locationLongitude != null) updates["locationLongitude"] = locationLongitude
-            if (locationAddress.isNotBlank()) updates["locationAddress"] = locationAddress
-            if (locationPlaceName.isNotBlank()) updates["locationPlaceName"] = locationPlaceName
+            if (locationAddress.isNotBlank()) updates["locationAddress"] = locationAddress.take(MAX_LOCATION_TEXT)
+            if (locationPlaceName.isNotBlank()) updates["locationPlaceName"] = locationPlaceName.take(MAX_LOCATION_TEXT)
 
 
             groupRef.update(updates).await()
@@ -1315,7 +1341,9 @@ class AngelitoRepository @Inject constructor(
             mapOf(
                 "userId" to userId,
                 "name" to displayName.orEmpty().trim().ifEmpty { "Participante" }.take(MAX_USER_NAME),
-                "createdAt" to System.currentTimeMillis()
+                "createdAt" to System.currentTimeMillis(),
+                // Cambiar el nombre lleva la hora del servidor (firestore.rules, nameThrottleOk) [R-42]
+                "updatedAt" to FieldValue.serverTimestamp()
             ),
             SetOptions.merge()
         ).await()
@@ -1361,7 +1389,17 @@ class AngelitoRepository @Inject constructor(
      * Actualizar información del usuario
      */
     suspend fun updateUserInfo(userId: String, name: String): Result<Unit> = try {
-        usersCollection.document(userId).update("name", name).await()
+        // Como mucho un cambio cada 5 segundos (firestore.rules, nameThrottleOk) [R-42]
+        try {
+            usersCollection.document(userId)
+                .update(mapOf("name" to name, "updatedAt" to FieldValue.serverTimestamp()))
+                .await()
+        } catch (e: FirebaseFirestoreException) {
+            if (e.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                throw Exception(str(R.string.repo_too_fast, NAME_CHANGE_SECONDS))
+            }
+            throw e
+        }
         setAuthDisplayName(name)
 
         // P-01: cambiar mi nombre en memberNames de cada grupo (1 lectura por grupo, solo al

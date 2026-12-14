@@ -30,6 +30,8 @@ import com.jbncode.angelitord.utils.currencyCode
 import com.jbncode.angelitord.utils.zone
 import java.time.ZoneId
 import com.jbncode.angelitord.utils.RepairResult
+import com.jbncode.angelitord.utils.MAX_BLOCKED
+import com.jbncode.angelitord.utils.RetryGate
 import com.jbncode.angelitord.utils.needsCycleRepair
 import com.jbncode.angelitord.utils.detectDrawChanges
 import com.jbncode.angelitord.utils.drawKey
@@ -220,6 +222,14 @@ class GroupViewModel @Inject constructor(
     // ====================================================================
 
     private val inviteCodeRequested = mutableSetOf<String>()
+    private val previewInFlight = mutableSetOf<String>()
+
+    /**
+     * Escrituras automáticas que salen con cada cambio del grupo (código, vista previa,
+     * reparar el sorteo): si fallan, se reintentan con espera creciente y tope, nunca en
+     * cada cambio del grupo. [R-42]
+     */
+    private val autoWrites = RetryGate()
 
     /**
      * Solo en la app del admin, cada vez que llega el grupo:
@@ -232,11 +242,14 @@ class GroupViewModel @Inject constructor(
         if (group.adminId != myId) return
 
         if (group.inviteCode.isBlank()) {
-            if (!inviteCodeRequested.add(group.groupId)) return
+            val key = "code:${group.groupId}"
+            if (!autoWrites.canTry(key) || !inviteCodeRequested.add(group.groupId)) return
             viewModelScope.launch {
                 repository.angelitoRepository.createOrRotateInviteCode(group.groupId, myId, rotate = false)
+                    .onSuccess { autoWrites.succeeded(key) }
                     .onFailure {
                         inviteCodeRequested.remove(group.groupId)
+                        autoWrites.failed(key)
                         Log.w("GroupViewModel", "No se pudo crear el código de invitación", it)
                     }
             }
@@ -246,10 +259,19 @@ class GroupViewModel @Inject constructor(
         val preview = InvitePreview.from(group)
         val hash = preview.hashCode().toString()
         if (preferencesManager.getInvitePreviewHash(group.inviteCode) == hash) return
+        val key = "preview:${group.inviteCode}"
+        if (!autoWrites.canTry(key) || !previewInFlight.add(key)) return
         viewModelScope.launch {
             repository.angelitoRepository.updateInvitePreview(group.inviteCode, preview)
-                .onSuccess { preferencesManager.setInvitePreviewHash(group.inviteCode, hash) }
-                .onFailure { Log.w("GroupViewModel", "No se pudo actualizar la vista previa", it) }
+                .onSuccess {
+                    preferencesManager.setInvitePreviewHash(group.inviteCode, hash)
+                    autoWrites.succeeded(key)
+                }
+                .onFailure {
+                    autoWrites.failed(key)
+                    Log.w("GroupViewModel", "No se pudo actualizar la vista previa", it)
+                }
+            previewInFlight.remove(key)
         }
     }
 
@@ -482,6 +504,12 @@ class GroupViewModel @Inject constructor(
 
     /** Rechazar una solicitud y, si se pide, bloquear a la persona. [E-09, E-10, R-27] */
     fun rejectRequest(groupId: String, request: JoinRequest, block: Boolean) {
+        // Lista de bloqueados llena: igual en firestore.rules (adminListsOk) [R-42]
+        val blocked = currentGroup.value?.takeIf { it.groupId == groupId }?.blocked.orEmpty()
+        if (block && blocked.size >= MAX_BLOCKED && request.userId !in blocked) {
+            _uiState.value = GroupUiState.Error(context.getString(R.string.repo_blocked_full, MAX_BLOCKED))
+            return
+        }
         if (_acceptProgress.value != null || !startProcessing(setOf(request.userId))) return
         viewModelScope.launch {
             try {
@@ -759,7 +787,8 @@ class GroupViewModel @Inject constructor(
     private fun repairCycleIfNeeded(group: AngelitoGroup) {
         val userId = firebaseAuth.currentUser?.uid ?: return
         _cycleNotices.value = preferencesManager.getCycleNotices(userId)
-        if (!group.needsCycleRepair(userId) || !repairChecked.add(group.groupId)) return
+        if (!group.needsCycleRepair(userId)) return
+        if (!autoWrites.canTry("repair:${group.groupId}") || !repairChecked.add(group.groupId)) return
         viewModelScope.launch { runCycleRepair(group, userId) }
     }
 
@@ -771,8 +800,11 @@ class GroupViewModel @Inject constructor(
                     _cycleNotices.value = preferencesManager.getCycleNotices(userId)
                 }
             }
-            // Sin conexión: se intenta la próxima vez que abra el grupo
-            .onFailure { repairChecked.remove(group.groupId) }
+            // Sin conexión: se intenta otra vez más tarde, con espera creciente [R-42]
+            .onFailure {
+                repairChecked.remove(group.groupId)
+                autoWrites.failed("repair:${group.groupId}")
+            }
     }
 
     fun dismissCycleNotice(groupId: String) {

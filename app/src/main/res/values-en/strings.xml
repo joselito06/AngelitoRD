@@ -1062,6 +1062,9 @@
     <string name="repo_group_not_found">Group not found</string>
     <string name="repo_only_admin_code">Only the admin can create the code</string>
     <string name="repo_code_failed">Couldn’t create the code. Try again</string>
+    <string name="repo_group_limit">You’ve already created %1$d groups in the last %2$d days. Wait a few days to create another one, or use one of your groups.</string>
+    <string name="repo_too_fast">Wait %1$d seconds and try again.</string>
+    <string name="repo_blocked_full">The blocked list reached the maximum of %1$d. Unblock someone to block another person.</string>
     <string name="repo_request_denied">Couldn’t send the request. The group isn’t taking requests, the code changed or the organizer doesn’t let you join</string>
     <string name="repo_only_admin_accept">Only the admin can accept requests</string>
     <string name="repo_already_drawn">This group already did the draw and isn’t taking new members</string>

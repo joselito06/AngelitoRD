@@ -189,6 +189,23 @@ La app ya pide tokens de App Check: Play Integrity en las versiones de Google Pl
 
 Orden recomendado: primero **dev** (y prueba todo), después **prod**, Firestore y luego Authentication. Para volver atrás, en la misma pantalla toca **No aplicar**: el efecto es inmediato.
 
+### 0.8 App Check obligatorio en prod (después de publicar) [R-42]
+
+Esto se hace **después** del paso 3 de esta guía, cuando la versión con App Check ya está al 100 % en Google Play y `min_version_required` ya la exige. Mientras no se aplica, cualquier script con la configuración pública del proyecto puede leer y escribir lo que las reglas le permitan a su cuenta (ver `docs/seguridad.md`).
+
+1. **Espera las métricas** (Consola de Firebase → proyecto **angelitord-120de** → App Check → **APIs** → **Cloud Firestore**, últimos 7 días):
+   - **Verificadas:** 98–99 % o más durante una o dos semanas.
+   - **Desactualizadas:** casi 0 (ya nadie usa versiones sin App Check).
+   - **De origen desconocido / no válidas:** pocas y sin crecer. Si son muchas y suben de golpe, puede ser un ataque: aplicar antes es razonable (`docs/seguridad.md`, 3.1).
+2. **Cloud Firestore → Aplicar.** Confirma. Desde ese momento Firestore rechaza toda solicitud sin un token válido de App Check.
+3. **Prueba enseguida** con la app de Google Play en tu teléfono: abrir Mis grupos, abrir un grupo, guardar la lista de deseos. Si algo da "permiso denegado", toca **No aplicar** (efecto inmediato) y revisa que la SHA-256 registrada en App Check sea la de la **clave de firma de la app** de Play Console.
+4. **Authentication:** la app inicia sesión con el SDK de Android (que ya manda el token). La página `angelitoklk.com/auth/action` (verificar correo, restablecer contraseña) usa Authentication **desde la web**, y la web **no tiene proveedor de App Check** (haría falta reCAPTCHA Enterprise). Por eso:
+   - **No apliques** App Check en Authentication mientras `/auth/action` siga sin proveedor: dejaría de funcionar el botón de los correos.
+   - Si un día se agrega reCAPTCHA Enterprise a `hosting/auth/action.js` (App Check → Apps → agregar la app web), mira primero sus métricas una semana y después **Authentication → Aplicar**, con la misma prueba del paso 3 más un correo de "Olvidé mi contraseña".
+5. Anota la fecha en `docs/requisitos-rediseno.md` (R-42) y en `docs/pendientes.md`.
+
+En **dev** el orden es el mismo, pero antes: registra el token de depuración de cada teléfono y emulador (0.7) o la app `devDebug` dejará de funcionar.
+
 ---
 
 ## Paso 1 — Subir versionCode y versionName
@@ -331,6 +348,7 @@ node restore.js backup-assignments-<fecha>.json --apply --project angelitord-120
 - [ ] `min_version_required` publicado en Remote Config de **prod** (paso 3)
 - [ ] `firebase deploy --only firestore:rules --project prod` (paso 4)
 - [ ] `npm run dry-run`, luego `npm run apply -- --project angelitord-120de` con la clave de prod (paso 5)
+- [ ] Después de publicar: App Check **Aplicar** en Cloud Firestore de prod (0.8). Authentication no, mientras `/auth/action` no tenga proveedor web
 - [ ] App Check registrado y en **monitoreo** en dev y prod; obligatorio solo cuando las métricas lo permitan (paso 0.7)
 - [ ] Clave borrada **y revocada**; copia de seguridad guardada en un lugar seguro (paso 6)
 - [ ] Marcar en `docs/requisitos.md` lo que quedó publicado (SD-01, SD-04)

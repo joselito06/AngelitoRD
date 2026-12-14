@@ -52,6 +52,7 @@ Leyenda: ✅ ya funciona así · 🔧 existe pero hay que corregirlo · 🆕 por
 1. ✅ Cualquier usuario con sesión puede crear un grupo. Queda como admin y como único miembro, en estado `PENDING`, sin sorteo. [G-01, G-02]
 2. ✅ Validaciones: nombre obligatorio (máx. 50 caracteres), presupuesto mayor que 0 si se indica, moneda de 3 letras mayúsculas si se indica [R-32], fecha del evento de hoy en adelante. [G-03]
    - ✅ Máximo **50 miembros** por grupo. [G-10]
+   - ✅ Límites contra abuso [R-42]: cada persona crea como máximo **20 grupos cada 30 días** (contador `groupsCreated` / `groupsWindowStart` en `users/{uid}`, que sube en la misma transacción que crea el grupo; las reglas solo lo dejan subir de a 1 o volver a 1 pasados 30 días). Descripción hasta 1000 caracteres; nombre del lugar, dirección y foto hasta 300; código hasta 8. Hasta 100 solicitudes esperando y 100 bloqueados (con la lista llena, expulsar ya no bloquea y "Rechazar y bloquear" pide desbloquear a alguien). Un grupo solo puede tener los campos de `AngelitoGroup`. Iguales en `GroupValidation.kt` y `firestore.rules`; qué hacer ante un abuso en `docs/seguridad.md`.
 3. ✅ Solo el admin edita el grupo. [G-04]
 4. ✅ Después del sorteo el admin puede editar nombre, descripción, fecha, lugar, presupuesto y moneda, y se notifica a los miembros. Los miembros no se pueden cambiar sin disolver el sorteo. [G-05]
 5. ✅ Solo el admin elimina el grupo, con confirmación. El grupo desaparece para todos y los miembros reciben un aviso. [G-06, G-07]
@@ -203,7 +204,8 @@ Las tres condiciones se validan en `firestore.rules` con la hora del servidor (`
 6. ✅ Los datos privados (correo, token) se separan de los públicos (nombre, avatar). Los miembros de un grupo solo ven nombre y avatar de los demás. [SD-05]
 
 - ✅ Al registrarse con correo y contraseña se envía un **correo de verificación**. Mientras no lo verifique, la pantalla principal muestra un aviso con "Reenviar". **No bloquea nada** de la app. Las cuentas de Google ya vienen verificadas. [C-12]
-- ✅ Los perfiles públicos (`users/{uid}`) se leen **uno a la vez**, sabiendo el uid. Nadie puede listar la colección.
+- ✅ Los perfiles públicos (`users/{uid}`) se leen **uno a la vez**, sabiendo el uid. Nadie puede listar la colección. `user_settings/{uid}` y `users/{uid}/private/data` solo los lee su dueño con `get` (nunca `list`). [R-42]
+- ✅ Escribir muy seguido [R-42]: el nombre se cambia como máximo una vez cada **5 s** (`updatedAt` con la hora del servidor; cada cambio también se copia a todos sus grupos) y la configuración una vez cada **2 s** (la app junta los cambios seguidos). `user_settings` solo acepta sus 4 interruptores.
 - ✅ **App Check** (Play Integrity) identifica las solicitudes de la app original. Por ahora solo mide; se hará obligatorio cuando las métricas lo permitan (`docs/publicacion.md`, paso 0.7). [SD-06]
 
 ## 11. Notificaciones

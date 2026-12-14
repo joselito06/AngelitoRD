@@ -46,9 +46,12 @@ service cloud.firestore {
       allow get: if isSignedIn();
       allow list: if false;
 
+      // updatedAt: último cambio de nombre. groupsCreated y groupsWindowStart: grupos creados
+      // en la ventana de 30 días que empezó en groupsWindowStart [R-42]
       function publicFields() {
         return ['userId', 'name', 'createdAt', 'avatarUrl', 'lastActiveAt',
-                'hiddenGroups', 'isAnonymized', 'deletedAt'];
+                'hiddenGroups', 'isAnonymized', 'deletedAt',
+                'updatedAt', 'groupsCreated', 'groupsWindowStart'];
       }
       // Los perfiles viejos todavía pueden tener correo y token: se pueden quitar, pero
       // no escribir de nuevo. Por eso al actualizar se revisa solo lo que cambia.
@@ -78,8 +81,48 @@ service cloud.firestore {
               && request.resource.data.lastActiveAt == resource.data.lastActiveAt);
       }
 
+      // ---- Límites contra abuso [R-42] ----
+      // updatedAt solo puede ser la hora del servidor (o quedar igual)
+      function updatedAtOk() {
+        return !('updatedAt' in request.resource.data)
+          || request.resource.data.updatedAt == request.time
+          || (resource != null
+              && request.resource.data.updatedAt == resource.data.get('updatedAt', null));
+      }
+      // Cambiar el nombre: como mucho una vez cada 5 segundos, porque cada cambio también se
+      // escribe en todos sus grupos (y todos los miembros que los miran vuelven a leerlos).
+      // Igual que NAME_CHANGE_SECONDS en AngelitoRepository.kt
+      function nameThrottleOk() {
+        return resource == null
+          || request.resource.data.get('name', '') == resource.data.get('name', '')
+          || request.resource.data.get('isAnonymized', false) == true // al eliminar la cuenta
+          || (request.resource.data.get('updatedAt', null) == request.time
+              && (resource.data.get('updatedAt', null) == null
+                  || request.time > resource.data.updatedAt + duration.value(5, 's')));
+      }
+      // Grupos creados: máximo 20 cada 30 días. El contador solo sube de a 1 o vuelve a 1 con
+      // una ventana nueva cuando la anterior ya pasó. Igual que GROUP_LIMIT en AngelitoRepository.kt
+      function groupCounterOk() {
+        let before = resource == null ? {} : resource.data;
+        let after = request.resource.data;
+        let countBefore = before.get('groupsCreated', 0);
+        let startBefore = before.get('groupsWindowStart', null);
+        let countAfter = after.get('groupsCreated', 0);
+        let startAfter = after.get('groupsWindowStart', null);
+        return (countAfter == countBefore && startAfter == startBefore)
+          // Al eliminar la cuenta el perfil se reemplaza por "Usuario eliminado"
+          || (after.get('isAnonymized', false) == true && countAfter == 0 && startAfter == null)
+          // Ventana nueva: no había o ya pasaron 30 días
+          || (startAfter == request.time && countAfter == 1
+              && (startBefore == null || request.time > startBefore + duration.value(30, 'd')))
+          // Un grupo más en la misma ventana
+          || (startBefore != null && startAfter == startBefore
+              && countAfter == countBefore + 1 && countAfter <= 20);
+      }
+
       allow create, update: if isSignedIn() && uid() == userId
-        && lastActiveOk() && isValidProfile();
+        && lastActiveOk() && isValidProfile()
+        && updatedAtOk() && nameThrottleOk() && groupCounterOk();
       allow delete: if isSignedIn() && uid() == userId;
 
       // Datos privados: solo los lee y escribe su dueño. [SD-05]
@@ -92,16 +135,33 @@ service cloud.firestore {
                 || (request.resource.data.fcmToken is string
                     && request.resource.data.fcmToken.size() <= 1000));
         }
-        allow read, delete: if isSignedIn() && uid() == userId;
+        // get, no list: es un solo documento y nadie necesita consultarlo [R-42]
+        allow get, delete: if isSignedIn() && uid() == userId;
         allow create, update: if isSignedIn() && uid() == userId && isValidPrivateData();
       }
     }
 
     // ====================================
-    // Configuración de cada usuario (antes no tenía regla => todo denegado)
+    // Configuración de cada usuario. Solo interruptores; como mucho una escritura cada
+    // 2 segundos (la app junta los cambios seguidos, SettingsViewModel). [R-42]
     // ====================================
     match /user_settings/{userId} {
-      allow read, write: if isSignedIn() && uid() == userId;
+      function isValidSettings() {
+        let d = request.resource.data;
+        return d.keys().hasOnly(['notificationsEnabled', 'vibrationEnabled', 'soundEnabled',
+                                 'analyticsEnabled', 'lastUpdated', 'updatedAt'])
+          && d.get('notificationsEnabled', true) is bool
+          && d.get('vibrationEnabled', true) is bool
+          && d.get('soundEnabled', true) is bool
+          && d.get('analyticsEnabled', true) is bool
+          && d.get('lastUpdated', 0) is int
+          && d.updatedAt == request.time
+          && (resource == null
+              || resource.data.get('updatedAt', null) == null
+              || request.time > resource.data.updatedAt + duration.value(2, 's'));
+      }
+      allow get, delete: if isSignedIn() && uid() == userId;
+      allow create, update: if isSignedIn() && uid() == userId && isValidSettings();
     }
 
     // ====================================
@@ -183,6 +243,29 @@ service cloud.firestore {
           && request.resource.data.groupName.trim().size() > 0
           && request.resource.data.groupName.size() <= 50;
       }
+
+      // ---- Tamaños máximos [R-42] (iguales a GroupValidation.kt) ----
+      // Campos que puede tener un grupo (los de AngelitoGroup.kt; assignments es el mapa viejo).
+      // Nadie puede agregar otros, por ejemplo para llenar el documento hasta 1 MB.
+      function groupFields() {
+        return ['groupName', 'adminId', 'members', 'memberNames', 'inviteCode', 'pendingRequests',
+                'wishlists', 'viewedBy', 'blocked', 'exclusions', 'organizerOnlyUid', 'status',
+                'drawnAt', 'budget', 'currency', 'eventDate', 'eventTime', 'timeZone',
+                'utcOffsetMinutes', 'description', 'createdAt', 'revealedAt', 'completedAt',
+                'wasRevealed', 'isLocked', 'lockedBeforeDraw', 'locationName', 'locationLatitude',
+                'locationLongitude', 'locationAddress', 'locationPlaceName', 'assignments'];
+      }
+      function textOk(field, max) {
+        let value = request.resource.data.get(field, '');
+        return value == null || (value is string && value.size() <= max);
+      }
+      // MAX_DESCRIPTION = 1000 y MAX_LOCATION_TEXT = 300 en GroupValidation.kt
+      function detailsTextOk() {
+        return textOk('description', 1000)
+          && textOk('locationName', 300)
+          && textOk('locationAddress', 300)
+          && textOk('locationPlaceName', 300);
+      }
       function isBudgetOk() {
         return request.resource.data.get('budget', null) == null
           || request.resource.data.budget > 0;
@@ -244,12 +327,67 @@ service cloud.firestore {
           && (isUnchanged('utcOffsetMinutes') || isUtcOffsetOk())
           && (isUnchanged('timeZone') || isTimeZoneOk())
           && (isUnchanged('eventTime') || isEventTimeOk())
-          && (isUnchanged('currency') || isCurrencyOk());
+          && (isUnchanged('currency') || isCurrencyOk())
+          && editedTextsOk();
+      }
+
+      // Las reglas pueden evaluar como mucho 1000 expresiones por operación: los límites de
+      // R-42 solo se revisan campo por campo si cambió alguno de ellos (hasAny corta antes).
+      function changedGroupKeys() {
+        return request.resource.data.diff(resource.data).affectedKeys();
+      }
+      // Textos: al editar solo se revisa lo que cambió, para no trabar grupos viejos [R-42]
+      function editedTextsOk() {
+        return !changedGroupKeys().hasAny(['description', 'locationName', 'locationAddress',
+                                           'locationPlaceName', 'inviteCode'])
+          || ((isUnchanged('description') || textOk('description', 1000))
+              && (isUnchanged('locationName') || textOk('locationName', 300))
+              && (isUnchanged('locationAddress') || textOk('locationAddress', 300))
+              && (isUnchanged('locationPlaceName') || textOk('locationPlaceName', 300))
+              && (isUnchanged('inviteCode') || textOk('inviteCode', 8)));
+      }
+
+      // Listas que el admin puede hacer crecer: bloqueados (100) y quiénes vieron su angelito
+      // (50, como los miembros). Las solicitudes el admin solo las quita (adminRequestsOk); el
+      // tope de 100 está en isRequesting. [R-42]
+      function adminListsOk() {
+        return !changedGroupKeys().hasAny(['blocked', 'viewedBy'])
+          || ((isUnchanged('blocked') || request.resource.data.get('blocked', {}).size() <= 100)
+              && (isUnchanged('viewedBy') || request.resource.data.get('viewedBy', []).size() <= 50));
+      }
+      // Nadie agrega campos que el grupo no tiene [R-42]. Solo hace falta en el camino del
+      // admin: los demás cambios usan changedOnly con una lista fija.
+      function noUnknownFields() {
+        let added = request.resource.data.diff(resource.data).addedKeys();
+        return added.size() == 0 || added.hasOnly(groupFields());
+      }
+
+      // ---- Grupos creados por persona [R-42] ----
+      // Crear un grupo suma 1 en users/{uid} en la misma operación. Las reglas de users solo
+      // dejan subir el contador de a 1 hasta 20, o volver a 1 cuando pasaron 30 días.
+      function userPath(id) {
+        return /databases/$(database)/documents/users/$(id);
+      }
+      function userBefore() {
+        return exists(userPath(uid())) ? get(userPath(uid())).data : {};
+      }
+      function counterBumped(before, after) {
+        return after.get('groupsCreated', 0) >= 1
+          && after.get('groupsCreated', 0) <= 20
+          && (after.get('groupsCreated', 0) != before.get('groupsCreated', 0)
+              || after.get('groupsWindowStart', null) != before.get('groupsWindowStart', null));
+      }
+      function countsNewGroup() {
+        return existsAfter(userPath(uid()))
+          && counterBumped(userBefore(), getAfter(userPath(uid())).data);
       }
 
       // CREAR: el creador es admin, único miembro, estado inicial y sin sorteo.
       // memberNames solo puede tener su propio nombre.
       allow create: if isSignedIn()
+        && request.resource.data.keys().hasOnly(groupFields()) // [R-42]
+        && detailsTextOk()
+        && countsNewGroup()
         && request.resource.data.adminId == uid()
         && request.resource.data.members == [uid()]
         && request.resource.data.status == 'PENDING'
@@ -293,6 +431,7 @@ service cloud.firestore {
           && isOpenForChanges()
           && resource.data.get('isLocked', false) != true
           && resource.data.members.size() < 50 // [G-10]
+          && pendingBefore().size() < 100 // [R-42]
           && resource.data.get('inviteCode', '') != ''
           && getAfter(requestPath(uid())).data.status == 'PENDING'
           && getAfter(requestPath(uid())).data.code == resource.data.inviteCode;
@@ -585,6 +724,8 @@ service cloud.firestore {
               || isValidAdminTransfer())
           && adminMembersOk()
           && adminRequestsOk()
+          && adminListsOk()
+          && noUnknownFields()
           && editedDetailsOk()
           && dissolveDateOk()
           && revealOk()
@@ -645,6 +786,7 @@ service cloud.firestore {
             && request.resource.data.name.size() > 0
             && request.resource.data.name.size() <= 50
             && request.resource.data.code is string
+            && request.resource.data.code.size() <= 8 // [R-42]
             && request.resource.data.status == 'PENDING'
             && request.resource.data.requestedAt == request.time
             && isPendingAfter();
@@ -829,6 +971,7 @@ service cloud.firestore {
         return request.resource.data.keys().hasOnly(
                  ['groupId', 'groupName', 'adminName', 'memberCount', 'eventDate', 'acceptingMembers'])
           && request.resource.data.groupId is string
+          && request.resource.data.groupId.size() <= 40 // [R-42]
           && request.resource.data.groupName is string
           && request.resource.data.groupName.size() <= 100
           && request.resource.data.adminName is string

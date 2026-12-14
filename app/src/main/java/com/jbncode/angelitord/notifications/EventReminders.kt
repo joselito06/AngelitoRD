@@ -1,6 +1,7 @@
 package com.jbncode.angelitord.notifications
 
 import android.content.Context
+import androidx.work.BackoffPolicy
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequestBuilder
@@ -57,6 +58,8 @@ class EventReminderScheduler @Inject constructor(
                     )
                 )
                 .addTag(TAG)
+                // No lee Firestore y nunca pide reintento; por si acaso, espera creciente [R-42]
+                .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.MINUTES)
                 .build()
             workManager.enqueueUniqueWork(workName(reminder.key), ExistingWorkPolicy.REPLACE, request)
         }

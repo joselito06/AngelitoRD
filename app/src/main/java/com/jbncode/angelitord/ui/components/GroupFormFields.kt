@@ -23,6 +23,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import com.jbncode.angelitord.R
 import com.jbncode.angelitord.utils.MAX_GROUP_NAME
+import com.jbncode.angelitord.utils.MAX_DESCRIPTION
 import com.jbncode.angelitord.utils.hasEventPassed
 import com.jbncode.angelitord.utils.utcOffsetMinutesOn
 import com.jbncode.angelitord.utils.zoneCity
@@ -81,6 +82,7 @@ fun GroupFormFields(
             label = stringResource(R.string.group_form_description),
             placeholder = stringResource(R.string.group_form_description_placeholder),
             minLines = 2,
+            maxLength = MAX_DESCRIPTION, // igual en firestore.rules [R-42]
             enabled = enabled,
             modifier = Modifier.fillMaxWidth()
         )
