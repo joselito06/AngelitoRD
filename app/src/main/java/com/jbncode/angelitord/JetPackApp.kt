@@ -4,6 +4,7 @@ import android.app.Application
 import android.content.res.Resources
 import android.os.Build
 import com.jbncode.angelitord.utils.LanguageManager
+import com.jbncode.angelitord.utils.ExtraGroupGate
 import com.google.firebase.FirebaseApp
 import com.google.firebase.appcheck.FirebaseAppCheck
 import com.google.firebase.remoteconfig.FirebaseRemoteConfig
@@ -74,7 +75,9 @@ class JetPackApp : Application() {
             AppNotices.KEY_MAINTENANCE_NOW to false,
             // Bloques de videos para quitar anuncios [R-46]
             AdRules.BlockConfig.KEY_VIDEOS_PER_BLOCK to AdRules.BlockConfig.DEFAULT_VIDEOS_PER_BLOCK.toLong(),
-            AdRules.BlockConfig.KEY_BLOCK_MINUTES to AdRules.BlockConfig.DEFAULT_BLOCK_MINUTES_JSON
+            AdRules.BlockConfig.KEY_BLOCK_MINUTES to AdRules.BlockConfig.DEFAULT_BLOCK_MINUTES_JSON,
+            // Grupos activos que se pueden organizar sin video [R-47]
+            ExtraGroupGate.KEY_FREE_ACTIVE_GROUPS to ExtraGroupGate.DEFAULT_FREE_ACTIVE_GROUPS.toLong()
         )
         remoteConfig.setDefaultsAsync(defaultValues)
 

@@ -123,6 +123,13 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import com.jbncode.angelitord.ui.components.AdBannerBar
 import com.jbncode.angelitord.ui.components.RewardOfferHost
+import com.jbncode.angelitord.ui.components.ExtraGroupSheet
+import com.jbncode.angelitord.utils.AdAnalytics
+import com.jbncode.angelitord.utils.AdStore
+import com.jbncode.angelitord.utils.ExtraGroupGate
+import com.jbncode.angelitord.utils.RewardSlot
+import com.jbncode.angelitord.utils.RewardedAds
+import com.jbncode.angelitord.utils.VideoStatus
 import com.jbncode.angelitord.utils.AdManager
 import com.jbncode.angelitord.utils.AppNotices
 import com.jbncode.angelitord.utils.LocalCountry
@@ -376,6 +383,35 @@ fun AngelitoApp(
     val railShown = navigationType != NavigationSuiteType.None &&
         navigationType != NavigationSuiteType.NavigationBar
 
+    // Un video por cada grupo extra [R-47]: solo al tocar "Crear grupo" (nunca al unirse ni al
+    // repetir el próximo año). Cuenta los grupos ACTIVOS que organizo con la lista en vivo: 0 lecturas.
+    val adState by AdStore.state.collectAsStateWithLifecycle()
+    var extraGroupSheet by rememberSaveable { mutableStateOf<Int?>(null) }
+    // El formulario se abrió con un video ganado: al crear el grupo, el video se usa
+    var createdWithVideo by rememberSaveable { mutableStateOf(false) }
+    val openCreateForm: (Boolean) -> Unit = { withVideo ->
+        createdWithVideo = withVideo
+        navController.navigate("create_group") { launchSingleTop = true }
+    }
+    val requestCreateGroup: () -> Unit = {
+        val organized = groupViewModel.activeOrganizedCount()
+        val credits = adState?.extraGroupCredits ?: 0
+        when (ExtraGroupGate.decide(organized, ExtraGroupGate.freeActiveGroups(), credits)) {
+            ExtraGroupGate.Decision.FREE -> openCreateForm(false)
+            ExtraGroupGate.Decision.USE_CREDIT -> openCreateForm(true)
+            ExtraGroupGate.Decision.ASK_VIDEO -> {
+                RewardedAds.load(appContext, RewardSlot.ORGANIZER)
+                // Sin consentimiento o sin bloque de AdMob: crear igual, sin pedirlo
+                if (RewardedAds.status.value[RewardSlot.ORGANIZER] == VideoStatus.UNAVAILABLE) {
+                    AdAnalytics.log(AdAnalytics.REWARDED_UNAVAILABLE, "type" to ExtraGroupGate.ANALYTICS_TYPE)
+                    openCreateForm(false)
+                } else {
+                    extraGroupSheet = organized
+                }
+            }
+        }
+    }
+
     AngelitoNavigationSuite(
         layoutType = navigationType,
         currentRoute = currentRoute,
@@ -386,7 +422,7 @@ fun AngelitoApp(
                 restoreState = true
             }
         },
-        onNewGroup = { navController.navigate("create_group") }
+        onNewGroup = requestCreateGroup
     ) {
     Box(Modifier.fillMaxSize()) {
     NavHost(
@@ -491,9 +527,7 @@ fun AngelitoApp(
                     authViewModel = authViewModel,
                     profileViewModel = profileViewModel,
                     settingsViewModel = settingsViewModel,
-                    onCreateGroupClick = {
-                        navController.navigate("create_group")
-                    },
+                    onCreateGroupClick = requestCreateGroup,
                     onJoinGroupClick = {
                         navController.navigate("join_group")
                     },
@@ -551,6 +585,11 @@ fun AngelitoApp(
             CreateGroupScreen(
                 viewModel = groupViewModel,
                 onGroupCreated = { groupId ->
+                    // El video ganado ya se usó para este grupo [R-47]
+                    if (createdWithVideo) {
+                        AdStore.consumeExtraGroupCredit()
+                        createdWithVideo = false
+                    }
                     // El formulario ya se cerró con éxito: pausa natural antes de abrir el
                     // grupo nuevo. Con el límite global de AdManager [R-41].
                     val openGroup = {
@@ -704,6 +743,21 @@ fun AngelitoApp(
     }
     // "¿Quitar anuncios?" al cerrar un intersticial y la hoja del premio [R-46]
     if (currentUser != null) RewardOfferHost(currentRoute)
+    // "Mira un video corto para crear uno más" [R-47]
+    extraGroupSheet?.let { organized ->
+        ExtraGroupSheet(
+            activeOrganized = organized,
+            onUnlocked = {
+                extraGroupSheet = null
+                openCreateForm(true)
+            },
+            onNoVideo = {
+                extraGroupSheet = null
+                openCreateForm(false)
+            },
+            onDismiss = { extraGroupSheet = null }
+        )
+    }
     }
     }
 }

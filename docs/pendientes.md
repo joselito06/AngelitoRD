@@ -23,6 +23,12 @@ Claude Agent: lee este archivo al terminar cada fase y recuérdale al dueño los
       Revisar que el ícono y las imágenes de la tienda no digan "RD". Desplegar Hosting para las páginas nuevas.
 - [ ] Orden de publicación: app + `min_version_required` → reglas → migraciones con `--project`.
 - [ ] Borrar la clave de cuenta de servicio después de las migraciones.
+- [ ] `activeUntil` [R-48]: índices (`firestore:indexes`) y `scripts/backfill-active-until` en dev y prod en el
+      orden de `docs/publicacion.md` (sección "Versión con Activos y Archivados"), y el script otra vez
+      después de las reglas.
+- [ ] Grupo extra con video [R-47]: crear en AdMob el bloque bonificado `klk_rewarded_organizador` y pegar
+      su ID en `rewardedOrganizerId` (inicio de `app/build.gradle.kts`). Mientras esté vacío, en release el
+      4.º grupo se crea sin video. (Opcional) crear `free_active_groups` en Remote Config (por defecto 3).
 - [x] Política de privacidad: mencionar que el mapa usa OpenFreeMap y que, si el teléfono no encuentra
       una dirección, el texto buscado se envía a Nominatim (OpenStreetMap). Sin datos de la cuenta.
 - [ ] (Opcional) Crear `map_style_url` y `map_style_url_dark` en Remote Config solo si se quiere cambiar

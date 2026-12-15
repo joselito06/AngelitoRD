@@ -1,6 +1,7 @@
 package com.jbncode.angelitord.ui.screens
 
 import com.jbncode.angelitord.ui.components.formWidth
+import com.jbncode.angelitord.utils.ExtraGroupGate
 
 import android.content.Intent
 import android.net.Uri
@@ -168,11 +169,16 @@ fun HelpAndSupportScreen(
                 R.string.help_q_many to R.string.help_a_many,
                 R.string.help_q_theme to R.string.help_a_theme,
                 R.string.help_q_free to R.string.help_a_free,
+                R.string.help_q_how_many_groups to R.string.help_a_how_many_groups, // [R-47]
                 R.string.help_q_remove_ads to R.string.help_a_remove_ads,
                 R.string.help_q_secure to R.string.help_a_secure,
                 R.string.help_q_delete to R.string.help_a_delete
             ).forEach { (question, answer) ->
-                FAQItem(question = stringResource(question), answer = stringResource(answer))
+                // Solo "¿Cuántos grupos puedo organizar?" lleva un número: el de Remote Config
+                val answerText = if (answer == R.string.help_a_how_many_groups) {
+                    stringResource(answer, ExtraGroupGate.freeActiveGroups())
+                } else stringResource(answer)
+                FAQItem(question = stringResource(question), answer = answerText)
             }
 
             Spacer(modifier = Modifier.height(32.dp))

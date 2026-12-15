@@ -4,6 +4,9 @@
 // los videos dicen "No hay videos ahora"; en debug siempre se usan los ID de prueba de Google.
 val rewardedNoAdsId = "ca-app-pub-7091067576578095/3135048650" // klk_rewarded_sin_anuncios: ca-app-pub-7091067576578095/XXXXXXXXXX
 val rewardedThemeId = "ca-app-pub-7091067576578095/1574554971" // klk_rewarded_tema:         ca-app-pub-7091067576578095/XXXXXXXXXX
+// klk_rewarded_organizador [R-47]: un video por cada grupo extra. Vacío = en release no hay video y
+// el grupo se crea sin pedirlo (la app nunca se traba por falta de anuncios).
+val rewardedOrganizerId = "" // klk_rewarded_organizador: ca-app-pub-7091067576578095/XXXXXXXXXX
 
 plugins {
     alias(libs.plugins.android.application)
@@ -45,6 +48,7 @@ android {
             resValue("string", "native_ad_id", "ca-app-pub-3940256099942544/2247696110")
             resValue("string", "rewarded_no_ads_id", "ca-app-pub-3940256099942544/5224354917")
             resValue("string", "rewarded_theme_id", "ca-app-pub-3940256099942544/5224354917")
+            resValue("string", "rewarded_organizer_id", "ca-app-pub-3940256099942544/5224354917")
         }
         release {
             isMinifyEnabled = true
@@ -59,6 +63,7 @@ android {
             resValue("string", "native_ad_id", "ca-app-pub-7091067576578095/9825908453")
             resValue("string", "rewarded_no_ads_id", rewardedNoAdsId)
             resValue("string", "rewarded_theme_id", rewardedThemeId)
+            resValue("string", "rewarded_organizer_id", rewardedOrganizerId)
         }
     }
 

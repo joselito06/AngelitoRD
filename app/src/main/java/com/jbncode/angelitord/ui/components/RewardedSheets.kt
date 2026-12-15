@@ -60,6 +60,7 @@ import com.jbncode.angelitord.utils.AdAnalytics
 import com.jbncode.angelitord.utils.AdManager
 import com.jbncode.angelitord.utils.AdRules
 import com.jbncode.angelitord.utils.AdStore
+import com.jbncode.angelitord.utils.ExtraGroupGate
 import com.jbncode.angelitord.utils.RewardSlot
 import com.jbncode.angelitord.utils.RewardedAds
 import com.jbncode.angelitord.utils.VideoStatus
@@ -315,6 +316,67 @@ fun UnlockThemeSheet(
     )
 }
 
+/**
+ * "Ya organizas 3 grupos activos. Mira un video corto para crear uno más" [R-47]. Se muestra
+ * al tocar "Crear grupo" con el video ya pedido (RewardedAds.load). Al terminar el video
+ * (onUserEarnedReward) queda guardado en DataStore y se abre el formulario; si lo cierra antes,
+ * no pasa nada. Sin video disponible, el grupo se crea igual: la app nunca se traba por falta
+ * de anuncios.
+ *
+ * @param activeOrganized grupos activos que ya organiza (para el texto).
+ * @param onUnlocked terminó el video: abrir el formulario.
+ * @param onNoVideo no hay video: abrir el formulario sin pedirlo.
+ */
+@Composable
+fun ExtraGroupSheet(
+    activeOrganized: Int,
+    onUnlocked: () -> Unit,
+    onNoVideo: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val status by RewardedAds.status.collectAsStateWithLifecycle()
+    val slotStatus = status[RewardSlot.ORGANIZER] ?: VideoStatus.IDLE
+    val noVideo = {
+        AdAnalytics.log(AdAnalytics.REWARDED_UNAVAILABLE, "type" to ExtraGroupGate.ANALYTICS_TYPE)
+        onNoVideo()
+    }
+
+    LaunchedEffect(Unit) {
+        AdAnalytics.log(AdAnalytics.GATE_SHOWN, "type" to ExtraGroupGate.ANALYTICS_TYPE)
+    }
+    // El video no cargó (sin conexión, sin anuncios disponibles): crear igual
+    LaunchedEffect(slotStatus) {
+        if (slotStatus == VideoStatus.UNAVAILABLE) noVideo()
+    }
+
+    RewardedSheet(
+        title = stringResource(R.string.extra_group_title),
+        body = stringResource(R.string.extra_group_body, activeOrganized),
+        watched = 0,
+        total = 1,
+        status = slotStatus,
+        canWatch = true,
+        showProgressBar = false,
+        onUnavailable = noVideo,
+        onWatch = { activity ->
+            RewardedAds.show(activity, RewardSlot.ORGANIZER) {
+                AdStore.addExtraGroupCredit()
+                AdAnalytics.log(AdAnalytics.GATE_UNLOCKED, "type" to ExtraGroupGate.ANALYTICS_TYPE)
+                onUnlocked()
+            }
+        },
+        closeLabel = stringResource(R.string.common_cancel),
+        onDismiss = onDismiss
+    ) {
+        Text(
+            text = stringResource(R.string.extra_group_note),
+            fontSize = 13.sp,
+            lineHeight = 18.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
 /** Hoja común: título, explicación, avance "1 de 3" (opcional), contenido propio y "Ver video". */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -330,6 +392,7 @@ private fun RewardedSheet(
     showProgressBar: Boolean = true,
     unavailableText: String = stringResource(R.string.rewarded_unavailable),
     onUnavailable: () -> Unit = {},
+    closeLabel: String = stringResource(R.string.rewarded_close),
     content: @Composable ColumnScope.() -> Unit = {}
 ) {
     val colors = MaterialTheme.colorScheme
@@ -428,7 +491,7 @@ private fun RewardedSheet(
                     .align(Alignment.CenterHorizontally)
                     .heightIn(min = 44.dp)
             ) {
-                Text(stringResource(R.string.rewarded_close))
+                Text(closeLabel)
             }
         }
     }

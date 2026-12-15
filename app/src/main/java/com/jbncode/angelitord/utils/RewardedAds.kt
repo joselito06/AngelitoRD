@@ -23,6 +23,8 @@ enum class RewardSlot(@param:StringRes val adUnitRes: Int) {
     NO_ADS(R.string.rewarded_no_ads_id),
     /** klk_rewarded_tema */
     THEME(R.string.rewarded_theme_id),
+    /** klk_rewarded_organizador: un video por cada grupo extra [R-47] */
+    ORGANIZER(R.string.rewarded_organizer_id),
 }
 
 enum class VideoStatus { IDLE, LOADING, READY, UNAVAILABLE }

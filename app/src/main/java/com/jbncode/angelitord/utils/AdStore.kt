@@ -38,6 +38,8 @@ data class AdState(
     val bannerOfferDay: String = "",
     /** [AdRules.AdFreeTime.until] del que ya se mandó ad_free_expired. */
     val expiredLoggedFor: Long = 0L,
+    /** Videos de "grupo extra" vistos que todavía no se usaron para crear un grupo [R-47]. */
+    val extraGroupCredits: Int = 0,
 ) {
     fun isUnlocked(theme: ColorTheme): Boolean =
         !theme.special || (themeVideos[theme] ?: 0) >= AdRules.THEME_VIDEOS_REQUIRED
@@ -73,6 +75,7 @@ object AdStore {
     private val OFFER_LAST = ClockKeys("offer_last")
     private val BANNER_OFFER_DAY = stringPreferencesKey("banner_offer_day")
     private val EXPIRED_LOGGED = longPreferencesKey("ad_free_expired_logged")
+    private val EXTRA_GROUP_CREDITS = intPreferencesKey("extra_group_credits")
     private fun themeKey(theme: ColorTheme) = intPreferencesKey("theme_videos_${theme.name}")
 
     /** Escalera de R-41 (ya no se usa): se borra la primera vez. */
@@ -210,6 +213,20 @@ object AdStore {
 
     fun markExpiredLogged(until: Long) = update { prefs -> prefs[EXPIRED_LOGGED] = until }
 
+    /**
+     * Terminó el video de "grupo extra" (onUserEarnedReward) [R-47]. Queda guardado hasta que
+     * cree un grupo: si sale del formulario sin crearlo, no tiene que verlo otra vez. 1 video = 1
+     * grupo (como mucho 1 guardado: con uno guardado no se pide otro).
+     */
+    fun addExtraGroupCredit() = update { prefs ->
+        prefs[EXTRA_GROUP_CREDITS] = ((prefs[EXTRA_GROUP_CREDITS] ?: 0) + 1).coerceAtMost(1)
+    }
+
+    /** Se creó el grupo extra: el video ganado ya se usó. [R-47] */
+    fun consumeExtraGroupCredit() = update { prefs ->
+        prefs[EXTRA_GROUP_CREDITS] = ((prefs[EXTRA_GROUP_CREDITS] ?: 0) - 1).coerceAtLeast(0)
+    }
+
     private fun update(block: (MutablePreferences) -> Unit) {
         val dataStore = store ?: return
         scope.launch { dataStore.edit { block(it) } }
@@ -236,6 +253,7 @@ object AdStore {
         sessionCount = this[SESSION_COUNT] ?: 0,
         lastOffer = clock(OFFER_LAST),
         bannerOfferDay = this[BANNER_OFFER_DAY] ?: "",
-        expiredLoggedFor = this[EXPIRED_LOGGED] ?: 0L
+        expiredLoggedFor = this[EXPIRED_LOGGED] ?: 0L,
+        extraGroupCredits = this[EXTRA_GROUP_CREDITS] ?: 0
     )
 }

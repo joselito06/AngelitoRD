@@ -15,6 +15,10 @@ object AdAnalytics {
     const val REWARDED_UNAVAILABLE = "rewarded_unavailable"
     const val AD_FREE_EXPIRED = "ad_free_expired"
 
+    /** Hoja que pide un video para seguir (parámetro "type") y video terminado [R-47]. */
+    const val GATE_SHOWN = "gate_shown"
+    const val GATE_UNLOCKED = "gate_unlocked"
+
     /** Lugares del aviso (parámetro "place"). */
     const val PLACE_SETTINGS = "settings"
     const val PLACE_INTERSTITIAL = "after_interstitial"

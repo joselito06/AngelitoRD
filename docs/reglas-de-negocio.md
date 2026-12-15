@@ -48,6 +48,14 @@ Leyenda: ✅ ya funciona así · 🔧 existe pero hay que corregirlo · 🆕 por
 6. ✅ Grupos viejos sin `activeUntil` no salen en ninguna consulta: `scripts/backfill-active-until` lo calcula (ver `docs/publicacion.md`).
 7. ✅ Buscador (con 5 grupos o más): filtra por nombre del grupo y de los miembros entre lo ya cargado, sin consultas. Si no está entre los archivados cargados, sugiere "Ver más". Abierto o cerrado de cada sección: en el teléfono (DataStore).
 
+**Grupos que puedo organizar [R-47]:** 3 grupos **activos** a la vez gratis (Remote Config `free_active_groups`). Al tocar "Crear grupo" con 3 o más activos donde soy admin (de la lista en vivo, sin lecturas), antes del formulario sale la hoja "Ya organizas 3 grupos activos. Mira un video corto para crear uno más" (Ver video / Cancelar).
+1. ✅ 1 video = 1 grupo: el 4.º pide uno, el 5.º otro. Si cierra el video antes de terminar, no se abre el formulario.
+2. ✅ Si sale del formulario sin crear el grupo, el video ganado queda guardado en el teléfono (DataStore "ads") y sirve para el próximo grupo.
+3. ✅ No cuentan: unirse a grupos de otros, los archivados (R-48) y "Repetir el próximo año" (no pide video).
+4. ✅ Sin video disponible (sin conexión, sin consentimiento, sin anuncios o sin bloque de AdMob), el grupo se crea igual y se registra `rewarded_unavailable`.
+5. ✅ Se pide aunque tenga tiempo "sin anuncios" (R-46): es un límite de uso, no un anuncio normal, y la hoja lo dice.
+6. Solo en la app (no en `firestore.rules`): es un límite de uso con anuncios, no de seguridad. El tope de seguridad sigue siendo 20 grupos creados cada 30 días (R-42).
+
 **Hora del evento:** `eventTime` = minutos desde la medianoche, en la zona del grupo (0 a 1439), opcional. Va aparte de `eventDate` (que sigue siendo la medianoche UTC del día). Las reglas solo aceptan un número entero en ese rango o nada (`isEventTimeOk`).
 
 **Zona horaria del evento [R-33]:** cada grupo usa la zona de su evento, sin que nadie configure nada.
