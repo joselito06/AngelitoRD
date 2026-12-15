@@ -1,6 +1,7 @@
 package com.jbncode.angelitord.utils
 
 import android.text.format.DateFormat
+import com.google.firebase.Timestamp
 import com.jbncode.angelitord.models.AngelitoGroup
 import java.time.format.FormatStyle
 import com.jbncode.angelitord.models.GroupStatus
@@ -249,3 +250,78 @@ fun AngelitoGroup.isBeforeEvent(now: Long = System.currentTimeMillis()): Boolean
 /** Días completos desde la última vez que el admin abrió la app. [M-10] */
 fun daysInactive(lastActiveMillis: Long?, now: Long = System.currentTimeMillis()): Long =
     TimeUnit.MILLISECONDS.toDays(now - (lastActiveMillis ?: LIFECYCLE_BASELINE_MILLIS)).coerceAtLeast(0)
+
+/*
+ * Activos y archivados [R-48]
+ *
+ * activeUntil = hasta cuándo el grupo sale en "Activos". Mis grupos pide solo los activos
+ * (activeUntil > ahora) en vivo, y los archivados de 10 en 10 cuando la persona abre la sección.
+ * Mismo cálculo en firestore.rules (activeUntilOk):
+ *   - COMPLETED guardado por el admin: completedAt;
+ *   - con eventDate: eventDate + 7 días (sorteado o no);
+ *   - sin eventDate y sorteado: drawnAt + 60 días (sin drawnAt, la fecha base);
+ *   - sin eventDate y sin sortear: última edición del admin + 365 días.
+ * Lo escribe el admin al crear, editar la fecha, sortear, disolver, completar y repetir el
+ * próximo año. Cuando depende de "ahora" (sortear, o crear o editar sin fecha), las reglas lo
+ * comparan con la hora del servidor con un margen de ACTIVE_UNTIL_MARGIN_HOURS: el teléfono no
+ * puede escribir "hora del servidor + 365 días" (serverTimestamp no se puede sumar).
+ */
+
+const val ACTIVE_DAYS_WITHOUT_DATE = 365L
+const val ACTIVE_UNTIL_MARGIN_HOURS = 24L
+
+fun Timestamp.millis(): Long = TimeUnit.SECONDS.toMillis(seconds) + nanoseconds / 1_000_000
+
+/** Sorteado (o revelado o completado). */
+fun AngelitoGroup.isDrawn(): Boolean =
+    status == GroupStatus.ASSIGNED || status == GroupStatus.REVEALED || status == GroupStatus.COMPLETED
+
+/**
+ * Hasta cuándo el grupo sale en Activos, en milisegundos [R-48]. [now] es la hora de la
+ * escritura (la del teléfono, lo más cerca posible a la del servidor: AdClock).
+ * Para el grupo recién sorteado, pasar el grupo con drawnAt = ahora.
+ */
+fun activeUntilFor(group: AngelitoGroup, now: Long): Long {
+    if (group.status == GroupStatus.COMPLETED) return group.completedAt?.millis() ?: now
+    group.eventDate?.let { return it + TimeUnit.DAYS.toMillis(COMPLETED_DAYS_AFTER_EVENT) }
+    if (group.isDrawn()) {
+        val drawn = group.drawnAt?.millis() ?: LIFECYCLE_BASELINE_MILLIS
+        return drawn + TimeUnit.DAYS.toMillis(COMPLETED_DAYS_AFTER_DRAW)
+    }
+    return now + TimeUnit.DAYS.toMillis(ACTIVE_DAYS_WITHOUT_DATE)
+}
+
+fun activeUntilTimestamp(group: AngelitoGroup, now: Long): Timestamp {
+    val millis = activeUntilFor(group, now)
+    return Timestamp(millis / 1000, ((millis % 1000) * 1_000_000).toInt())
+}
+
+/** Ya pasó a Archivados (sin el campo: grupo viejo sin migrar, se toma como activo). */
+fun AngelitoGroup.isArchived(now: Long = System.currentTimeMillis()): Boolean =
+    activeUntil?.let { it.millis() <= now } ?: false
+
+/** Sin sorteo y el día del evento ya terminó: no sirve para nada más. [R-48] */
+fun AngelitoGroup.isExpiredUndrawn(now: Long = System.currentTimeMillis()): Boolean =
+    !isDrawn() && isEventOver(now)
+
+/**
+ * Cualquier miembro puede pasarlo ya a Archivados (bajar activeUntil a ahora): completado o
+ * vencido sin sortear, y todavía en Activos. Igual que isArchivingGroup en firestore.rules. [R-48]
+ */
+fun AngelitoGroup.canArchiveNow(now: Long = System.currentTimeMillis()): Boolean =
+    !isArchived(now) && (isCompleted(now) || isExpiredUndrawn(now))
+
+/**
+ * Busca entre lo ya cargado, sin consultas [R-48]: el nombre del grupo o el de algún miembro,
+ * sin importar mayúsculas ni tildes.
+ */
+fun AngelitoGroup.matchesSearch(query: String): Boolean {
+    val q = normalizeForSearch(query)
+    if (q.isEmpty()) return true
+    return normalizeForSearch(groupName).contains(q) ||
+        memberNames.values.any { normalizeForSearch(it).contains(q) }
+}
+
+fun normalizeForSearch(text: String): String =
+    java.text.Normalizer.normalize(text.trim().lowercase(Locale.ROOT), java.text.Normalizer.Form.NFD)
+        .replace(Regex("\\p{Mn}+"), "")

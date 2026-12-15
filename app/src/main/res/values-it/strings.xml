@@ -648,6 +648,30 @@
     <string name="home_section_active">ATTIVI · %1$d</string>
     <string name="home_section_requests">RICHIESTE INVIATE · %1$d</string>
     <string name="home_archived">Archiviati · %1$d</string>
+    <!-- I miei gruppi: attivi e archiviati [R-48] -->
+    <string name="home_archived_title">Archiviati</string>
+    <string name="archived_chip_expired">Scaduto senza estrazione</string>
+    <string name="home_search_label">Cerca</string>
+    <string name="home_search_placeholder">Gruppo o membro</string>
+    <string name="home_search_clear">Cancella la ricerca</string>
+    <string name="home_search_no_active">Nessun gruppo attivo corrisponde</string>
+    <string name="home_search_no_archived">Nessun gruppo archiviato corrisponde</string>
+    <string name="home_search_archived_more">Non è tra gli archiviati già caricati.</string>
+    <string name="home_archived_more">Mostra altri</string>
+    <string name="home_archived_empty">Non hai gruppi archiviati</string>
+    <string name="home_archived_error">Impossibile caricare gli archiviati</string>
+    <string name="home_archived_retry">Riprova</string>
+    <string name="home_empty_show_archived">Vedi i gruppi archiviati</string>
+    <string name="home_archive_completed">Questo gruppo è terminato</string>
+    <string name="home_archive_expired">L’evento è passato senza estrazione</string>
+    <string name="home_archive_action">Archivia</string>
+    <string name="error_archive_group">Impossibile archiviare il gruppo</string>
+    <!-- Un video per ogni gruppo in più [R-47] -->
+    <string name="extra_group_title">Crea un altro gruppo</string>
+    <string name="extra_group_body">Organizzi già %1$d gruppi attivi. Guarda un breve video per crearne un altro.</string>
+    <string name="extra_group_note">È un limite d’uso, non una pubblicità normale: viene chiesto anche se hai tempo senza pubblicità. Ogni gruppo in più chiede il suo video. Se esci dal modulo senza creare il gruppo, il video vale per il prossimo.</string>
+    <string name="help_q_how_many_groups">Quanti gruppi posso organizzare?</string>
+    <string name="help_a_how_many_groups">%1$d alla volta, gratis. Per organizzarne di più, guarda un breve video per ogni gruppo in più. I gruppi archiviati e quelli di altri a cui ti sei unito non contano, e ripetere l’anno prossimo un gruppo completato non chiede video. Se non ci sono video disponibili, puoi creare il gruppo lo stesso.</string>
     <string name="home_next_draw">Prossimo passo: fare l’estrazione</string>
     <string name="home_see_angelito">Scopri chi è il tuo Angelito</string>
     <string name="home_tomorrow">domani</string>

@@ -9,7 +9,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { createEnv, cycle, read, seed } from "./helpers.js";
-import { doc, getDocs, collection, setDoc } from "firebase/firestore";
+import { doc, getDocs, collection, setDoc, Timestamp } from "firebase/firestore";
 
 const SCRIPTS = fileURLToPath(new URL("../scripts/migrate-assignments/", import.meta.url));
 const NODE_MODULES = fileURLToPath(new URL("./node_modules", import.meta.url));
@@ -24,6 +24,8 @@ beforeEach(async () => {
 
 const PROJECT = ["--project", "demo-angelitord"];
 
+const BACKFILL = fileURLToPath(new URL("../scripts/backfill-active-until/", import.meta.url));
+
 /** Ejecuta un script en una carpeta temporal (ahí deja la copia de seguridad). Devuelve stdout + stderr. */
 function run(script, ...args) {
   const r = runRaw(script, ...args);
@@ -33,7 +35,8 @@ function run(script, ...args) {
 
 /** Igual, pero sin fallar: { status, out }. */
 function runRaw(script, ...args) {
-  const r = spawnSync(process.execPath, [join(SCRIPTS, script), ...args], {
+  const path = script.includes("/") ? join(BACKFILL, script.split("/").pop()) : join(SCRIPTS, script);
+  const r = spawnSync(process.execPath, [path, ...args], {
     cwd: workDir,
     encoding: "utf8",
     env: {
@@ -147,6 +150,54 @@ describe("migrate-private.js [SD-05]", () => {
     assert.equal(await read(env, "users/d/private/data"), undefined);
 
     assert.match(run("migrate-private.js", "--apply", ...PROJECT), /Perfiles con datos privados: 0 de 4/);
+  });
+});
+
+describe("backfill-active-until [R-48]", () => {
+  const DAY = 24 * 60 * 60 * 1000;
+  const B = "backfill-active-until/backfill.js";
+
+  async function seedGroups() {
+    const now = Date.now();
+    await seed(env, async (fs) => {
+      const base = { groupName: "G", adminId: "a", members: ["a", "b"], createdAt: 1 };
+      await setDoc(doc(fs, "angelito_groups", "con-fecha"), { ...base, status: "READY", eventDate: now + 10 * DAY });
+      await setDoc(doc(fs, "angelito_groups", "vencido"), { ...base, status: "PENDING", eventDate: now - 30 * DAY });
+      await setDoc(doc(fs, "angelito_groups", "sin-fecha"), { ...base, status: "PENDING" });
+      await setDoc(doc(fs, "angelito_groups", "sorteado"),
+        { ...base, status: "ASSIGNED", drawnAt: Timestamp.fromMillis(now - 70 * DAY) });
+      await setDoc(doc(fs, "angelito_groups", "completado"),
+        { ...base, status: "COMPLETED", completedAt: Timestamp.fromMillis(now - DAY), eventDate: now - 2 * DAY });
+      await setDoc(doc(fs, "angelito_groups", "ya-tiene"),
+        { ...base, status: "PENDING", activeUntil: Timestamp.fromMillis(now + DAY) });
+    });
+    return now;
+  }
+
+  test("en seco solo cuenta; --apply calcula cada caso; repetirlo no cambia nada", async () => {
+    const now = await seedGroups();
+    const dry = run(B);
+    assert.match(dry, /MODO PRUEBA/);
+    assert.match(dry, /Grupos sin activeUntil: 5 de 6 · quedan activos: 2 · archivados: 3 · ya lo tenían: 1/);
+    assert.equal((await read(env, "angelito_groups/sin-fecha")).activeUntil, undefined);
+
+    run(B, "--apply", ...PROJECT);
+    const at = async (id) => (await read(env, `angelito_groups/${id}`)).activeUntil.toMillis();
+    const conFecha = await read(env, "angelito_groups/con-fecha");
+    assert.equal(await at("con-fecha"), conFecha.eventDate + 7 * DAY);
+    assert.ok(Math.abs((await at("sin-fecha")) - now - 365 * DAY) < 60_000);
+    assert.ok(Math.abs((await at("sorteado")) - (now - 10 * DAY)) < 60_000);
+    assert.ok(Math.abs((await at("completado")) - (now - DAY)) < 1000);
+    assert.ok(Math.abs((await at("ya-tiene")) - (now + DAY)) < 1000); // no se toca
+
+    assert.match(run(B, "--apply", ...PROJECT), /Grupos sin activeUntil: 0 de 6/);
+  });
+
+  test("--apply sin --project no cambia nada", async () => {
+    await seedGroups();
+    const r = runRaw(B, "--apply");
+    assert.equal(r.status, 2, r.out);
+    assert.equal((await read(env, "angelito_groups/sin-fecha")).activeUntil, undefined);
   });
 });
 

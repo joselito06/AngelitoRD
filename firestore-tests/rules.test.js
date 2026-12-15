@@ -604,6 +604,7 @@ describe("Disolver y eliminar [S-08, S-12, R-12]", () => {
     for (const m of [A, B, C]) batch.delete(doc(fs, "angelito_groups", G, "assignments", m));
     batch.update(gdoc(fs), {
       status: "READY", drawnAt: null, revealedAt: null, viewedBy: [], isLocked, lockedBeforeDraw,
+      activeUntil: Timestamp.fromMillis(Date.now() + 365 * DAY), // sin fecha y sin sorteo [R-48]
     });
     return batch.commit();
   }
@@ -647,6 +648,7 @@ describe("Disolver y eliminar [S-08, S-12, R-12]", () => {
       tx.update(gdoc(fs), {
         status: "ASSIGNED", isLocked: true, lockedBeforeDraw, pendingRequests: [], viewedBy: [],
         drawnAt: serverTimestamp(),
+        activeUntil: Timestamp.fromMillis(Date.now() + 60 * DAY), // sorteado sin fecha [R-48]
       });
     });
   }
@@ -1055,7 +1057,9 @@ describe("Opciones del sorteo: exclusiones y solo organizo [S-09, S-10]", () => 
       }
       tx.update(gdoc(fs), {
         status: "ASSIGNED", isLocked: true, pendingRequests: [], viewedBy: [],
-        drawnAt: serverTimestamp(), ...extraGroupUpdates,
+        drawnAt: serverTimestamp(),
+        activeUntil: Timestamp.fromMillis(Date.now() + 60 * DAY), // sorteado sin fecha [R-48]
+        ...extraGroupUpdates,
       });
     });
   }
@@ -1620,6 +1624,7 @@ describe("Zona horaria del evento [R-33]", () => {
         await drawnGroup([A, B, C], { eventDate: Date.now() + delta, ...zone });
         const complete = updateDoc(gdoc(as(A)), {
           status: "COMPLETED", wasRevealed: false, completedAt: serverTimestamp(),
+          activeUntil: serverTimestamp(), // [R-48]
         });
         await (ok ? assertSucceeds(complete) : assertFails(complete));
         // Después del sorteo solo se sale de un grupo completado [M-11]

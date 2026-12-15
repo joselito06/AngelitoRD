@@ -51,6 +51,12 @@ La lista de grupos y el detalle son **en vivo** (`observeUserGroups` / `observeG
 
 `COMPLETED` se calcula (7 días después del evento o 60 del sorteo) en `utils/GroupLifecycle.kt` (para mostrar) y en `firestore.rules` (para permitir), o lo guarda el admin con "Marcar como completado" desde el día del evento (R-11, con `wasRevealed` y `completedAt`). Si cambia un plazo, cambiarlo en los dos. Lo mismo con las validaciones de `utils/GroupValidation.kt`.
 
+`activeUntil` (R-48) decide si el grupo sale en Activos (consulta en vivo, `activeUntil > ahora`, máx. 50) o en Archivados
+(de 10 en 10, solo al abrir la sección). Se calcula con `activeUntilFor` en `GroupLifecycle.kt` y `activeUntilOk` en
+`firestore.rules`; toda escritura del admin que cambie fecha, sorteo o completado debe escribirlo. Índices en
+`firestore.indexes.json`. La operación de aceptar 8 solicitudes está al límite de 1000 expresiones de las reglas:
+al agregar comprobaciones al camino del admin, usar `keys` (calculado una vez en `isAdminUpdate`) y correr las pruebas.
+
 `eventDate` es la medianoche **UTC** del día elegido: mostrarla siempre con `formatEventDate` (campos) o `formatEventDay` (tarjetas, "Mié 24 dic") y compararla con `hasEventPassed`. La hora va aparte en `eventTime` (minutos desde la medianoche, hora de RD; `formatEventTime`).
 
 ## Comandos

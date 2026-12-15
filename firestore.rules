@@ -253,7 +253,8 @@ service cloud.firestore {
                 'drawnAt', 'budget', 'currency', 'eventDate', 'eventTime', 'timeZone',
                 'utcOffsetMinutes', 'description', 'createdAt', 'revealedAt', 'completedAt',
                 'wasRevealed', 'isLocked', 'lockedBeforeDraw', 'locationName', 'locationLatitude',
-                'locationLongitude', 'locationAddress', 'locationPlaceName', 'assignments'];
+                'locationLongitude', 'locationAddress', 'locationPlaceName', 'assignments',
+                'activeUntil'];
       }
       function textOk(field, max) {
         let value = request.resource.data.get(field, '');
@@ -319,7 +320,7 @@ service cloud.firestore {
       function isUnchanged(field) {
         return request.resource.data.get(field, null) == resource.data.get(field, null);
       }
-      function editedDetailsOk() {
+      function editedDetailsOk(keys) {
         return (isUnchanged('groupName') || isGroupNameOk())
           && (isUnchanged('budget') || isBudgetOk())
           // Al cambiar la fecha o la zona, el nuevo día no puede haber terminado [R-33]
@@ -328,7 +329,7 @@ service cloud.firestore {
           && (isUnchanged('timeZone') || isTimeZoneOk())
           && (isUnchanged('eventTime') || isEventTimeOk())
           && (isUnchanged('currency') || isCurrencyOk())
-          && editedTextsOk();
+          && editedTextsOk(keys);
       }
 
       // Las reglas pueden evaluar como mucho 1000 expresiones por operación: los límites de
@@ -337,8 +338,9 @@ service cloud.firestore {
         return request.resource.data.diff(resource.data).affectedKeys();
       }
       // Textos: al editar solo se revisa lo que cambió, para no trabar grupos viejos [R-42]
-      function editedTextsOk() {
-        return !changedGroupKeys().hasAny(['description', 'locationName', 'locationAddress',
+      // keys = changedGroupKeys(), calculado una vez en isAdminUpdate [R-48]
+      function editedTextsOk(keys) {
+        return !keys.hasAny(['description', 'locationName', 'locationAddress',
                                            'locationPlaceName', 'inviteCode'])
           || ((isUnchanged('description') || textOk('description', 1000))
               && (isUnchanged('locationName') || textOk('locationName', 300))
@@ -350,8 +352,8 @@ service cloud.firestore {
       // Listas que el admin puede hacer crecer: bloqueados (100) y quiénes vieron su angelito
       // (50, como los miembros). Las solicitudes el admin solo las quita (adminRequestsOk); el
       // tope de 100 está en isRequesting. [R-42]
-      function adminListsOk() {
-        return !changedGroupKeys().hasAny(['blocked', 'viewedBy'])
+      function adminListsOk(keys) {
+        return !keys.hasAny(['blocked', 'viewedBy'])
           || ((isUnchanged('blocked') || request.resource.data.get('blocked', {}).size() <= 100)
               && (isUnchanged('viewedBy') || request.resource.data.get('viewedBy', []).size() <= 50));
       }
@@ -382,10 +384,53 @@ service cloud.firestore {
           && counterBumped(userBefore(), getAfter(userPath(uid())).data);
       }
 
+      // ---- Activos y archivados [R-48] (igual que activeUntilFor en GroupLifecycle.kt) ----
+      // activeUntil = hasta cuándo el grupo sale en "Activos" (la app consulta activeUntil > ahora):
+      //   - COMPLETED guardado: completedAt;
+      //   - con eventDate: eventDate + 7 días (sorteado o no);
+      //   - sin eventDate y sorteado: drawnAt + 60 días (sin drawnAt, la fecha base 1/1/2027);
+      //   - sin eventDate y sin sortear: última edición del admin + 365 días.
+      // Cuando depende de la hora de la escritura (crear o editar sin fecha, sortear sin fecha),
+      // se compara con request.time con un margen de 24 h: el teléfono no puede escribir
+      // "hora del servidor + N días". Igual que ACTIVE_UNTIL_MARGIN_HOURS.
+      function isDrawnStatus(s) {
+        return s in ['ASSIGNED', 'REVEALED', 'COMPLETED'];
+      }
+      function nearNowPlus(t, days) {
+        return t >= request.time + duration.value(days * 24 - 24, 'h')
+          && t <= request.time + duration.value(days * 24 + 24, 'h');
+      }
+      function drawnPlus60(d) {
+        return (d.get('drawnAt', null) == null ? timestamp.date(2027, 1, 1) : d.drawnAt)
+          + duration.value(60, 'd');
+      }
+      function activeUntilOk(d) {
+        let a = d.get('activeUntil', null);
+        return a is timestamp
+          && (d.status == 'COMPLETED'
+              ? a == d.get('completedAt', null)
+              : (d.get('eventDate', null) != null
+                 ? a == timestamp.value(d.eventDate + 604800000)
+                 : (isDrawnStatus(d.status)
+                    ? (d.get('drawnAt', null) == request.time ? nearNowPlus(a, 60) : a == drawnPlus60(d))
+                    : nearNowPlus(a, 365))));
+      }
+      // El admin lo escribe al crear, cambiar la fecha, sortear, disolver y completar. En sus
+      // demás cambios queda igual; si lo cambia, tiene que ser el valor calculado (nunca otro).
+      // Sortear y disolver siempre cambian drawnAt (sortear pone la hora del servidor; disolver
+      // lo pone en null, y si el campo no existía también cuenta como cambio), y completar cambia
+      // completedAt: por eso no hace falta comparar el estado. Con pocas expresiones a propósito:
+      // aceptar 8 solicitudes a la vez ya roza el límite de 1000 de las reglas.
+      function activeUntilAdminOk(keys) {
+        return !keys.hasAny(['activeUntil', 'eventDate', 'drawnAt', 'completedAt'])
+          || activeUntilOk(request.resource.data);
+      }
+
       // CREAR: el creador es admin, único miembro, estado inicial y sin sorteo.
       // memberNames solo puede tener su propio nombre.
       allow create: if isSignedIn()
         && request.resource.data.keys().hasOnly(groupFields()) // [R-42]
+        && activeUntilOk(request.resource.data) // [R-48]
         && detailsTextOk()
         && countsNewGroup()
         && request.resource.data.adminId == uid()
@@ -517,8 +562,8 @@ service cloud.firestore {
       // Solo el admin (isAdminUpdate), solo con el grupo abierto y sin sortear en la misma
       // escritura. Las reglas no revisan cada exclusión (no pueden recorrer la lista): una
       // mal escrita no coincide con nadie y no hace nada. Igual que DrawSettings.kt.
-      function drawSettingsOk() {
-        return (isUnchanged('exclusions') && isUnchanged('organizerOnlyUid'))
+      function drawSettingsOk(keys) {
+        return !keys.hasAny(['exclusions', 'organizerOnlyUid'])
           || (isOpenForChanges()
               && request.resource.data.status in ['PENDING', 'READY']
               && request.resource.data.get('exclusions', []) is list
@@ -684,17 +729,30 @@ service cloud.firestore {
           && request.resource.data.status == 'COMPLETED'
           && request.resource.data.wasRevealed == (resource.data.status == 'REVEALED')
           && request.resource.data.completedAt == request.time
-          && changedOnly(['status', 'wasRevealed', 'completedAt'])
+          // Pasa a Archivados en ese momento [R-48]
+          && request.resource.data.activeUntil == request.time
+          && changedOnly(['status', 'wasRevealed', 'completedAt', 'activeUntil'])
           && eventDayStarted();
+      }
+
+      // Archivar [R-48]: cualquier miembro baja activeUntil a la hora del servidor (nunca lo
+      // sube), solo si el grupo ya está completado o vencido sin sortear (pasó el día del
+      // evento). No cambia nada más. Igual que canArchiveNow en GroupLifecycle.kt.
+      function isArchivingGroup() {
+        return uid() in resource.data.members
+          && changedOnly(['activeUntil'])
+          && request.resource.data.activeUntil == request.time
+          && (resource.data.get('activeUntil', null) == null
+              || request.time < resource.data.activeUntil)
+          && (isCompleted() || (isOpenForChanges() && eventHasPassed()));
       }
       // Completado se queda así (no vuelve a otro estado); ningún otro cambio del admin lo
       // pone ni toca wasRevealed y completedAt. [R-11]
-      function completedOk() {
+      function completedOk(keys) {
         return (resource.data.status == 'COMPLETED'
                 ? request.resource.data.status == 'COMPLETED'
                 : request.resource.data.status != 'COMPLETED')
-          && isUnchanged('wasRevealed')
-          && isUnchanged('completedAt');
+          && !keys.hasAny(['wasRevealed', 'completedAt']);
       }
 
       // Cómo puede cambiar el admin la lista de miembros:
@@ -718,23 +776,27 @@ service cloud.firestore {
       //   disolver solo se pueden quitar. [E-11, M-03, S-12]
       // - Al sortear (pasar a ASSIGNED), el grupo queda bloqueado y sin mapa
       //   de asignaciones en el documento. [S-04, S-03]
+      // Las claves que cambiaron se calculan una sola vez y se pasan (límite de 1000 expresiones:
+      // aceptar 8 solicitudes a la vez lo roza) [R-48]
       function isAdminUpdate() {
+        let keys = changedGroupKeys();
         return uid() == resource.data.adminId
           && (request.resource.data.adminId == resource.data.adminId
               || isValidAdminTransfer())
           && adminMembersOk()
           && adminRequestsOk()
-          && adminListsOk()
+          && adminListsOk(keys)
           && noUnknownFields()
-          && editedDetailsOk()
+          && editedDetailsOk(keys)
           && dissolveDateOk()
           && revealOk()
-          && drawSettingsOk()
+          && drawSettingsOk(keys)
           && keepsNoNewAssignmentsMap()
           && adminNamesOk()
           && adminWishesOk()
           && lockedBeforeDrawOk()
-          && completedOk()
+          && completedOk(keys)
+          && activeUntilAdminOk(keys) // [R-48]
           && (request.resource.data.status != 'ASSIGNED'
               || resource.data.status == 'ASSIGNED'
               || (request.resource.data.get('isLocked', false) == true
@@ -749,7 +811,8 @@ service cloud.firestore {
       allow update: if isSignedIn()
         && (isAdminUpdate() || isLeaving() || isUpdatingOwnName()
             || isRequesting() || isCancellingRequest() || isClaimingAdmin()
-            || isMarkingViewed() || isUpdatingOwnWish() || isMarkingCompleted());
+            || isMarkingViewed() || isUpdatingOwnWish() || isMarkingCompleted()
+            || isArchivingGroup());
 
       // ELIMINAR: solo el admin
       allow delete: if isSignedIn() && uid() == resource.data.adminId;

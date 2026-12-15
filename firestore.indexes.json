@@ -1,0 +1,21 @@
+{
+  "indexes": [
+    {
+      "collectionGroup": "angelito_groups",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "members", "arrayConfig": "CONTAINS" },
+        { "fieldPath": "activeUntil", "order": "ASCENDING" }
+      ]
+    },
+    {
+      "collectionGroup": "angelito_groups",
+      "queryScope": "COLLECTION",
+      "fields": [
+        { "fieldPath": "members", "arrayConfig": "CONTAINS" },
+        { "fieldPath": "activeUntil", "order": "DESCENDING" }
+      ]
+    }
+  ],
+  "fieldOverrides": []
+}

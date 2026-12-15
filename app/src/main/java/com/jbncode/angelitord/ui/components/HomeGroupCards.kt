@@ -60,6 +60,7 @@ import java.time.LocalDate
 import java.time.ZoneId
 import com.jbncode.angelitord.utils.budgetText
 import com.jbncode.angelitord.utils.formatEventDay
+import com.jbncode.angelitord.utils.isDrawn
 import com.jbncode.angelitord.utils.missingMembers
 import com.jbncode.angelitord.utils.participants
 
@@ -96,10 +97,12 @@ fun HomeGroupCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     // Abierto en el detalle de al lado (tablet, diseño Tablet): borde de 2 dp `primary`
-    selected: Boolean = false
+    selected: Boolean = false,
+    // En Archivados [R-48]: chip "Completado" o "Vencido sin sortear" y solo el resumen
+    archived: Boolean = false
 ) {
     val colors = MaterialTheme.colorScheme
-    val showDrawStrip = isAdmin && group.status == GroupStatus.READY && !group.isLocked
+    val showDrawStrip = !archived && isAdmin && group.status == GroupStatus.READY && !group.isLocked
     AngelitoCard(
         modifier = modifier
             .then(if (selected) Modifier.border(2.dp, colors.primary, RoundedCornerShape(16.dp)) else Modifier)
@@ -120,11 +123,13 @@ fun HomeGroupCard(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
                 )
-                StatusChip(group.status)
+                if (archived) ArchivedChip(expiredUndrawn = !group.isDrawn())
+                else StatusChip(group.status)
             }
 
-            when (group.status) {
-                GroupStatus.PENDING -> {
+            when {
+                archived -> MembersSummary(group)
+                group.status == GroupStatus.PENDING -> {
                     val count = group.participants().size.coerceAtMost(MIN_GROUP_MEMBERS)
                     val missing = group.missingMembers()
                     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -150,7 +155,7 @@ fun HomeGroupCard(
             }
 
             // Contador de solicitudes para el admin, sin lecturas extra [E-09, N-04]
-            if (isAdmin && group.pendingRequests.isNotEmpty()) {
+            if (!archived && isAdmin && group.pendingRequests.isNotEmpty()) {
                 Text(
                     pluralStringResource(R.plurals.home_requests_to_review, group.pendingRequests.size, group.pendingRequests.size),
                     fontSize = 13.sp,
@@ -303,6 +308,61 @@ fun StatusChip(status: GroupStatus, modifier: Modifier = Modifier) {
     )
 }
 
+/** Chip de un grupo archivado [R-48]: "Completado" o "Vencido sin sortear". */
+@Composable
+fun ArchivedChip(expiredUndrawn: Boolean, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    Text(
+        text = stringResource(if (expiredUndrawn) R.string.archived_chip_expired else R.string.completed_chip),
+        fontSize = 12.sp,
+        fontWeight = FontWeight.Medium,
+        color = colors.onSurfaceVariant,
+        maxLines = 1,
+        modifier = modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(colors.surfaceContainerHighest)
+            .padding(horizontal = 8.dp, vertical = 4.dp)
+    )
+}
+
+/**
+ * Encabezado plegable de una sección de Mis grupos [R-48]: "ACTIVOS · 3" con el estilo de
+ * [HomeSectionHeader] y la flecha a la derecha. TalkBack dice si está abierta.
+ */
+@Composable
+fun SectionToggle(text: String, expanded: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
+    val colors = MaterialTheme.colorScheme
+    val state = stringResource(if (expanded) R.string.groups_archived_expanded else R.string.groups_archived_collapsed)
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .heightIn(min = 48.dp)
+            .clip(RoundedCornerShape(8.dp))
+            .clickable(onClick = onToggle)
+            .semantics {
+                heading()
+                stateDescription = state
+            }
+            .padding(start = 4.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = text,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Medium,
+            letterSpacing = 0.4.sp,
+            color = colors.onSurfaceVariant,
+            modifier = Modifier.weight(1f)
+        )
+        Icon(
+            if (expanded) Icons.Default.ExpandLess else Icons.Default.ExpandMore,
+            null,
+            tint = colors.onSurfaceVariant,
+            modifier = Modifier.size(20.dp)
+        )
+    }
+}
+
 /**
  * Una solicitud mía (diseño `Etapa2-Solicitud`) [E-08, N-05]: tarjeta con borde punteado
  * (todavía no es mi grupo), chip del estado, qué pasa ahora y cancelar o quitar.
@@ -378,9 +438,12 @@ fun MyRequestTonalCard(request: MyJoinRequest, onRemove: () -> Unit, modifier: M
     }
 }
 
-/** "Archivados · 2" plegable, con línea arriba (diseño `Inicio`). TalkBack dice si está abierto. [V-04] */
+/**
+ * "Archivados · 2" plegable, con línea arriba (diseño `Inicio`). TalkBack dice si está abierto. [V-04]
+ * Sin [count] (todavía no se sabe cuántos hay: se leen de 10 en 10), solo "Archivados". [R-48]
+ */
 @Composable
-fun ArchivedToggle(count: Int, expanded: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
+fun ArchivedToggle(count: Int?, expanded: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
     val colors = MaterialTheme.colorScheme
     val state = stringResource(if (expanded) R.string.groups_archived_expanded else R.string.groups_archived_collapsed)
     Column(modifier = modifier.padding(top = 4.dp)) {
@@ -398,7 +461,8 @@ fun ArchivedToggle(count: Int, expanded: Boolean, onToggle: () -> Unit, modifier
             verticalAlignment = Alignment.CenterVertically
         ) {
             Text(
-                stringResource(R.string.home_archived, count),
+                if (count != null) stringResource(R.string.home_archived, count)
+                else stringResource(R.string.home_archived_title),
                 fontSize = 14.sp,
                 fontWeight = FontWeight.Medium,
                 color = colors.onSurfaceVariant,

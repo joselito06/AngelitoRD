@@ -1,0 +1,13 @@
+{
+  "name": "angelitord-backfill-active-until",
+  "private": true,
+  "description": "Migración: calcula activeUntil para cada grupo que no lo tenga [R-48]. En seco por defecto.",
+  "main": "backfill.js",
+  "scripts": {
+    "dry-run": "node backfill.js",
+    "apply": "node backfill.js --apply"
+  },
+  "dependencies": {
+    "firebase-admin": "^13.0.0"
+  }
+}

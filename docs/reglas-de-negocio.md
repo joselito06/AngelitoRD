@@ -35,6 +35,19 @@ Leyenda: ✅ ya funciona así · 🔧 existe pero hay que corregirlo · 🆕 por
 5. ✅ Si se completó después de revelar (`wasRevealed: true`), todos siguen viendo quién le regaló a quién. Si se completó sin revelar, cada uno sigue viendo solo su propia asignación: las reglas no dejan decir `wasRevealed: true` si no estaba revelado.
 6. ✅ **Repetir el próximo año** (solo el admin, grupo completado): crea un grupo nuevo con el mismo nombre (con el año siguiente si lo tenía), presupuesto, moneda, hora, descripción y lugar, y la fecha un año después. **Sin miembros:** cada uno vuelve a entrar con el código nuevo y el admin acepta (E-07); nadie se agrega a un grupo sin pedirlo.
 
+**Activos y archivados [R-48]:** cada grupo guarda `activeUntil` (fecha y hora) = hasta cuándo sale en **Activos**; después sale en **Archivados**.
+1. ✅ Cálculo (igual en `activeUntilFor`, `utils/GroupLifecycle.kt`, y en `activeUntilOk`, `firestore.rules`):
+   - `status` COMPLETED (lo marcó el admin): `completedAt`;
+   - con `eventDate`: `eventDate` + 7 días, sorteado o no (igual que el completado automático de la sección 7);
+   - sin `eventDate` y sorteado: `drawnAt` + 60 días (sin `drawnAt`, la fecha base 1/1/2027);
+   - sin `eventDate` y sin sortear: la última edición del admin + 365 días.
+2. ✅ Lo escribe el admin al crear, editar (si cambia la fecha, o si no tiene fecha ni sorteo), sortear, disolver, completar y repetir el próximo año. En esas escrituras las reglas exigen el valor calculado. Cuando depende de la hora de la escritura (crear o editar sin fecha, sortear sin fecha) se compara con la hora del servidor **con un margen de 24 h**: el teléfono no puede escribir "hora del servidor + 365 días" (la app usa la hora de la red cuando la tiene, `AdClock`). En los demás cambios del admin el valor no cambia (`activeUntilAdminOk`). Sortear y disolver siempre cambian `drawnAt`, y completar cambia `completedAt`: con eso basta para saber cuándo recalcularlo.
+3. ✅ **Archivar ya:** cualquier miembro puede bajarlo a la hora del servidor, nunca subirlo, solo si el grupo ya está completado o vencido sin sortear (pasó el día del evento sin sorteo) y todavía sale en Activos (`isArchivingGroup`). No cambia nada más. En la app, debajo de la tarjeta: "Este grupo ya terminó · Archivar". Cambia para todos los miembros.
+4. ✅ **Mis grupos** (plan Spark, pocas lecturas): Activos = `members array-contains uid` y `activeUntil > ahora`, ordenado por `activeUntil`, máximo 50, en vivo. Archivados = `activeUntil <= ahora`, del más reciente al más viejo, de 10 en 10 con "Ver más", lectura única (primero la caché del teléfono y solo si no trae la página completa, el servidor), y **solo cuando la persona abre la sección**. Índices en `firestore.indexes.json`. Un grupo que vence con la lista abierta pasa a Archivados sin otra consulta. Etiquetas: "Completado" (sorteado) o "Vencido sin sortear".
+5. ✅ La revisión periódica (`GroupChangesWorker`) lee solo los activos (misma consulta, del servidor, máximo 50). Los grupos que pasan a Archivados cuestan 1 lectura una sola vez (para saber que no se eliminaron, G-07).
+6. ✅ Grupos viejos sin `activeUntil` no salen en ninguna consulta: `scripts/backfill-active-until` lo calcula (ver `docs/publicacion.md`).
+7. ✅ Buscador (con 5 grupos o más): filtra por nombre del grupo y de los miembros entre lo ya cargado, sin consultas. Si no está entre los archivados cargados, sugiere "Ver más". Abierto o cerrado de cada sección: en el teléfono (DataStore).
+
 **Hora del evento:** `eventTime` = minutos desde la medianoche, en la zona del grupo (0 a 1439), opcional. Va aparte de `eventDate` (que sigue siendo la medianoche UTC del día). Las reglas solo aceptan un número entero en ese rango o nada (`isEventTimeOk`).
 
 **Zona horaria del evento [R-33]:** cada grupo usa la zona de su evento, sin que nadie configure nada.

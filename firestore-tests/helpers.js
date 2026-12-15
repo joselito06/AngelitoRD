@@ -6,7 +6,7 @@ import { readFileSync } from "node:fs";
 import { initializeTestEnvironment } from "@firebase/rules-unit-testing";
 import {
   addDoc, arrayRemove, arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, getDocs,
-  query, runTransaction, serverTimestamp, setDoc, Timestamp, updateDoc, where, writeBatch,
+  limit, orderBy, query, runTransaction, serverTimestamp, setDoc, Timestamp, updateDoc, where, writeBatch,
 } from "firebase/firestore";
 
 export const PROJECT_ID = "demo-angelitord";
@@ -45,8 +45,27 @@ export function eventDateInDays(days) {
   return Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate()) + days * DAY;
 }
 
-/** Documento del grupo con la forma que escribe AngelitoGroup (Kotlin). */
-export function groupData({ adminId, members, status, ...extra }) {
+/**
+ * Copia de activeUntilFor (GroupLifecycle.kt) [R-48]: hasta cuándo el grupo sale en Activos.
+ * Para el grupo recién sorteado, pasar drawnAt = Timestamp de ahora.
+ */
+export function activeUntilFor(g, now = Date.now()) {
+  if (g.status === "COMPLETED") return g.completedAt ?? Timestamp.fromMillis(now);
+  if (g.eventDate != null) return Timestamp.fromMillis(g.eventDate + 7 * DAY);
+  if (isDrawn(g)) {
+    const drawn = g.drawnAt ? g.drawnAt.toMillis() : LIFECYCLE_BASELINE_MILLIS;
+    return Timestamp.fromMillis(drawn + 60 * DAY);
+  }
+  return Timestamp.fromMillis(now + 365 * DAY);
+}
+
+/** Documento del grupo con la forma que escribe AngelitoGroup (Kotlin), con activeUntil calculado. */
+export function groupData(args) {
+  const g = groupDataRaw(args);
+  return "activeUntil" in args ? g : { ...g, activeUntil: activeUntilFor(g) };
+}
+
+function groupDataRaw({ adminId, members, status, ...extra }) {
   return {
     groupName: "Angelito de prueba",
     adminId,
@@ -388,6 +407,12 @@ export const app = {
     const updates = { groupName, description, locationName: "" };
     if (budget != null) updates.budget = budget;
     if (eventDate != null) updates.eventDate = eventDate;
+    // [R-48] con la fecha nueva, o sin fecha y sin sortear (365 días desde esta edición)
+    const dateChanged = eventDate != null && eventDate !== g.eventDate;
+    const edited = { ...g, eventDate: eventDate ?? g.eventDate ?? null };
+    if (g.status !== "COMPLETED" && (dateChanged || (edited.eventDate == null && !isDrawn(edited)))) {
+      updates.activeUntil = activeUntilFor(edited);
+    }
     // Solo si cambian la fecha o la zona [R-33]
     if (timeZone != null) updates.timeZone = timeZone;
     if (utcOffsetMinutes != null) updates.utcOffsetMinutes = utcOffsetMinutes;
@@ -631,7 +656,9 @@ export const app = {
         tx.set(assignmentRef(fs, groupId, giver), { receiverId: receiver });
       });
       (g.pendingRequests ?? []).forEach((uid) => tx.delete(requestRef(fs, groupId, uid)));
+      const now = Date.now();
       tx.update(groupRef(fs, groupId), {
+        activeUntil: activeUntilFor({ ...g, status: "ASSIGNED", drawnAt: Timestamp.fromMillis(now) }, now), // [R-48]
         status: "ASSIGNED",
         lockedBeforeDraw: g.isLocked ?? false, // [R-12]
         isLocked: true,
@@ -677,7 +704,25 @@ export const app = {
       status: "COMPLETED",
       wasRevealed: g.status === "REVEALED",
       completedAt: serverTimestamp(),
+      activeUntil: serverTimestamp(), // [R-48]
     });
+  },
+  /** archiveGroup: cualquier miembro lo pasa a Archivados si ya terminó o venció. [R-48] */
+  async archiveGroup(fs, groupId) {
+    await updateDoc(groupRef(fs, groupId), { activeUntil: serverTimestamp() });
+  },
+  /** Consultas de Mis grupos [R-48]. */
+  async activeGroups(fs, uid, now = Date.now()) {
+    const snap = await getDocs(query(collection(fs, "angelito_groups"),
+      where("members", "array-contains", uid), where("activeUntil", ">", Timestamp.fromMillis(now)),
+      orderBy("activeUntil"), limit(50)));
+    return snap.docs.map((d) => d.id);
+  },
+  async archivedGroups(fs, uid, now = Date.now()) {
+    const snap = await getDocs(query(collection(fs, "angelito_groups"),
+      where("members", "array-contains", uid), where("activeUntil", "<=", Timestamp.fromMillis(now)),
+      orderBy("activeUntil", "desc"), limit(10)));
+    return snap.docs.map((d) => d.id);
   },
   /** repairMyAssignment: A le regalaba a X (eliminado); ahora le regala a quien le regalaba X. [R-21] */
   async repairMyAssignment(fs, groupId, uid) {
@@ -715,9 +760,11 @@ export const app = {
     const batch = writeBatch(fs);
     g.members.forEach((m) => batch.delete(assignmentRef(fs, groupId, m)));
     anonymizedOf(g).forEach((m) => batch.delete(reassignRef(fs, groupId, m))); // [R-21]
+    const status = remaining.length >= 3 ? "READY" : "PENDING";
     const updates = {
       members: remaining,
-      status: remaining.length >= 3 ? "READY" : "PENDING",
+      status,
+      activeUntil: activeUntilFor({ ...g, status, drawnAt: null }), // [R-48]
       revealedAt: null,
       drawnAt: null,
       viewedBy: [],

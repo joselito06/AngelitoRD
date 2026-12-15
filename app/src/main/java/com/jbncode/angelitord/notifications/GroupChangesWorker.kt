@@ -34,7 +34,9 @@ import java.util.concurrent.TimeUnit
  * Revisión periódica de los grupos del usuario (plan Spark, sin push entre usuarios). [N-01, N-06]
  *
  * Cada ~12 horas y solo con internet:
- * 1. Lee UNA vez los grupos del usuario (una consulta: 1 lectura por grupo, mínimo 1).
+ * 1. Lee UNA vez los grupos ACTIVOS del usuario, del servidor (la misma consulta de Mis
+ *    grupos: activeUntil > ahora, máximo 50; 1 lectura por grupo, mínimo 1). Los archivados
+ *    no se revisan: ya no cambian. [R-48]
  * 2. Compara con lo guardado en el teléfono.
  * 3. Si se hizo o se disolvió un sorteo, o llegaron solicitudes a un grupo que administra,
  *    muestra una notificación local que abre la app. [N-04]

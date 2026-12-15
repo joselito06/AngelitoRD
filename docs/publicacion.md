@@ -8,6 +8,26 @@ Guía para publicar la versión que incluye los arreglos de la fase 1 (S-03 asig
 
 **Códigos de invitación (E-02):** con las reglas nuevas, el grupo solo lo leen sus miembros. Las invitaciones viejas (con el ID del grupo) dejan de servir, y las versiones viejas de la app ya no pueden unirse. Los grupos viejos reciben su código cuando el admin los abre con la app nueva; hasta entonces nadie puede unirse a ellos. Conviene avisar a los admins que abran sus grupos y compartan el código nuevo.
 
+## Versión con Activos y Archivados (`activeUntil`) [R-48]
+
+La app nueva pide solo los grupos con `activeUntil` (Activos y Archivados). Un grupo **sin** el campo no le aparece a nadie con la app nueva, y las reglas nuevas exigen el campo al crear, sortear, disolver, completar y editar la fecha (las versiones viejas no lo escriben). Por eso, en este orden:
+
+1. **Script en dev y prueba.** En `scripts/backfill-active-until` (misma clave y forma que `migrate-assignments`, ver paso 5.1):
+   ```
+   npm install
+   npm run dry-run                              # muestra el proyecto y cuenta; no cambia nada
+   npm run apply -- --project angelitord-dev
+   ```
+   Despliega en dev las reglas y los índices: `firebase deploy --only firestore:rules,firestore:indexes --project dev` (los índices tardan unos minutos en quedar "Habilitado" en la consola; mientras tanto la consulta falla). Prueba con la app `devDebug`: Activos en vivo, abrir Archivados (10 y "Ver más"), buscar, archivar un grupo vencido, crear, sortear, disolver y completar.
+2. **Script en prod antes de publicar la app:** `npm run dry-run` y luego `npm run apply -- --project angelitord-120de`. Despliega **solo los índices** en prod: `firebase deploy --only firestore:indexes --project prod` (las reglas todavía no). Las versiones viejas ignoran el campo nuevo.
+3. **Publicar la app** y subir `min_version_required` (pasos 1 a 3 de abajo).
+4. **Reglas en prod:** `firebase deploy --only firestore:rules --project prod` (paso 4).
+5. **Correr el script otra vez en prod** (`npm run apply -- --project angelitord-120de`): completa los grupos que crearon las versiones viejas entre el paso 2 y el 4. Se puede repetir: los que ya tienen `activeUntil` no se tocan.
+
+Pruebas: `cd firestore-tests && npm test` corre las reglas (`active-until.test.js`) y el script contra el emulador (`scripts.test.js`).
+
+---
+
 | Paso | Qué | Dónde |
 |---|---|---|
 | 0 | Preparar herramientas y probar en **dev** | Tu computadora + proyecto `angelitord-dev` |
@@ -342,6 +362,7 @@ node restore.js backup-assignments-<fecha>.json --apply --project angelitord-120
 ## Lista rápida
 
 - [ ] Reglas desplegadas y probadas en **dev** (paso 0)
+- [ ] `activeUntil` [R-48]: script e índices en dev y prueba → script e índices en prod → app y `min_version_required` → reglas → script otra vez (sección de arriba)
 - [ ] Huella de Google Play en `assetlinks.json` y Hosting desplegado en **prod** (paso 0.5)
 - [ ] `versionCode` / `versionName` subidos y en commit (paso 1)
 - [ ] Versión en Google Play aprobada y al 100 % (paso 2)

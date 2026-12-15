@@ -37,7 +37,10 @@ import com.jbncode.angelitord.utils.detectDrawChanges
 import com.jbncode.angelitord.utils.drawKey
 import com.jbncode.angelitord.utils.toDrawState
 import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestoreException
+import com.jbncode.angelitord.utils.AdClock
+import com.jbncode.angelitord.utils.isArchived
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -130,6 +133,82 @@ class GroupViewModel @Inject constructor(
     val userGroups: StateFlow<List<AngelitoGroup>> = userGroupsState
         .map { it.orEmpty() }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    // ---- Archivados [R-48] ----
+    // Nada se pide hasta que la persona abre la sección. Lectura única de 10 en 10 (caché
+    // primero), no en vivo.
+
+    private val _archivedGroups = MutableStateFlow(ArchivedGroupsState())
+    val archivedGroups: StateFlow<ArchivedGroupsState> = _archivedGroups.asStateFlow()
+    private var archivedUserId: String? = null
+    private var archivedLast: DocumentSnapshot? = null
+    private var archivedNow = 0L
+
+    /** Primera página (si todavía no se pidió) o, con [more], la siguiente ("Ver más"). */
+    fun loadArchived(more: Boolean = false) {
+        val userId = groupsUserId.value ?: return
+        if (archivedUserId != userId) resetArchived(userId)
+        val state = _archivedGroups.value
+        if (state.loading) return
+        if (more && !state.hasMore) return
+        if (!more && (state.loaded || state.error)) return
+        if (!more) archivedNow = AdClock.now().wall
+        _archivedGroups.value = state.copy(loading = true, error = false)
+        viewModelScope.launch {
+            repository.angelitoRepository.getArchivedGroups(userId, archivedNow, if (more) archivedLast else null)
+                .onSuccess { page ->
+                    if (archivedUserId != userId) return@onSuccess
+                    if (page.last != null) archivedLast = page.last
+                    _archivedGroups.update {
+                        it.copy(
+                            groups = (it.groups + page.groups).distinctBy { group -> group.groupId },
+                            loaded = true,
+                            loading = false,
+                            hasMore = page.hasMore
+                        )
+                    }
+                }
+                .onFailure { error ->
+                    Log.w("GroupViewModel", "No se pudieron leer los archivados", error)
+                    _archivedGroups.update { it.copy(loading = false, error = true) }
+                }
+        }
+    }
+
+    /** "Reintentar" después de un error al leer los archivados. */
+    fun retryArchived() {
+        _archivedGroups.update { it.copy(error = false) }
+        loadArchived(more = _archivedGroups.value.loaded)
+    }
+
+    private fun resetArchived(userId: String?) {
+        archivedUserId = userId
+        archivedLast = null
+        _archivedGroups.value = ArchivedGroupsState()
+    }
+
+    /**
+     * Pasar a Archivados un grupo completado o vencido sin sortear [R-48]. Cambia para todos
+     * los miembros; la lista en vivo trae el cambio sola.
+     */
+    fun archiveGroup(groupId: String) {
+        viewModelScope.launch {
+            repository.angelitoRepository.archiveGroup(groupId)
+                .onFailure { error ->
+                    _uiState.value = GroupUiState.Error(error.message ?: str(R.string.error_archive_group))
+                }
+        }
+    }
+
+    /**
+     * Grupos ACTIVOS que organizo, con la lista que ya llegó: 0 lecturas [R-47, R-48]. Los
+     * archivados, los de otros y los que vencieron mientras la lista estaba abierta no cuentan.
+     */
+    fun activeOrganizedCount(): Int {
+        val userId = firebaseAuth.currentUser?.uid ?: return 0
+        val now = System.currentTimeMillis()
+        return (knownUserGroups ?: return 0).count { it.adminId == userId && !it.isArchived(now) }
+    }
 
     private val currentGroupId = MutableStateFlow<String?>(null)
     private val groupReload = MutableStateFlow(0)
@@ -946,14 +1025,22 @@ class GroupViewModel @Inject constructor(
      */
     fun loadUserGroups(userId: String) {
         myLocalRequests.value = preferencesManager.getMyJoinRequests(userId)
+        if (archivedUserId != userId) resetArchived(userId)
         groupsUserId.value = userId
     }
 
-    /** Deslizar para refrescar: reinicia la escucha (1 lectura por grupo). [G-09] */
+    /**
+     * Deslizar para refrescar: reinicia la escucha (1 lectura por grupo). [G-09]
+     * Los archivados ya cargados se vuelven a pedir desde la primera página (caché primero). [R-48]
+     */
     fun refreshGroups() {
         if (groupsUserId.value == null) return
         _isRefreshingGroups.value = true
         groupsRefresh.value++
+        if (_archivedGroups.value.loaded) {
+            resetArchived(groupsUserId.value)
+            loadArchived()
+        }
     }
 
     /**
@@ -1054,6 +1141,18 @@ class GroupViewModel @Inject constructor(
         _uiState.value = GroupUiState.Initial
     }
 }
+
+/**
+ * Grupos archivados leídos hasta ahora [R-48].
+ * @param loaded ya llegó la primera página; [hasMore] = mostrar "Ver más".
+ */
+data class ArchivedGroupsState(
+    val groups: List<AngelitoGroup> = emptyList(),
+    val loaded: Boolean = false,
+    val loading: Boolean = false,
+    val hasMore: Boolean = false,
+    val error: Boolean = false
+)
 
 /** Quién le regaló a quién en un grupo revelado: giverId -> receiverId. [V-02] */
 data class RevealedList(val groupId: String, val pairs: Map<String, String>)

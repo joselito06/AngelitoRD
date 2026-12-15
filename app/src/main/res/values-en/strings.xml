@@ -636,6 +636,30 @@
     <string name="home_section_active">ACTIVE · %1$d</string>
     <string name="home_section_requests">REQUESTS SENT · %1$d</string>
     <string name="home_archived">Archived · %1$d</string>
+    <!-- My groups: active and archived [R-48] -->
+    <string name="home_archived_title">Archived</string>
+    <string name="archived_chip_expired">Expired, not drawn</string>
+    <string name="home_search_label">Search</string>
+    <string name="home_search_placeholder">Group or member</string>
+    <string name="home_search_clear">Clear search</string>
+    <string name="home_search_no_active">No active group matches</string>
+    <string name="home_search_no_archived">No archived group matches</string>
+    <string name="home_search_archived_more">It’s not among the archived groups loaded so far.</string>
+    <string name="home_archived_more">See more</string>
+    <string name="home_archived_empty">You have no archived groups</string>
+    <string name="home_archived_error">Couldn’t load archived groups</string>
+    <string name="home_archived_retry">Retry</string>
+    <string name="home_empty_show_archived">See archived groups</string>
+    <string name="home_archive_completed">This group is over</string>
+    <string name="home_archive_expired">The event passed without a draw</string>
+    <string name="home_archive_action">Archive</string>
+    <string name="error_archive_group">Couldn’t archive the group</string>
+    <!-- One video per extra group [R-47] -->
+    <string name="extra_group_title">Create one more group</string>
+    <string name="extra_group_body">You already organize %1$d active groups. Watch a short video to create one more.</string>
+    <string name="extra_group_note">This is a usage limit, not a regular ad: it’s asked even if you have ad-free time. Each extra group needs its own video. If you leave the form without creating the group, the video counts for the next one.</string>
+    <string name="help_q_how_many_groups">How many groups can I organize?</string>
+    <string name="help_a_how_many_groups">%1$d at a time, for free. To organize more, watch a short video for each extra group. Archived groups and other people’s groups you joined don’t count, and repeating a completed group next year doesn’t ask for a video. If no videos are available, you can still create the group.</string>
     <string name="home_next_draw">Next step: do the draw</string>
     <string name="home_see_angelito">See who your Angelito is</string>
     <string name="home_tomorrow">tomorrow</string>

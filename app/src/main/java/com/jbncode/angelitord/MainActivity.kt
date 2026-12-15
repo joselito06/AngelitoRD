@@ -108,6 +108,19 @@ import com.jbncode.angelitord.ui.components.HomeGroupCard
 import com.jbncode.angelitord.ui.components.HomeSectionHeader
 import com.jbncode.angelitord.ui.components.MyRequestTonalCard
 import com.jbncode.angelitord.ui.components.ArchivedToggle
+import com.jbncode.angelitord.ui.components.SectionToggle
+import com.jbncode.angelitord.ui.components.AngelitoTextField
+import com.jbncode.angelitord.utils.HomeSectionsStore
+import com.jbncode.angelitord.utils.canArchiveNow
+import com.jbncode.angelitord.utils.isArchived
+import com.jbncode.angelitord.utils.isExpiredUndrawn
+import com.jbncode.angelitord.utils.matchesSearch
+import com.jbncode.angelitord.utils.millis
+import com.jbncode.angelitord.viewmodel.ArchivedGroupsState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Search
 import com.jbncode.angelitord.ui.components.AdBannerBar
 import com.jbncode.angelitord.ui.components.RewardOfferHost
 import com.jbncode.angelitord.utils.AdManager
@@ -760,7 +773,8 @@ fun HomeScreenWithScaffold(
     val groupsState by groupViewModel.userGroupsState.collectAsStateWithLifecycle()
     val myRequests by groupViewModel.myJoinRequests.collectAsStateWithLifecycle()
     val notices by groupViewModel.groupNotices.collectAsStateWithLifecycle()
-    val showEmpty = isHomeEmpty(groupsState, myRequests, notices)
+    val archivedState by groupViewModel.archivedGroups.collectAsStateWithLifecycle()
+    val showEmpty = isHomeEmpty(groupsState, myRequests, notices, archivedState)
     val fabDescription = stringResource(R.string.home_fab_description)
 
     Scaffold(
@@ -943,7 +957,10 @@ fun HomeScreen(
     val seenDraws by viewModel.seenDraws.collectAsStateWithLifecycle()
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val myRequests by viewModel.myJoinRequests.collectAsStateWithLifecycle()
+    val archivedState by viewModel.archivedGroups.collectAsStateWithLifecycle()
     var groupToDelete by remember { mutableStateOf<String?>(null) }
+    val homeContext = LocalContext.current
+    LaunchedEffect(Unit) { HomeSectionsStore.init(homeContext) }
 
     LaunchedEffect(currentUser?.uid) {
         currentUser?.uid?.let { userId ->
@@ -992,13 +1009,19 @@ fun HomeScreen(
 
                 // Lista vacía dentro de un LazyColumn para que también se pueda deslizar.
                 // Altura mínima (no fija): con letra grande crece y se puede desplazar [UI-08]
-                isHomeEmpty(groups, myRequests, notices) -> BoxWithConstraints(Modifier.fillMaxSize()) {
+                isHomeEmpty(groups, myRequests, notices, archivedState) -> BoxWithConstraints(Modifier.fillMaxSize()) {
                     val screenHeight = maxHeight
                     LazyColumn(modifier = Modifier.fillMaxSize()) {
                         item {
                             EmptyGroupsScreen(
                                 onCreateGroupClick = onCreateGroupClick,
                                 onJoinGroupClick = onJoinGroupClick,
+                                // Sin activos: los archivados solo se piden si los quiere ver [R-48]
+                                archivedState = archivedState,
+                                onShowArchived = {
+                                    HomeSectionsStore.setArchivedExpanded(true)
+                                    viewModel.loadArchived()
+                                },
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .heightIn(min = screenHeight)
@@ -1009,6 +1032,10 @@ fun HomeScreen(
 
                 else -> GroupsList(
                     groups = groups,
+                    archivedState = archivedState,
+                    onLoadArchived = { more -> viewModel.loadArchived(more) },
+                    onRetryArchived = { viewModel.retryArchived() },
+                    onArchiveGroup = { viewModel.archiveGroup(it) },
                     hiddenGroupIds = hiddenGroupIds,
                     myRequests = myRequests,
                     onRemoveRequest = { viewModel.cancelMyRequest(it) },
@@ -1064,19 +1091,27 @@ fun HomeScreen(
     }
 }
 
-/** No hay nada que mostrar en la lista (ni grupos, ni solicitudes, ni avisos). [UI-06] */
+/**
+ * No hay nada que mostrar en la lista (ni grupos activos, ni archivados ya leídos, ni
+ * solicitudes, ni avisos). [UI-06, R-48]
+ */
 private fun isHomeEmpty(
     groups: List<AngelitoGroup>?,
     myRequests: List<MyJoinRequest>,
-    notices: GroupNotices
-): Boolean = groups != null && groups.isEmpty() && myRequests.isEmpty() && notices.deleted.isEmpty()
+    notices: GroupNotices,
+    archived: ArchivedGroupsState
+): Boolean = groups != null && groups.isEmpty() && myRequests.isEmpty() && notices.deleted.isEmpty() &&
+    archived.groups.isEmpty()
 
 /** Sin grupos: ilustración y los dos caminos para empezar. [UI-06] */
 @Composable
 fun EmptyGroupsScreen(
     onCreateGroupClick: () -> Unit,
     onJoinGroupClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    // "Ver grupos archivados" mientras no se sepa si tiene [R-48]
+    archivedState: ArchivedGroupsState = ArchivedGroupsState(loaded = true),
+    onShowArchived: () -> Unit = {}
 ) {
     Column(
         modifier = modifier.padding(horizontal = 32.dp, vertical = 24.dp),
@@ -1121,12 +1156,31 @@ fun EmptyGroupsScreen(
             Spacer(modifier = Modifier.width(8.dp))
             Text(stringResource(R.string.home_empty_join))
         }
+        Spacer(modifier = Modifier.height(8.dp))
+        when {
+            archivedState.loading -> CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+            !archivedState.loaded || archivedState.error -> TextButton(
+                onClick = onShowArchived,
+                modifier = Modifier.heightIn(min = 48.dp)
+            ) {
+                Text(stringResource(R.string.home_empty_show_archived))
+            }
+            else -> Text(
+                text = stringResource(R.string.home_archived_empty),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }
 
 @Composable
 fun GroupsList(
     groups: List<AngelitoGroup>,
+    archivedState: ArchivedGroupsState,
+    onLoadArchived: (more: Boolean) -> Unit,
+    onRetryArchived: () -> Unit,
+    onArchiveGroup: (String) -> Unit,
     hiddenGroupIds: List<String>,
     myRequests: List<MyJoinRequest>,
     onRemoveRequest: (String) -> Unit,
@@ -1139,8 +1193,34 @@ fun GroupsList(
 ) {
     val currentUserId = FirebaseAuth.getInstance().currentUser?.uid
 
-    // Una sola tarjeta de anuncio nativo: después del tercer grupo o, si hay menos, al final.
-    // Sin consentimiento o con "Quitar anuncios" activo no aparece [R-41]
+    // Secciones abiertas o cerradas, guardadas en DataStore [R-48]
+    val sections by HomeSectionsStore.state.collectAsStateWithLifecycle()
+
+    // Activos en vivo; los que vencieron mientras la lista estaba abierta pasan a Archivados
+    // sin otra consulta [R-48]. Los archivados se piden solo al abrir la sección.
+    val now = remember(groups, archivedState) { System.currentTimeMillis() }
+    val (expiredLive, liveActive) = groups.partition { it.isArchived(now) }
+    val active = liveActive.map { it.copy(status = it.displayStatus(now)) }
+    val archived = (expiredLive + archivedState.groups)
+        .distinctBy { it.groupId }
+        .sortedByDescending { it.activeUntil?.millis() ?: 0L }
+        .map { it.copy(status = it.displayStatus(now)) }
+    LaunchedEffect(sections.archivedExpanded) {
+        if (sections.archivedExpanded) onLoadArchived(false)
+    }
+
+    // Buscador con 5 grupos o más: filtra lo ya cargado, sin consultas nuevas [R-48]
+    var query by rememberSaveable { mutableStateOf("") }
+    val searching = query.isNotBlank()
+    val showSearch = searching || active.size + archived.size >= SEARCH_MIN_GROUPS
+    val activeShown = active.filter { it.matchesSearch(query) }
+    val archivedShown = archived.filter { it.matchesSearch(query) }
+    // Buscando, las dos secciones muestran lo que coincide aunque estén cerradas
+    val activeOpen = searching || sections.activeExpanded
+    val archivedOpen = searching || sections.archivedExpanded
+
+    // Una sola tarjeta de anuncio nativo: después del tercer grupo activo o, si hay menos, al
+    // final. Sin consentimiento o con "Quitar anuncios" activo no aparece [R-41]
     val adsAllowed by AdManager.adsAllowed.collectAsStateWithLifecycle()
     val nativeAd by AdManager.nativeAd.collectAsStateWithLifecycle()
     val appContext = LocalContext.current.applicationContext
@@ -1149,29 +1229,31 @@ fun GroupsList(
     }
     val shownNativeAd = nativeAd.takeIf { adsAllowed && groups.isNotEmpty() }
 
-    // COMPLETED se calcula con la fecha, no se guarda [V-03]. Los completados van a
-    // "Archivados" al final [V-04]; los que la persona ocultó [M-13] quedan dentro, detrás
-    // de "Ver grupos ocultos". Si el admin cambia la fecha, el grupo vuelve arriba solo.
-    var showArchived by rememberSaveable { mutableStateOf(false) }
+    // Los que la persona ocultó [M-13] quedan dentro de Archivados, detrás de "Ver grupos ocultos"
     var showHidden by rememberSaveable { mutableStateOf(false) }
-    val (archived, active) = groups
-        .map { it.copy(status = it.displayStatus()) }
-        .partition { it.status == GroupStatus.COMPLETED }
-    val (hidden, shownArchived) = archived.partition { it.groupId in hiddenGroupIds }
+    val (hidden, shownArchived) = archivedShown.partition { it.groupId in hiddenGroupIds && !searching }
 
-    val groupItem: @Composable (AngelitoGroup) -> Unit = { group ->
+    val groupItem: @Composable (AngelitoGroup, Boolean) -> Unit = { group, isArchivedItem ->
         val isAdmin = group.adminId == currentUserId
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             SwipeToDeleteGroupCard(
                 group = group,
                 isAdmin = isAdmin,
                 // Quien solo organiza no tiene angelito que ver [S-10]
-                hasUnseenDraw = group.isParticipant(currentUserId) &&
+                hasUnseenDraw = !isArchivedItem && group.isParticipant(currentUserId) &&
                     group.toDrawState().hasUnseenDraw(seenDraws),
                 selected = group.groupId == selectedGroupId,
+                archived = isArchivedItem,
                 onClick = { onGroupClick(group.groupId) },
                 onDelete = { onDeleteGroup(group.groupId) }
             )
+            // Completado o vencido sin sortear y todavía en Activos: cualquiera lo archiva [R-48]
+            if (!isArchivedItem && group.canArchiveNow(now)) {
+                ArchiveSuggestion(
+                    expiredUndrawn = group.isExpiredUndrawn(now),
+                    onArchive = { onArchiveGroup(group.groupId) }
+                )
+            }
             GroupNoticeBanners(group.groupId, notices, onDismiss = { onDismissNotices(group.groupId) })
         }
     }
@@ -1181,8 +1263,30 @@ fun GroupsList(
         contentPadding = PaddingValues(16.dp, 16.dp, 16.dp, 88.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        if (showSearch) {
+            item(key = "search") {
+                val clearSearch: (@Composable () -> Unit)? = if (searching) {
+                    @Composable {
+                        IconButton(onClick = { query = "" }) {
+                            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.home_search_clear))
+                        }
+                    }
+                } else null
+                AngelitoTextField(
+                    value = query,
+                    onValueChange = { query = it },
+                    label = stringResource(R.string.home_search_label),
+                    placeholder = stringResource(R.string.home_search_placeholder),
+                    leadingIcon = Icons.Default.Search,
+                    trailing = clearSearch,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    modifier = Modifier.fillMaxWidth()
+                )
+            }
+        }
+
         // Grupos que el organizador eliminó [G-07]
-        val deletedGroups = notices.deleted.toList()
+        val deletedGroups = if (searching) emptyList() else notices.deleted.toList()
         items(
             count = deletedGroups.size,
             key = { index -> "deleted_${deletedGroups[index].first}" }
@@ -1195,73 +1299,162 @@ fun GroupsList(
         }
 
         // Mis solicitudes: esperando, rechazadas o canceladas (diseño Etapa2) [E-08]
-        if (myRequests.isNotEmpty()) {
+        val requestsShown = if (searching) emptyList() else myRequests
+        if (requestsShown.isNotEmpty()) {
             item(key = "requests_header") {
-                HomeSectionHeader(stringResource(R.string.home_section_requests, myRequests.size))
+                HomeSectionHeader(stringResource(R.string.home_section_requests, requestsShown.size))
             }
         }
         items(
-            count = myRequests.size,
-            key = { index -> "request_${myRequests[index].groupId}" }
+            count = requestsShown.size,
+            key = { index -> "request_${requestsShown[index].groupId}" }
         ) { index ->
-            val request = myRequests[index]
+            val request = requestsShown[index]
             MyRequestTonalCard(request = request, onRemove = { onRemoveRequest(request.groupId) })
         }
 
+        // Activos: abierta al empezar; cerrarla es solo visual (la escucha sigue) [R-48]
         if (active.isNotEmpty()) {
             item(key = "active_header") {
-                HomeSectionHeader(stringResource(R.string.home_section_active, active.size))
+                SectionToggle(
+                    text = stringResource(R.string.home_section_active, if (searching) activeShown.size else active.size),
+                    expanded = activeOpen,
+                    onToggle = { HomeSectionsStore.setActiveExpanded(!sections.activeExpanded) }
+                )
             }
         }
-        val adAfterThird = shownNativeAd != null && active.size >= 3
-        val firstActive = if (adAfterThird) 3 else active.size
-        items(count = firstActive, key = { index -> active[index].groupId }) { index ->
-            groupItem(active[index])
+        val visibleActive = if (activeOpen) activeShown else emptyList()
+        val adAfterThird = shownNativeAd != null && visibleActive.size >= 3
+        val firstActive = if (adAfterThird) 3 else visibleActive.size
+        items(count = firstActive, key = { index -> visibleActive[index].groupId }) { index ->
+            groupItem(visibleActive[index], false)
         }
         if (adAfterThird) {
             item(key = "native_ad") { NativeAdCard(shownNativeAd) }
-            items(count = active.size - 3, key = { index -> active[index + 3].groupId }) { index ->
-                groupItem(active[index + 3])
+            items(count = visibleActive.size - 3, key = { index -> visibleActive[index + 3].groupId }) { index ->
+                groupItem(visibleActive[index + 3], false)
             }
         }
+        if (searching && activeShown.isEmpty() && active.isNotEmpty()) {
+            item(key = "active_no_match") { SectionNote(stringResource(R.string.home_search_no_active)) }
+        }
 
-        // Archivados: plegable y cerrado al empezar [V-04]
-        if (archived.isNotEmpty()) {
-            item(key = "archived_header") {
-                ArchivedToggle(
-                    count = archived.size,
-                    expanded = showArchived,
-                    onToggle = { showArchived = !showArchived }
-                )
+        // Archivados: cerrada al empezar; al abrirla se leen 10 y "Ver más" [V-04, R-48]
+        item(key = "archived_header") {
+            ArchivedToggle(
+                count = if (archivedState.loaded && !archivedState.hasMore && !searching) archived.size else null,
+                expanded = archivedOpen,
+                onToggle = { HomeSectionsStore.setArchivedExpanded(!sections.archivedExpanded) }
+            )
+        }
+        if (archivedOpen) {
+            items(count = shownArchived.size, key = { index -> "archived_${shownArchived[index].groupId}" }) { index ->
+                groupItem(shownArchived[index], true)
             }
-            if (showArchived) {
-                items(count = shownArchived.size, key = { index -> shownArchived[index].groupId }) { index ->
-                    groupItem(shownArchived[index])
-                }
-                if (hidden.isNotEmpty()) {
-                    item(key = "hidden_toggle") {
-                        TextButton(
-                            onClick = { showHidden = !showHidden },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text(
-                                if (showHidden) stringResource(R.string.groups_hide_hidden)
-                                else stringResource(R.string.groups_show_hidden, hidden.size)
-                            )
-                        }
-                    }
-                    if (showHidden) {
-                        items(count = hidden.size, key = { index -> hidden[index].groupId }) { index ->
-                            groupItem(hidden[index])
-                        }
+            if (hidden.isNotEmpty()) {
+                item(key = "hidden_toggle") {
+                    TextButton(
+                        onClick = { showHidden = !showHidden },
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            if (showHidden) stringResource(R.string.groups_hide_hidden)
+                            else stringResource(R.string.groups_show_hidden, hidden.size)
+                        )
                     }
                 }
+                if (showHidden) {
+                    items(count = hidden.size, key = { index -> "archived_${hidden[index].groupId}" }) { index ->
+                        groupItem(hidden[index], true)
+                    }
+                }
+            }
+            item(key = "archived_footer") {
+                ArchivedFooter(
+                    state = archivedState,
+                    isEmpty = archived.isEmpty(),
+                    // Buscando sin resultados entre lo cargado: sugerir "Ver más" [R-48]
+                    searchMissed = searching && archivedShown.isEmpty(),
+                    onLoad = { onLoadArchived(archivedState.loaded) },
+                    onRetry = onRetryArchived
+                )
             }
         }
 
         // Con menos de 3 grupos activos, al final de la lista
         if (shownNativeAd != null && !adAfterThird) {
             item(key = "native_ad") { NativeAdCard(shownNativeAd) }
+        }
+    }
+}
+
+/** Con 5 grupos o más aparece el buscador de Mis grupos. [R-48] */
+private const val SEARCH_MIN_GROUPS = 5
+
+@Composable
+private fun SectionNote(text: String) {
+    Text(
+        text = text,
+        fontSize = 14.sp,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier.padding(horizontal = 4.dp)
+    )
+}
+
+/**
+ * Debajo de los archivados [R-48]: cargando, error con Reintentar, "No tienes grupos
+ * archivados", o "Ver más" si quedan (buscando: "No está entre los cargados. Ver más").
+ */
+@Composable
+private fun ArchivedFooter(
+    state: ArchivedGroupsState,
+    isEmpty: Boolean,
+    searchMissed: Boolean,
+    onLoad: () -> Unit,
+    onRetry: () -> Unit
+) {
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        when {
+            state.loading -> CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+            state.error -> {
+                SectionNote(stringResource(R.string.home_archived_error))
+                TextButton(onClick = onRetry, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.home_archived_retry))
+                }
+            }
+            !state.loaded || state.hasMore -> {
+                if (searchMissed) SectionNote(stringResource(R.string.home_search_archived_more))
+                TextButton(onClick = onLoad, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text(stringResource(R.string.home_archived_more))
+                }
+            }
+            isEmpty && !searchMissed -> SectionNote(stringResource(R.string.home_archived_empty))
+            searchMissed -> SectionNote(stringResource(R.string.home_search_no_archived))
+        }
+    }
+}
+
+/** "Este grupo ya terminó" + Archivar, debajo de la tarjeta [R-48]. */
+@Composable
+private fun ArchiveSuggestion(expiredUndrawn: Boolean, onArchive: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = stringResource(if (expiredUndrawn) R.string.home_archive_expired else R.string.home_archive_completed),
+            fontSize = 13.sp,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.weight(1f)
+        )
+        TextButton(onClick = onArchive, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(stringResource(R.string.home_archive_action))
         }
     }
 }
@@ -1274,7 +1467,8 @@ fun SwipeToDeleteGroupCard(
     hasUnseenDraw: Boolean,
     onClick: () -> Unit,
     onDelete: () -> Unit,
-    selected: Boolean = false
+    selected: Boolean = false,
+    archived: Boolean = false
 ) {
     val dismissState = rememberSwipeToDismissBoxState(
         confirmValueChange = { dismissValue ->
@@ -1317,7 +1511,14 @@ fun SwipeToDeleteGroupCard(
             }
         }
     ) {
-        HomeGroupCard(group = group, isAdmin = isAdmin, hasUnseenDraw = hasUnseenDraw, onClick = onClick, selected = selected)
+        HomeGroupCard(
+            group = group,
+            isAdmin = isAdmin,
+            hasUnseenDraw = hasUnseenDraw,
+            onClick = onClick,
+            selected = selected,
+            archived = archived
+        )
     }
 }
 

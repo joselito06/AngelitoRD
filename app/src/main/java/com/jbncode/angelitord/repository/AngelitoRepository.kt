@@ -47,8 +47,14 @@ import com.jbncode.angelitord.utils.RepairResult
 import com.jbncode.angelitord.utils.anonymizedMembers
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.UserProfileChangeRequest
+import com.google.firebase.Timestamp
+import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.Query
+import com.jbncode.angelitord.utils.AdClock
+import com.jbncode.angelitord.utils.activeUntilTimestamp
+import com.jbncode.angelitord.utils.isDrawn
 import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.MetadataChanges
 import com.google.firebase.firestore.SetOptions
@@ -101,6 +107,22 @@ const val ACCEPT_BATCH_SIZE = 8
  * @param skipped uid -> motivo, de las que no se pudieron aceptar (ya no pendiente, grupo lleno).
  */
 data class AcceptBatchResult(val accepted: List<String>, val skipped: Map<String, String>)
+
+/** Cuántos grupos activos se escuchan como máximo (lista y revisión periódica). [R-48] */
+const val ACTIVE_GROUPS_LIMIT = 50L
+
+/** Grupos archivados por página ("Ver más"). [R-48] */
+const val ARCHIVED_PAGE_SIZE = 10L
+
+/** Una página de archivados; [last] sirve para pedir la siguiente. [R-48] */
+data class ArchivedPage(
+    val groups: List<AngelitoGroup>,
+    val last: DocumentSnapshot?,
+    val hasMore: Boolean
+)
+
+private fun timestampOf(millis: Long): Timestamp =
+    Timestamp(Math.floorDiv(millis, 1000L), (Math.floorMod(millis, 1000L) * 1_000_000).toInt())
 
 class AngelitoRepository @Inject constructor(
     private val firestore: FirebaseFirestore,
@@ -438,10 +460,24 @@ class AngelitoRepository @Inject constructor(
     // Se quitan solas cuando nadie las escucha (el ViewModel usa WhileSubscribed y la
     // pantalla collectAsStateWithLifecycle): solo leen mientras la pantalla está visible.
 
-    /** Grupos del usuario en vivo. 1 lectura por grupo al empezar y 1 por cada cambio. */
-    fun observeUserGroups(userId: String): Flow<List<AngelitoGroup>> = callbackFlow {
-        val registration = groupsCollection
-            .whereArrayContains("members", userId)
+    /**
+     * Consulta de los grupos ACTIVOS [R-48]: soy miembro y activeUntil > [now], del que vence
+     * antes al que vence después, máximo [ACTIVE_GROUPS_LIMIT]. Índice en firestore.indexes.json.
+     */
+    private fun activeGroupsQuery(userId: String, now: Long) = groupsCollection
+        .whereArrayContains("members", userId)
+        .whereGreaterThan("activeUntil", timestampOf(now))
+        .orderBy("activeUntil", Query.Direction.ASCENDING)
+        .limit(ACTIVE_GROUPS_LIMIT)
+
+    /**
+     * Grupos ACTIVOS del usuario en vivo [R-48]. 1 lectura por grupo al empezar y 1 por cada
+     * cambio. Los archivados no se escuchan: se piden aparte con [getArchivedGroups].
+     * [now] queda fijo mientras dura la escucha: un grupo que vence en ese tiempo sigue
+     * llegando y la pantalla lo pasa a Archivados (isArchived) sin otra consulta.
+     */
+    fun observeUserGroups(userId: String, now: Long = AdClock.now().wall): Flow<List<AngelitoGroup>> = callbackFlow {
+        val registration = activeGroupsQuery(userId, now)
             .addSnapshotListener { snapshot, error ->
                 if (error != null) {
                     close(error)
@@ -530,7 +566,7 @@ class AngelitoRepository @Inject constructor(
             locationLongitude = locationLongitude,
             locationAddress = locationAddress.take(MAX_LOCATION_TEXT),
             locationPlaceName = locationPlaceName.take(MAX_LOCATION_TEXT)
-        )
+        ).let { it.copy(activeUntil = activeUntilTimestamp(it, AdClock.now().wall)) } // [R-48]
 
         // Máximo 20 grupos creados cada 30 días, contados en users/{uid} en la misma
         // transacción (las reglas lo exigen). 1 lectura. [R-42]
@@ -839,9 +875,14 @@ class AngelitoRepository @Inject constructor(
                     transaction.delete(joinRequestsCollection(groupId).document(it))
                 }
 
+                // Hasta cuándo sale en Activos, ya sorteado (drawnAt = ahora) [R-48]
+                val now = AdClock.now().wall
+                val drawn = group.copy(status = GroupStatus.ASSIGNED, drawnAt = timestampOf(now))
+
                 transaction.update(
                     groupRef,
                     mapOf(
+                        "activeUntil" to activeUntilTimestamp(drawn, now),
                         "status" to GroupStatus.ASSIGNED,
                         "lockedBeforeDraw" to group.isLocked,
                         "isLocked" to true,
@@ -1037,7 +1078,9 @@ class AngelitoRepository @Inject constructor(
                 mapOf(
                     "status" to GroupStatus.COMPLETED.name,
                     "wasRevealed" to (group.status == GroupStatus.REVEALED),
-                    "completedAt" to FieldValue.serverTimestamp()
+                    "completedAt" to FieldValue.serverTimestamp(),
+                    // Pasa a Archivados en ese momento [R-48]
+                    "activeUntil" to FieldValue.serverTimestamp()
                 )
             ).await()
         }
@@ -1060,8 +1103,8 @@ class AngelitoRepository @Inject constructor(
     }
 
     /**
-     * Obtener todos los grupos donde el usuario es miembro.
-     * Una sola consulta: cuesta 1 lectura por grupo devuelto (mínimo 1 si no hay ninguno).
+     * Grupos ACTIVOS del usuario, una sola vez (la misma consulta de la lista en vivo) [R-48].
+     * Cuesta 1 lectura por grupo devuelto (mínimo 1 si no hay ninguno), máximo 50.
      *
      * @param source SERVER para la revisión periódica (no usar la caché del teléfono).
      */
@@ -1069,14 +1112,66 @@ class AngelitoRepository @Inject constructor(
         userId: String,
         source: Source = Source.DEFAULT
     ): Result<List<AngelitoGroup>> = try {
-        val groups = groupsCollection
-            .whereArrayContains("members", userId)
+        val groups = activeGroupsQuery(userId, AdClock.now().wall)
             .get(source)
             .await()
             .documents
             .mapNotNull { it.toObject<AngelitoGroup>() }
 
         Result.success(groups)
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    /**
+     * Una página de grupos ARCHIVADOS [R-48]: soy miembro y activeUntil <= [now], del más
+     * reciente al más viejo, de [ARCHIVED_PAGE_SIZE] en [ARCHIVED_PAGE_SIZE]. Solo cuando la
+     * persona abre la sección o toca "Ver más".
+     *
+     * Primero la caché del teléfono (0 lecturas); solo si no tiene la página completa se
+     * pregunta al servidor (1 lectura por grupo).
+     *
+     * @param after el último documento de la página anterior (null = la primera).
+     */
+    suspend fun getArchivedGroups(
+        userId: String,
+        now: Long,
+        after: DocumentSnapshot? = null
+    ): Result<ArchivedPage> = try {
+        var query = groupsCollection
+            .whereArrayContains("members", userId)
+            .whereLessThanOrEqualTo("activeUntil", timestampOf(now))
+            .orderBy("activeUntil", Query.Direction.DESCENDING)
+            .limit(ARCHIVED_PAGE_SIZE)
+        if (after != null) query = query.startAfter(after)
+
+        val cached = runCatching { query.get(Source.CACHE).await() }.getOrNull()
+        val snapshot = if (cached != null && cached.size() >= ARCHIVED_PAGE_SIZE) cached
+        else query.get(Source.SERVER).await()
+
+        Result.success(
+            ArchivedPage(
+                groups = snapshot.documents.mapNotNull { doc ->
+                    doc.toObject<AngelitoGroup>()?.copy(groupId = doc.id)
+                },
+                last = snapshot.documents.lastOrNull(),
+                hasMore = snapshot.size() >= ARCHIVED_PAGE_SIZE
+            )
+        )
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    /**
+     * Pasar el grupo a Archivados ya [R-48]: cualquier miembro baja activeUntil a la hora del
+     * servidor, solo si está completado o vencido sin sortear (las reglas lo revisan:
+     * isArchivingGroup). Cambia para todos los miembros.
+     */
+    suspend fun archiveGroup(groupId: String): Result<Unit> = try {
+        groupsCollection.document(groupId)
+            .update("activeUntil", FieldValue.serverTimestamp())
+            .await()
+        Result.success(Unit)
     } catch (e: Exception) {
         Result.failure(e)
     }
@@ -1198,9 +1293,12 @@ class AngelitoRepository @Inject constructor(
             }
             // reassign/{X} de quienes eliminaron su cuenta, sin leerlos [R-21]
             group.anonymizedMembers().forEach { batch.delete(reassignCollection(groupId).document(it)) }
+            val reopened = group.copy(status = newStatus, drawnAt = null)
             val updates = mutableMapOf<String, Any?>(
                 "members" to remainingMembers,
                 "status" to newStatus,
+                // Sin sorteo otra vez: fecha + 7 días, o sin fecha, ahora + 365 días [R-48]
+                "activeUntil" to activeUntilTimestamp(reopened, AdClock.now().wall),
                 "revealedAt" to null,
                 "drawnAt" to null,
                 "viewedBy" to emptyList<String>(),
@@ -1290,6 +1388,16 @@ class AngelitoRepository @Inject constructor(
             if (locationLongitude != null) updates["locationLongitude"] = locationLongitude
             if (locationAddress.isNotBlank()) updates["locationAddress"] = locationAddress.take(MAX_LOCATION_TEXT)
             if (locationPlaceName.isNotBlank()) updates["locationPlaceName"] = locationPlaceName.take(MAX_LOCATION_TEXT)
+
+            // Hasta cuándo sale en Activos [R-48]: con la fecha nueva, o sin fecha y sin sortear
+            // (cada edición del admin cuenta 365 días otra vez). Si no, queda igual: así editar el
+            // nombre de un grupo que alguien ya archivó no lo vuelve a subir.
+            val edited = group.copy(eventDate = eventDate ?: group.eventDate)
+            if (group.status != GroupStatus.COMPLETED &&
+                (dateChanged || (edited.eventDate == null && !edited.isDrawn()))
+            ) {
+                updates["activeUntil"] = activeUntilTimestamp(edited, AdClock.now().wall)
+            }
 
 
             groupRef.update(updates).await()

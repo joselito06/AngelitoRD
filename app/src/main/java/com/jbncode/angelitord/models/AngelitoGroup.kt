@@ -59,6 +59,10 @@ data class AngelitoGroup(
     val completedAt: Timestamp? = null,
     // Ya estaba revelado al completarlo: la lista de quién le regaló a quién sigue visible [R-11]
     val wasRevealed: Boolean = false,
+    // Hasta cuándo sale en "Activos"; después, en "Archivados". Se calcula con activeUntilFor
+    // (GroupLifecycle.kt) y firestore.rules exige el mismo valor. null = grupo viejo sin migrar
+    // (scripts/backfill-active-until). [R-48]
+    val activeUntil: Timestamp? = null,
     @get:PropertyName("isLocked") @set:PropertyName("isLocked")
     var isLocked: Boolean = false, // Si está bloqueado no pueden unirse más personas [M-01, SD-02]
     // isLocked que tenía el grupo antes del sorteo; al disolver se restaura y se borra.
