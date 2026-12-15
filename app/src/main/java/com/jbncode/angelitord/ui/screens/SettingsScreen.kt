@@ -68,6 +68,7 @@ import com.jbncode.angelitord.ui.components.rememberNotificationPermissionReques
 import com.jbncode.angelitord.ui.components.CountryPickerSheet
 import com.jbncode.angelitord.ui.components.LanguagePickerDialog
 import com.jbncode.angelitord.ui.components.displayName
+import com.jbncode.angelitord.utils.AdAnalytics
 import com.jbncode.angelitord.utils.AdManager
 import com.jbncode.angelitord.utils.AppNotices
 import com.jbncode.angelitord.BuildConfig
@@ -243,7 +244,7 @@ fun SettingsScreen(
     }
 
     if (showRemoveAds) {
-        RemoveAdsSheet(onDismiss = { showRemoveAds = false })
+        RemoveAdsSheet(place = AdAnalytics.PLACE_SETTINGS, onDismiss = { showRemoveAds = false })
     }
 
     if (showDebugNotices) {

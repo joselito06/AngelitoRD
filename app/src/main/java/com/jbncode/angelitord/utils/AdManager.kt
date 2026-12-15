@@ -83,27 +83,49 @@ object AdManager {
 
     /**
      * "Quitar anuncios" activo ahora. `null` mientras no se lee DataStore. Pasa a `false` solo
-     * cuando llega la hora, sin que nadie tenga que revisar. [R-41]
+     * cuando se acaba el tiempo, sin que nadie tenga que revisar. Lo que queda se mide con
+     * `elapsedRealtime` en el mismo arranque: mover el reloj no lo alarga. [R-41, R-46]
      */
     private val adFree: StateFlow<Boolean?> = AdStore.state
-        .map { it?.noAds?.adFreeUntil }
+        .map { it?.adFree }
         .distinctUntilChanged()
-        .flatMapLatest { until ->
-            if (until == null) flowOf<Boolean?>(null) else flow<Boolean?> {
-                val remaining = until - System.currentTimeMillis()
-                if (remaining > 0) {
+        .flatMapLatest { time ->
+            if (time == null) flowOf<Boolean?>(null) else flow<Boolean?> {
+                while (true) {
+                    val remaining = time.remaining(AdClock.now())
+                    if (remaining <= 0L) break
                     emit(true)
-                    delay(remaining)
+                    // Se vuelve a medir cada minuto como máximo
+                    delay(minOf(remaining, 60_000L))
                 }
                 emit(false)
             }
         }
+        .distinctUntilChanged()
         .stateIn(scope, SharingStarted.Eagerly, null)
 
-    /** Hasta cuándo no hay anuncios (0 si no ganó tiempo o ya pasó). */
+    /** Hasta cuándo no hay anuncios, en hora del teléfono (0 si no ganó tiempo o ya pasó). */
     val adFreeUntil: StateFlow<Long> = combine(adFree, AdStore.state) { active, state ->
-        if (active == true) state?.noAds?.adFreeUntil ?: 0L else 0L
+        val remaining = if (active == true) state?.adFree?.remaining(AdClock.now()) ?: 0L else 0L
+        if (remaining > 0L) System.currentTimeMillis() + remaining else 0L
     }.stateIn(scope, SharingStarted.Eagerly, 0L)
+
+    /** Milisegundos sin anuncios que quedan ahora mismo (para la cuenta en vivo). [R-46] */
+    fun adFreeRemainingMs(): Long =
+        AdStore.state.value?.adFree?.remaining(AdClock.now()) ?: 0L
+
+    init {
+        // ad_free_expired una sola vez por cada tiempo ganado, también si se acabó con la app cerrada [R-46]
+        scope.launch {
+            combine(adFree, AdStore.state) { active, state -> active to state }.collect { (active, state) ->
+                val until = state?.adFree?.until ?: return@collect
+                if (active == false && until > 0L && state.expiredLoggedFor != until) {
+                    AdAnalytics.log(AdAnalytics.AD_FREE_EXPIRED)
+                    AdStore.markExpiredLogged(until)
+                }
+            }
+        }
+    }
 
     /** Se pueden mostrar banner, intersticial y nativo: hay consentimiento y no hay tiempo sin anuncios. */
     val adsAllowed: StateFlow<Boolean> = combine(adsReady, adFree) { ready, free -> ready && free == false }
@@ -219,6 +241,8 @@ object AdManager {
             AdStore.recordSessionStart()
         }
         backgroundSince = 0L
+        // ¿Se atrasó el reloj mientras estaba fuera? [R-46]
+        AdStore.checkClock()
     }
 
     // ───────────────────────────── Intersticial ─────────────────────────────
@@ -234,9 +258,9 @@ object AdManager {
     private fun interstitialAllowedNow(): Boolean {
         if (!adsAllowed.value) return false
         val state = AdStore.state.value ?: return false
-        val now = System.currentTimeMillis()
-        if (AdRules.isFirstSession(state.sessionCount, installedAt, now)) return false
-        return state.interstitials.canShow(now, AdStore.today())
+        if (AdRules.isFirstSession(state.sessionCount, installedAt, System.currentTimeMillis())) return false
+        val clock = AdClock.now()
+        return state.interstitials.canShow(clock, AdClock.today(clock))
     }
 
     /**
@@ -249,8 +273,7 @@ object AdManager {
         if (!adsAllowed.value || isLoading) return
         val state = AdStore.state.value ?: return
         if (AdRules.isFirstSession(state.sessionCount, installedAt, System.currentTimeMillis())) return
-        val caps = state.interstitials
-        if (caps.day == AdStore.today() && caps.shownToday >= AdRules.INTERSTITIAL_MAX_PER_DAY) return
+        if (state.interstitials.countFor(AdStore.today()) >= AdRules.INTERSTITIAL_MAX_PER_DAY) return
         if (interstitialAd != null && SystemClock.elapsedRealtime() - loadedAt < AD_EXPIRATION_MS) return
         interstitialAd = null
         isLoading = true
@@ -299,6 +322,8 @@ object AdManager {
             override fun onAdDismissedFullScreenContent() {
                 Log.d(TAG, "El usuario cerró el anuncio")
                 onContinue()
+                // "¿Quitar anuncios?" como máximo una vez cada 2 horas [R-46]
+                RewardOffers.onInterstitialClosed()
                 // Precargar el siguiente [R-40]
                 loadInterstitial(appContext)
             }

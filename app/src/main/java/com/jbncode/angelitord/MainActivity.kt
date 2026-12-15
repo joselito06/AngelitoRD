@@ -109,6 +109,7 @@ import com.jbncode.angelitord.ui.components.HomeSectionHeader
 import com.jbncode.angelitord.ui.components.MyRequestTonalCard
 import com.jbncode.angelitord.ui.components.ArchivedToggle
 import com.jbncode.angelitord.ui.components.AdBannerBar
+import com.jbncode.angelitord.ui.components.RewardOfferHost
 import com.jbncode.angelitord.utils.AdManager
 import com.jbncode.angelitord.utils.AppNotices
 import com.jbncode.angelitord.utils.LocalCountry
@@ -374,6 +375,7 @@ fun AngelitoApp(
         },
         onNewGroup = { navController.navigate("create_group") }
     ) {
+    Box(Modifier.fillMaxSize()) {
     NavHost(
         navController = navController,
         startDestination = startDestination
@@ -686,6 +688,9 @@ fun AngelitoApp(
                 onShowIntro = { navController.navigate("onboarding_again") }
             )
         }
+    }
+    // "¿Quitar anuncios?" al cerrar un intersticial y la hoja del premio [R-46]
+    if (currentUser != null) RewardOfferHost(currentRoute)
     }
     }
 }

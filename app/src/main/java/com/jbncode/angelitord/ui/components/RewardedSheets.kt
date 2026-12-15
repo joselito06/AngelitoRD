@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -26,6 +27,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -33,22 +35,28 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.jbncode.angelitord.R
 import com.jbncode.angelitord.ui.theme.ColorTheme
+import com.jbncode.angelitord.utils.AdAnalytics
 import com.jbncode.angelitord.utils.AdManager
 import com.jbncode.angelitord.utils.AdRules
 import com.jbncode.angelitord.utils.AdStore
@@ -57,6 +65,7 @@ import com.jbncode.angelitord.utils.RewardedAds
 import com.jbncode.angelitord.utils.VideoStatus
 import com.jbncode.angelitord.utils.appLocale
 import com.jbncode.angelitord.utils.findActivity
+import kotlinx.coroutines.delay
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -64,62 +73,87 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 
 /**
- * "Quitar anuncios" [R-41]: hasta 3 videos al día que suman tiempo sin anuncios
- * (3 h, 8 h y 24 h en total). Cada video da su premio al terminar.
+ * "Quitar anuncios" [R-41, R-46]: bloques de videos (por defecto 5 bloques de 3). Solo al
+ * terminar el último video de un bloque se suma su tiempo (1 h 30, 4 h, 8 h, 14 h y 24 h en
+ * total). El avance del bloque se guarda hasta la medianoche aunque salga.
+ *
+ * @param place desde dónde se abrió (Analytics): Configuración, aviso del intersticial o banner.
  */
 @Composable
-fun RemoveAdsSheet(onDismiss: () -> Unit) {
+fun RemoveAdsSheet(place: String, onDismiss: () -> Unit) {
     val context = LocalContext.current
     val adState by AdStore.state.collectAsStateWithLifecycle()
-    val adFreeUntil by AdManager.adFreeUntil.collectAsStateWithLifecycle()
     val status by RewardedAds.status.collectAsStateWithLifecycle()
-    val ladder = (adState?.noAds ?: AdRules.NoAdsLadder()).forDay(AdStore.today())
-    val total = AdRules.MAX_NO_ADS_VIDEOS_PER_DAY
-    val doneToday = ladder.videosToday >= total
+    val config = remember { AdStore.blockConfig() }
+    val progress = (adState?.progress ?: AdRules.RewardProgress()).forDay(AdStore.today()).fitTo(config)
+    val dayDone = progress.blocksDone >= config.blockCount
+    val nextVideo = progress.videosInBlock + 1
 
-    LaunchedEffect(Unit) { RewardedAds.load(context, RewardSlot.NO_ADS) }
+    LaunchedEffect(Unit) {
+        AdStore.checkClock()
+        RewardedAds.load(context, RewardSlot.NO_ADS)
+        // Los avisos del intersticial y del banner ya cuentan al mostrarse
+        if (place == AdAnalytics.PLACE_SETTINGS) {
+            AdAnalytics.log(AdAnalytics.REWARDED_OFFER_SHOWN, "place" to place)
+        }
+    }
+
+    // Tiempo sin anuncios que queda, en vivo
+    val remaining by produceState(initialValue = AdManager.adFreeRemainingMs(), adState) {
+        while (true) {
+            value = AdManager.adFreeRemainingMs()
+            delay(1_000)
+        }
+    }
 
     RewardedSheet(
         title = stringResource(R.string.remove_ads_title),
-        body = stringResource(R.string.remove_ads_body),
-        watched = ladder.videosToday,
-        total = total,
+        body = stringResource(R.string.remove_ads_body, config.videosPerBlock, config.blockCount),
+        watched = progress.videosInBlock,
+        total = config.videosPerBlock,
         status = status[RewardSlot.NO_ADS] ?: VideoStatus.IDLE,
-        canWatch = !doneToday,
+        canWatch = !dayDone,
+        showProgressBar = false,
+        unavailableText = stringResource(
+            R.string.remove_ads_unavailable, progress.videosInBlock, config.videosPerBlock
+        ),
+        onUnavailable = {
+            AdAnalytics.log(
+                AdAnalytics.REWARDED_UNAVAILABLE,
+                "block" to progress.blocksDone + 1,
+                "video" to nextVideo
+            )
+        },
         onWatch = { activity -> RewardedAds.show(activity, RewardSlot.NO_ADS) { AdStore.rewardNoAdsVideo() } },
         onDismiss = onDismiss
     ) {
-        // Los 3 escalones, marcados los que ya ganó hoy
-        listOf(R.string.remove_ads_step_1, R.string.remove_ads_step_2, R.string.remove_ads_step_3)
-            .forEachIndexed { index, step ->
-                val earned = index < ladder.videosToday
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(
-                        imageVector = if (earned) Icons.Filled.CheckCircle else Icons.Outlined.Circle,
-                        contentDescription = null,
-                        tint = if (earned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Text(
-                        text = stringResource(step),
-                        fontSize = 15.sp,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        modifier = Modifier.padding(start = 12.dp)
-                    )
-                }
-            }
-        if (adFreeUntil > 0L) {
+        BlockSteps(config = config, blocksDone = progress.blocksDone)
+
+        if (!dayDone) {
+            CurrentBlockCard(
+                nextVideo = nextVideo,
+                videosPerBlock = config.videosPerBlock,
+                watched = progress.videosInBlock,
+                earnText = adDuration(config.blockMinutes[progress.blocksDone])
+            )
+        }
+
+        if (remaining > 0L) {
+            val minutes = (remaining / 60_000L).toInt()
             Text(
-                text = stringResource(R.string.remove_ads_until, formatAdFreeUntil(adFreeUntil)),
+                text = stringResource(
+                    R.string.remove_ads_left,
+                    if (minutes == 0) stringResource(R.string.remove_ads_less_than_minute) else adDuration(minutes)
+                ),
                 fontSize = 15.sp,
                 fontWeight = FontWeight.Medium,
                 color = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }
             )
         }
-        if (doneToday) {
+        if (dayDone) {
             Text(
-                text = stringResource(R.string.remove_ads_done_today),
+                text = stringResource(R.string.remove_ads_done_today, config.blockCount),
                 fontSize = 14.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -130,6 +164,121 @@ fun RemoveAdsSheet(onDismiss: () -> Unit) {
             lineHeight = 18.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
+    }
+}
+
+/** Los bloques como pasos, con el total acumulado (1 h 30, 4 h, 8 h, 14 h, 24 h). */
+@Composable
+private fun BlockSteps(config: AdRules.BlockConfig, blocksDone: Int) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        config.cumulativeMinutes.forEachIndexed { index, total ->
+            val done = index < blocksDone
+            val current = index == blocksDone
+            val label = adDuration(total, step = true)
+            val description = if (done) {
+                stringResource(R.string.remove_ads_block_done, index + 1, adDuration(total))
+            } else {
+                stringResource(R.string.remove_ads_block_pending, index + 1, adDuration(total))
+            }
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier
+                    .weight(1f)
+                    .clearAndSetSemantics { contentDescription = description }
+            ) {
+                Icon(
+                    imageVector = if (done) Icons.Filled.CheckCircle else Icons.Outlined.Circle,
+                    contentDescription = null,
+                    tint = when {
+                        done || current -> colors.primary
+                        else -> colors.outline
+                    },
+                    modifier = Modifier.size(24.dp)
+                )
+                Text(
+                    text = label,
+                    fontSize = 12.sp,
+                    fontWeight = if (current) FontWeight.Medium else FontWeight.Normal,
+                    color = if (done || current) colors.onSurface else colors.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
+                    maxLines = 1
+                )
+            }
+        }
+    }
+}
+
+/** "Video 2 de 3 · al terminar ganas 2 h 30 min sin anuncios" con un punto por video. */
+@Composable
+private fun CurrentBlockCard(nextVideo: Int, videosPerBlock: Int, watched: Int, earnText: String) {
+    val colors = MaterialTheme.colorScheme
+    Surface(
+        color = colors.surfaceContainerHigh,
+        shape = RoundedCornerShape(16.dp),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier.padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.clearAndSetSemantics { }
+            ) {
+                repeat(videosPerBlock) { index ->
+                    Box(
+                        Modifier
+                            .size(12.dp)
+                            .clip(CircleShape)
+                            .background(if (index < watched) colors.primary else colors.surfaceContainerHighest)
+                    )
+                }
+            }
+            Text(
+                text = stringResource(R.string.remove_ads_current, nextVideo, videosPerBlock, earnText),
+                fontSize = 15.sp,
+                lineHeight = 21.sp,
+                fontWeight = FontWeight.Medium,
+                color = colors.onSurface
+            )
+        }
+    }
+}
+
+/** "1 h 30" en los pasos; "2 h 30 min", "4 h" o "45 min" en el texto. */
+@Composable
+fun adDuration(minutes: Int, step: Boolean = false): String {
+    val hours = minutes / 60
+    val rest = minutes % 60
+    return when {
+        hours == 0 -> stringResource(R.string.duration_minutes, rest)
+        rest == 0 -> stringResource(R.string.duration_hours, hours)
+        step -> stringResource(R.string.duration_step, hours, rest)
+        else -> stringResource(R.string.duration_hours_minutes, hours, rest)
+    }
+}
+
+/**
+ * Texto del aviso pequeño [R-46]: "Mira 3 videos cortos (+1 h 30 min)" o, con un bloque a
+ * medias, "Te falta 1 video para 1 h 30 min sin anuncios". `null` si ya no hay nada hoy.
+ */
+@Composable
+fun removeAdsOfferText(): String? {
+    val adState by AdStore.state.collectAsStateWithLifecycle()
+    val config = remember { AdStore.blockConfig() }
+    val progress = (adState?.progress ?: return null).forDay(AdStore.today()).fitTo(config)
+    if (progress.blocksDone >= config.blockCount) return null
+    val earn = adDuration(config.blockMinutes[progress.blocksDone])
+    return if (progress.videosInBlock > 0) {
+        val left = config.videosPerBlock - progress.videosInBlock
+        pluralStringResource(R.plurals.remove_ads_offer_partial, left, left, earn)
+    } else {
+        stringResource(R.string.remove_ads_offer_start, config.videosPerBlock, earn)
     }
 }
 
@@ -166,7 +315,7 @@ fun UnlockThemeSheet(
     )
 }
 
-/** Hoja común: título, explicación, avance "1 de 3", contenido propio y "Ver video". */
+/** Hoja común: título, explicación, avance "1 de 3" (opcional), contenido propio y "Ver video". */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RewardedSheet(
@@ -178,6 +327,9 @@ private fun RewardedSheet(
     canWatch: Boolean,
     onWatch: (android.app.Activity) -> Boolean,
     onDismiss: () -> Unit,
+    showProgressBar: Boolean = true,
+    unavailableText: String = stringResource(R.string.rewarded_unavailable),
+    onUnavailable: () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit = {}
 ) {
     val colors = MaterialTheme.colorScheme
@@ -211,23 +363,25 @@ private fun RewardedSheet(
             Text(text = title, fontSize = 22.sp, fontWeight = FontWeight.Medium, color = colors.onSurface)
             Text(text = body, fontSize = 15.sp, lineHeight = 21.sp, color = colors.onSurfaceVariant)
 
-            // Avance "1 de 3"
-            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(
-                    text = stringResource(R.string.rewarded_progress, watched, total),
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium,
-                    color = colors.onSurface
-                )
-                LinearProgressIndicator(
-                    progress = { watched.toFloat() / total },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(3.dp)),
-                    color = colors.primary,
-                    trackColor = colors.surfaceContainerHighest,
-                    drawStopIndicator = {}
-                )
+            if (showProgressBar) {
+                // Avance "1 de 3"
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = stringResource(R.string.rewarded_progress, watched, total),
+                        fontSize = 14.sp,
+                        fontWeight = FontWeight.Medium,
+                        color = colors.onSurface
+                    )
+                    LinearProgressIndicator(
+                        progress = { watched.toFloat() / total },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(3.dp)),
+                        color = colors.primary,
+                        trackColor = colors.surfaceContainerHighest,
+                        drawStopIndicator = {}
+                    )
+                }
             }
 
             content()
@@ -238,6 +392,7 @@ private fun RewardedSheet(
                     onClick = {
                         val activity = context.findActivity()
                         showUnavailable = activity == null || !onWatch(activity)
+                        if (showUnavailable) onUnavailable()
                     },
                     enabled = !loading,
                     modifier = Modifier
@@ -261,7 +416,7 @@ private fun RewardedSheet(
             }
             if (showUnavailable) {
                 Text(
-                    text = stringResource(R.string.rewarded_unavailable),
+                    text = unavailableText,
                     fontSize = 14.sp,
                     color = colors.error,
                     modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }

@@ -49,6 +49,8 @@ fun AdBannerBar(modifier: Modifier = Modifier) {
     ) {
         Column(Modifier.navigationBarsPadding()) {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
+            // "¿Quitar anuncios?" junto al banner, una vez al día [R-46]
+            BannerRewardOffer()
             BoxWithConstraints(
                 modifier = Modifier.fillMaxWidth(),
                 contentAlignment = Alignment.Center

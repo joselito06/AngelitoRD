@@ -78,6 +78,7 @@ import androidx.activity.compose.BackHandler
 import com.jbncode.angelitord.ui.components.eventCountdownText
 import com.jbncode.angelitord.utils.daysUntilEvent
 import com.jbncode.angelitord.utils.AdManager
+import com.jbncode.angelitord.utils.RewardOffers
 import com.jbncode.angelitord.utils.adminCandidates
 import com.jbncode.angelitord.utils.displayStatus
 import com.jbncode.angelitord.utils.formatEventDate
@@ -180,6 +181,11 @@ fun GroupDetailScreen(
         else onNavigateBack()
     }
     BackHandler(onBack = exitWithAd)
+
+    // Sin "¿Quitar anuncios?" durante el sorteo ni la revelación [R-46]
+    val offerBusy = uiState is GroupUiState.Loading || showDrawSheet || showRevealDialog || showAssignmentDialog
+    LaunchedEffect(offerBusy) { RewardOffers.setBusy(offerBusy) }
+    DisposableEffect(Unit) { onDispose { RewardOffers.setBusy(false) } }
 
     // Cargar detalles del grupo y precargar el anuncio de la salida [AD-02]
     LaunchedEffect(groupId) {

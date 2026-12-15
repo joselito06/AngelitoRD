@@ -9,6 +9,7 @@ import com.google.firebase.appcheck.FirebaseAppCheck
 import com.google.firebase.remoteconfig.FirebaseRemoteConfig
 import com.google.firebase.remoteconfig.FirebaseRemoteConfigSettings
 import com.jbncode.angelitord.notifications.GroupChangesWorker
+import com.jbncode.angelitord.utils.AdRules
 import com.jbncode.angelitord.utils.MapStyle
 import com.jbncode.angelitord.utils.AppNotices
 import com.jbncode.angelitord.utils.RegionManager
@@ -70,7 +71,10 @@ class JetPackApp : Application() {
             WishlistLinks.KEY_DOMAINS to WishlistLinks.DEFAULT_DOMAINS_JSON,
             // Avisos de mantenimiento y novedades, sin publicar versión [R-43, docs/mantenimiento.md]
             AppNotices.KEY_NOTICE to "{}",
-            AppNotices.KEY_MAINTENANCE_NOW to false
+            AppNotices.KEY_MAINTENANCE_NOW to false,
+            // Bloques de videos para quitar anuncios [R-46]
+            AdRules.BlockConfig.KEY_VIDEOS_PER_BLOCK to AdRules.BlockConfig.DEFAULT_VIDEOS_PER_BLOCK.toLong(),
+            AdRules.BlockConfig.KEY_BLOCK_MINUTES to AdRules.BlockConfig.DEFAULT_BLOCK_MINUTES_JSON
         )
         remoteConfig.setDefaultsAsync(defaultValues)
 
