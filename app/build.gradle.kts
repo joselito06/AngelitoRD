@@ -6,7 +6,7 @@ val rewardedNoAdsId = "ca-app-pub-7091067576578095/3135048650" // klk_rewarded_s
 val rewardedThemeId = "ca-app-pub-7091067576578095/1574554971" // klk_rewarded_tema:         ca-app-pub-7091067576578095/XXXXXXXXXX
 // klk_rewarded_organizador [R-47]: un video por cada grupo extra. Vacío = en release no hay video y
 // el grupo se crea sin pedirlo (la app nunca se traba por falta de anuncios).
-val rewardedOrganizerId = "" // klk_rewarded_organizador: ca-app-pub-7091067576578095/XXXXXXXXXX
+val rewardedOrganizerId = "ca-app-pub-7091067576578095/4593414646" // klk_rewarded_organizador: ca-app-pub-7091067576578095/XXXXXXXXXX
 
 plugins {
     alias(libs.plugins.android.application)
