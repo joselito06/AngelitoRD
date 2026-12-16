@@ -124,8 +124,16 @@ class GroupViewModel @Inject constructor(
                     }
                     .catch { error ->
                         _isRefreshingGroups.value = false
-                        _uiState.value = GroupUiState.Error(error.message ?: str(R.string.error_load_groups))
-                        emit(lastGroups)
+                        val sessionEnded = firebaseAuth.currentUser?.uid != userId
+                        //_uiState.value = GroupUiState.Error(error.message ?: str(R.string.error_load_groups))
+                        //emit(lastGroups)
+                        if (sessionEnded) {
+                            emit(null)
+                        } else {
+                            Log.w("GroupViewModel", "No se pudieron cargar los grupos", error)
+                            _uiState.value = GroupUiState.Error(str(R.string.error_load_groups))
+                            emit(lastGroups)
+                        }
                     }
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -1139,6 +1147,20 @@ class GroupViewModel @Inject constructor(
 
     fun resetState() {
         _uiState.value = GroupUiState.Initial
+    }
+
+    private val authListener = FirebaseAuth.AuthStateListener { auth ->
+        if (auth.currentUser == null) {
+            groupsUserId.value = null
+            resetState()
+        }
+    }
+
+    init { firebaseAuth.addAuthStateListener(authListener) }
+
+    override fun onCleared() {
+        firebaseAuth.removeAuthStateListener(authListener)
+        super.onCleared()
     }
 }
 
