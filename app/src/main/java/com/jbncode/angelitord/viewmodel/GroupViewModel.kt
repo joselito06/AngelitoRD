@@ -183,6 +183,25 @@ class GroupViewModel @Inject constructor(
         }
     }
 
+    // ---- Buscador de Mis grupos [R-50] ----
+    // Archivados que ya están en la caché del teléfono (0 lecturas), para buscar también entre
+    // ellos sin preguntar al servidor por cada letra. Solo del usuario actual.
+    private val _cachedArchived = MutableStateFlow<Pair<String, List<AngelitoGroup>>?>(null)
+    val cachedArchivedForSearch: StateFlow<List<AngelitoGroup>> =
+        combine(_cachedArchived, groupsUserId) { cached, userId ->
+            cached?.takeIf { it.first == userId }?.second.orEmpty()
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    /** Al abrir el buscador: los archivados de la caché (Source.CACHE, nunca el servidor). */
+    fun loadCachedArchivedForSearch() {
+        val userId = groupsUserId.value ?: return
+        viewModelScope.launch {
+            repository.angelitoRepository.getCachedArchivedGroups(userId, AdClock.now().wall)
+                .onSuccess { groups -> _cachedArchived.value = userId to groups }
+                .onFailure { Log.w("GroupViewModel", "Sin archivados en la caché", it) }
+        }
+    }
+
     /** "Reintentar" después de un error al leer los archivados. */
     fun retryArchived() {
         _archivedGroups.update { it.copy(error = false) }

@@ -34,7 +34,7 @@ en Google Cloud aunque sea $1: si algún día pasas a Blaze, te avisa antes de q
 - **Grupos creados por persona:** máximo **20 cada 30 días**, contados en `users/{uid}` (`groupsCreated`,
   `groupsWindowStart`) en la misma transacción que crea el grupo. El contador solo sube de a 1 o vuelve a 1
   cuando pasaron 30 días (con la hora del servidor).
-- **Tamaños máximos:** nombre del grupo 50, descripción 1000, nombre del lugar, dirección y foto 300, código
+- **Tamaños máximos:** nombre del grupo 50, descripción 1000, nombre del lugar y dirección 300, código
   8, lista de deseos 500, nombre de persona 50. Miembros 50, solicitudes esperando 100, bloqueados 100,
   exclusiones 100, `viewedBy` 50, grupos ocultos 500.
 - **Ningún campo inventado:** un grupo solo puede tener los campos de `AngelitoGroup`; los perfiles, los de

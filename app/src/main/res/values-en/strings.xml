@@ -639,12 +639,26 @@
     <!-- My groups: active and archived [R-48] -->
     <string name="home_archived_title">Archived</string>
     <string name="archived_chip_expired">Expired, not drawn</string>
-    <string name="home_search_label">Search</string>
-    <string name="home_search_placeholder">Group or member</string>
+    <string name="home_search_open">Search groups</string>
+    <string name="home_search_hint">Search group or person</string>
+    <string name="home_search_close">Close search</string>
     <string name="home_search_clear">Clear search</string>
-    <string name="home_search_no_active">No active group matches</string>
-    <string name="home_search_no_archived">No archived group matches</string>
-    <string name="home_search_archived_more">It’s not among the archived groups loaded so far.</string>
+    <string name="home_filter_all">All</string>
+    <string name="home_filter_organizer">I organize</string>
+    <string name="home_filter_undrawn">Not drawn</string>
+    <string name="home_filter_this_week">This week</string>
+    <plurals name="home_search_results">
+        <item quantity="one">%d result</item>
+        <item quantity="other">%d results</item>
+    </plurals>
+    <string name="home_search_tag_active">Active</string>
+    <string name="home_search_tag_archived">Archived</string>
+    <string name="home_search_member_match">Member: %1$s</string>
+    <string name="home_search_no_results">No group matches</string>
+    <string name="home_search_clear_filters">Clear filters</string>
+    <string name="home_search_more_archived">There are more archived groups</string>
+    <string name="home_search_load_more">Load more</string>
+    <string name="session_account_deleted">Your account was deleted</string>
     <string name="home_archived_more">See more</string>
     <string name="home_archived_empty">You have no archived groups</string>
     <string name="home_archived_error">Couldn’t load archived groups</string>

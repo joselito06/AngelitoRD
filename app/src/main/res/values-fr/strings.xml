@@ -652,12 +652,27 @@
     <!-- Mes groupes : actifs et archivés [R-48] -->
     <string name="home_archived_title">Archivés</string>
     <string name="archived_chip_expired">Expiré sans tirage</string>
-    <string name="home_search_label">Rechercher</string>
-    <string name="home_search_placeholder">Groupe ou membre</string>
+    <string name="home_search_open">Rechercher des groupes</string>
+    <string name="home_search_hint">Rechercher un groupe ou une personne</string>
+    <string name="home_search_close">Fermer la recherche</string>
     <string name="home_search_clear">Effacer la recherche</string>
-    <string name="home_search_no_active">Aucun groupe actif ne correspond</string>
-    <string name="home_search_no_archived">Aucun groupe archivé ne correspond</string>
-    <string name="home_search_archived_more">Il n’est pas parmi les groupes archivés déjà chargés.</string>
+    <string name="home_filter_all">Tous</string>
+    <string name="home_filter_organizer">J’organise</string>
+    <string name="home_filter_undrawn">Sans tirage</string>
+    <string name="home_filter_this_week">Cette semaine</string>
+    <plurals name="home_search_results">
+        <item quantity="one">%d résultat</item>
+        <item quantity="many">%d résultats</item>
+        <item quantity="other">%d résultats</item>
+    </plurals>
+    <string name="home_search_tag_active">Actif</string>
+    <string name="home_search_tag_archived">Archivé</string>
+    <string name="home_search_member_match">Membre : %1$s</string>
+    <string name="home_search_no_results">Aucun groupe ne correspond</string>
+    <string name="home_search_clear_filters">Retirer les filtres</string>
+    <string name="home_search_more_archived">Il y a d’autres groupes archivés</string>
+    <string name="home_search_load_more">Charger plus</string>
+    <string name="session_account_deleted">Ton compte a été supprimé</string>
     <string name="home_archived_more">Voir plus</string>
     <string name="home_archived_empty">Tu n’as aucun groupe archivé</string>
     <string name="home_archived_error">Impossible de charger les groupes archivés</string>

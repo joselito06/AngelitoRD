@@ -91,8 +91,6 @@ import com.jbncode.angelitord.utils.ShareHelper
 import com.jbncode.angelitord.viewmodel.GroupUiState
 import com.jbncode.angelitord.viewmodel.GroupViewModel
 import com.google.android.gms.ads.AdRequest
-import com.google.android.gms.ads.AdSize
-import com.google.android.gms.ads.AdView
 import com.jbncode.angelitord.ui.components.AdBannerBar
 import com.google.firebase.auth.FirebaseAuth
 import kotlinx.coroutines.flow.first

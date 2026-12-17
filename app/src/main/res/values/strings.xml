@@ -664,12 +664,28 @@
     <!-- Mis grupos: activos y archivados [R-48] -->
     <string name="home_archived_title">Archivados</string>
     <string name="archived_chip_expired">Vencido sin sortear</string>
-    <string name="home_search_label">Buscar</string>
-    <string name="home_search_placeholder">Grupo o miembro</string>
+    <!-- Buscador flotante de Mis grupos [R-50] -->
+    <string name="home_search_open">Buscar grupos</string>
+    <string name="home_search_hint">Buscar grupo o persona</string>
+    <string name="home_search_close">Cerrar el buscador</string>
     <string name="home_search_clear">Borrar la búsqueda</string>
-    <string name="home_search_no_active">Ningún grupo activo coincide</string>
-    <string name="home_search_no_archived">Ningún grupo archivado coincide</string>
-    <string name="home_search_archived_more">No está entre los archivados cargados.</string>
+    <string name="home_filter_all">Todos</string>
+    <string name="home_filter_organizer">Organizo</string>
+    <string name="home_filter_undrawn">Sin sortear</string>
+    <string name="home_filter_this_week">Esta semana</string>
+    <plurals name="home_search_results">
+        <item quantity="one">%d resultado</item>
+        <item quantity="other">%d resultados</item>
+    </plurals>
+    <string name="home_search_tag_active">Activo</string>
+    <string name="home_search_tag_archived">Archivado</string>
+    <string name="home_search_member_match">Miembro: %1$s</string>
+    <string name="home_search_no_results">Ningún grupo coincide</string>
+    <string name="home_search_clear_filters">Quitar filtros</string>
+    <string name="home_search_more_archived">Hay más grupos archivados</string>
+    <string name="home_search_load_more">Cargar más</string>
+    <!-- Después de eliminar la cuenta, en el login [R-50] -->
+    <string name="session_account_deleted">Tu cuenta se eliminó</string>
     <string name="home_archived_more">Ver más</string>
     <string name="home_archived_empty">No tienes grupos archivados</string>
     <string name="home_archived_error">No se pudieron cargar los archivados</string>

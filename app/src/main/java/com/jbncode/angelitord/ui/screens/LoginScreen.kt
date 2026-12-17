@@ -80,8 +80,10 @@ import com.jbncode.angelitord.ui.components.AngelitoTextField
 import com.jbncode.angelitord.ui.components.ForgotPasswordDialog
 import com.jbncode.angelitord.ui.components.GoogleSignInButton
 import com.jbncode.angelitord.ui.components.rememberGoogleSignInAvailable
+import com.jbncode.angelitord.utils.SessionNotices
 import com.jbncode.angelitord.viewmodel.AuthState
 import com.jbncode.angelitord.viewmodel.AuthViewModel
+import kotlinx.coroutines.launch
 
 /** Pestañas de la pantalla de la cuenta. */
 enum class AuthTab { SignIn, SignUp }
@@ -112,6 +114,17 @@ fun LoginScreen(
     val focusManager = LocalFocusManager.current
     val snackbarHostState = remember { SnackbarHostState() }
     val googleAvailable = rememberGoogleSignInAvailable()
+
+    // "Tu cuenta se eliminó" al llegar aquí después de eliminar la cuenta [R-50]
+    val accountDeletedMessage = stringResource(R.string.session_account_deleted)
+    LaunchedEffect(Unit) {
+        SessionNotices.pending.collect { notice ->
+            if (notice == SessionNotices.Notice.ACCOUNT_DELETED) {
+                SessionNotices.clear(notice)
+                this@LaunchedEffect.launch { snackbarHostState.showSnackbar(accountDeletedMessage, duration = SnackbarDuration.Long) }
+            }
+        }
+    }
 
     LaunchedEffect(authState) {
         when (val state = authState) {

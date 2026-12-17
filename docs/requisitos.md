@@ -27,7 +27,7 @@ Al terminar un requisito, cambia su Estado aquí y en la hoja.
 | C-10 | Registrar la última actividad del usuario (lastActiveAt) al abrir la app | Nuevo | Funciona | Media | 2 | Sistema | Hecho: users/{uid}.lastActiveAt con la hora del servidor, como máximo 1 escritura al día (el día se guarda en el teléfono; se llama en MainActivity.onStart y al iniciar sesión). Reglas: solo puede ser request.time o quedar igual, para que M-10 no se pueda falsear |
 | C-11 | Iniciar sesión con Google | Sugerido | Parcial | Media | 2 | Usuario | Código hecho (Credential Manager). Falta configurarlo en Firebase: docs/publicacion.md, paso 0.6. Sin eso, el botón no aparece |
 | C-12 | Verificación de correo al registrarse | Sugerido | Funciona | Baja | 3 | Usuario | Hecho: correo en español al registrarse; aviso en la pantalla principal con Reenviar (espera de 60 s), "Ya lo verifiqué" y "Ahora no"; se revisa solo al volver a la app (Auth, 0 lecturas). No bloquea nada |
-| C-13 | Avatar con iniciales de color (o foto de perfil) | Sugerido | Funciona | Media | 3 | Usuario | Hecho: UserAvatar, iniciales y color fijo calculado del uid (nada en Firestore), paleta con contraste >= 4.5:1; gris con "?" para usuarios eliminados. avatarUrl sigue sin usarse |
+| C-13 | Avatar con iniciales de color (o foto de perfil) | Sugerido | Funciona | Media | 3 | Usuario | Hecho: UserAvatar, iniciales y color fijo calculado del uid (nada en Firestore), paleta con contraste >= 4.5:1; gris con "?" para usuarios eliminados. Sin foto de perfil: avatarUrl se quitó del modelo (R-50) |
 
 ## Grupos
 

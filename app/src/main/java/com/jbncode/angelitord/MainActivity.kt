@@ -109,19 +109,22 @@ import com.jbncode.angelitord.ui.components.HomeSectionHeader
 import com.jbncode.angelitord.ui.components.MyRequestTonalCard
 import com.jbncode.angelitord.ui.components.ArchivedToggle
 import com.jbncode.angelitord.ui.components.SectionToggle
-import com.jbncode.angelitord.ui.components.AngelitoTextField
 import com.jbncode.angelitord.utils.HomeSectionsStore
 import com.jbncode.angelitord.utils.canArchiveNow
 import com.jbncode.angelitord.utils.isArchived
 import com.jbncode.angelitord.utils.isExpiredUndrawn
-import com.jbncode.angelitord.utils.matchesSearch
 import com.jbncode.angelitord.utils.millis
 import com.jbncode.angelitord.viewmodel.ArchivedGroupsState
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Search
 import com.jbncode.angelitord.ui.components.AdBannerBar
+import com.jbncode.angelitord.ui.components.HomeSearchOverlay
+import com.jbncode.angelitord.utils.HomeSearchFilter
+import com.jbncode.angelitord.utils.homeSearch
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import com.jbncode.angelitord.ui.components.RewardOfferHost
 import com.jbncode.angelitord.ui.components.ExtraGroupSheet
 import com.jbncode.angelitord.utils.AdAnalytics
@@ -345,11 +348,28 @@ fun AngelitoApp(
     }
 
     LaunchedEffect(currentUser) {
-        // Sin sesión: al login, salvo si ya está ahí o viendo la introducción [T-01]
+        // Sin sesión (cerrar sesión, eliminar la cuenta, sesión vencida o cuenta suspendida):
+        // al login, salvo si ya está ahí o viendo la introducción [T-01, R-50]
         val route = navController.currentBackStackEntry?.destination?.route
         if (currentUser == null && route != null && route !in setOf("login", "signup", "onboarding", "welcome")) {
             navController.navigate("login") {
-                popUpTo(0) { inclusive = true }
+                popUpTo(navController.graph.id) { inclusive = true }
+            }
+        }
+    }
+
+    // Volver atrás sin dejar nunca la pila vacía (pantalla en blanco) [R-50]: si no hay pantalla
+    // anterior (por ejemplo, la sesión terminó y ya se navegó al login), ir a Mis grupos con
+    // sesión o al login sin ella.
+    val navigateBack: () -> Unit = {
+        if (navController.previousBackStackEntry != null) {
+            navController.popBackStack()
+        } else {
+            val root = if (authViewModel.currentUser.value != null) "home" else "login"
+            if (navController.currentBackStackEntry?.destination?.route != root) {
+                navController.navigate(root) {
+                    popUpTo(navController.graph.id) { inclusive = true }
+                }
             }
         }
     }
@@ -450,7 +470,7 @@ fun AngelitoApp(
 
         // Desde Ayuda: al terminar, vuelve a Ayuda
         composable("onboarding_again") {
-            OnboardingScreen(onFinish = { navController.popBackStack() })
+            OnboardingScreen(onFinish = navigateBack)
         }
 
         // Entrar y Crear cuenta: una pantalla con pestañas [R-01]
@@ -491,7 +511,7 @@ fun AngelitoApp(
                 // Cifras con los grupos que la lista ya tiene en memoria: 0 lecturas [P-03]
                 groups = remember { groupViewModel.knownUserGroups },
                 openChangePassword = backStackEntry.arguments?.getBoolean("password") == true,
-                onNavigateBack = { navController.popBackStack() },
+                onNavigateBack = navigateBack,
                 // Perfil y Configuración se abren uno al otro: sin apilarlos una y otra vez
                 onNavigateToSettings = {
                     if (!navController.popBackStack("settings", inclusive = false)) navController.navigate("settings")
@@ -600,9 +620,7 @@ fun AngelitoApp(
                     if (activity != null) AdManager.showInterstitial(activity) { openGroup() }
                     else openGroup()
                 },
-                onNavigateBack = {
-                    navController.popBackStack()
-                }
+                onNavigateBack = navigateBack
             )
         }
 
@@ -616,9 +634,7 @@ fun AngelitoApp(
                         popUpTo("home")
                     }
                 },
-                onNavigateBack = {
-                    navController.popBackStack()
-                }
+                onNavigateBack = navigateBack
             )
         }
 
@@ -630,9 +646,7 @@ fun AngelitoApp(
                 viewModel = groupViewModel,
                 isHidden = userInfo?.hiddenGroups?.contains(groupId) == true,
                 onHiddenChange = { profileViewModel.setGroupHidden(groupId, it) },
-                onNavigateBack = {
-                    navController.popBackStack()
-                },
+                onNavigateBack = navigateBack,
                 onNavigateToEdit = {
                     navController.navigate("edit_group/$groupId")
                 },
@@ -650,7 +664,7 @@ fun AngelitoApp(
             InviteScreen(
                 groupId = groupId,
                 viewModel = groupViewModel,
-                onNavigateBack = { navController.popBackStack() }
+                onNavigateBack = navigateBack
             )
         }
 
@@ -662,9 +676,7 @@ fun AngelitoApp(
                 EditGroupScreen(
                     group = currentGroup,
                     viewModel = groupViewModel,
-                    onNavigateBack = {
-                        navController.popBackStack()
-                    }
+                    onNavigateBack = navigateBack
                 )
             }
         }
@@ -672,9 +684,7 @@ fun AngelitoApp(
         composable("settings") {
             SettingsScreen(
                 viewModel = hiltViewModel(),
-                onNavigateBack = {
-                    navController.popBackStack()
-                },
+                onNavigateBack = navigateBack,
                 onNavigateToAbout = {
                     navController.navigate("about")
                 },
@@ -704,39 +714,31 @@ fun AngelitoApp(
         composable("appearance") {
             AppearanceScreen(
                 viewModel = settingsViewModel,
-                onNavigateBack = { navController.popBackStack() }
+                onNavigateBack = navigateBack
             )
         }
 
         composable("about") {
             AboutScreen(
-                onNavigateBack = {
-                    navController.popBackStack()
-                }
+                onNavigateBack = navigateBack
             )
         }
 
         composable("terms") {
             TermsAndConditionsScreen(
-                onNavigateBack = {
-                    navController.popBackStack()
-                }
+                onNavigateBack = navigateBack
             )
         }
 
         composable("privacy") {
             PrivacyPolicyScreen(
-                onNavigateBack = {
-                    navController.popBackStack()
-                }
+                onNavigateBack = navigateBack
             )
         }
 
         composable("help") {
             HelpAndSupportScreen(
-                onNavigateBack = {
-                    navController.popBackStack()
-                },
+                onNavigateBack = navigateBack,
                 onShowIntro = { navController.navigate("onboarding_again") }
             )
         }
@@ -831,6 +833,40 @@ fun HomeScreenWithScaffold(
     val showEmpty = isHomeEmpty(groupsState, myRequests, notices, archivedState)
     val fabDescription = stringResource(R.string.home_fab_description)
 
+    // Buscador flotante [R-50]: abierto, texto y filtro sobreviven al abrir un grupo y volver.
+    // La flecha atrás o el botón atrás del teléfono lo cierran y limpian todo.
+    var searchOpen by rememberSaveable { mutableStateOf(false) }
+    var searchQuery by rememberSaveable { mutableStateOf("") }
+    var searchFilter by rememberSaveable { mutableStateOf(HomeSearchFilter.ALL) }
+    val closeSearch: () -> Unit = {
+        searchOpen = false
+        searchQuery = ""
+        searchFilter = HomeSearchFilter.ALL
+    }
+    BackHandler(enabled = searchOpen) { closeSearch() }
+    // Archivados que ya están en la caché del teléfono: 0 lecturas
+    val cachedArchived by groupViewModel.cachedArchivedForSearch.collectAsStateWithLifecycle()
+    LaunchedEffect(searchOpen) { if (searchOpen) groupViewModel.loadCachedArchivedForSearch() }
+    val hasAnyGroup = groups.isNotEmpty() || archivedState.groups.isNotEmpty() || cachedArchived.isNotEmpty()
+    val searchResults = if (searchOpen) {
+        remember(groups, archivedState.groups, cachedArchived, searchQuery, searchFilter, currentUser?.uid) {
+            val now = System.currentTimeMillis()
+            val (expiredLive, liveActive) = groups.partition { it.isArchived(now) }
+            val archived = (expiredLive + archivedState.groups + cachedArchived)
+                .distinctBy { it.groupId }
+                .sortedByDescending { it.activeUntil?.millis() ?: 0L }
+            homeSearch(
+                active = liveActive.map { it.copy(status = it.displayStatus(now)) },
+                archived = archived.map { it.copy(status = it.displayStatus(now)) },
+                query = searchQuery,
+                filter = searchFilter,
+                userId = currentUser?.uid,
+                now = now
+            )
+        }
+    } else emptyList()
+
+    Box(Modifier.fillMaxSize()) {
     Scaffold(
         topBar = {
             // "Mis grupos" a la izquierda y el avatar con el menú a la derecha (diseño Inicio)
@@ -845,6 +881,18 @@ fun HomeScreenWithScaffold(
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface),
                 actions = {
+                    // Lupa a la izquierda del avatar, con al menos 1 grupo [R-50]
+                    if (hasAnyGroup) {
+                        IconButton(
+                            onClick = { searchOpen = true },
+                            colors = IconButtonDefaults.iconButtonColors(
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                contentColor = MaterialTheme.colorScheme.onSurface
+                            )
+                        ) {
+                            Icon(Icons.Default.Search, contentDescription = stringResource(R.string.home_search_open))
+                        }
+                    }
                     UserProfileMenu(
                         user = userInfo,
                         email = currentUser?.email ?: "",
@@ -989,6 +1037,28 @@ fun HomeScreenWithScaffold(
                 }
             )
         }
+    }
+
+    // Buscador a pantalla completa encima de la lista [R-50]
+    AnimatedVisibility(
+        visible = searchOpen,
+        enter = fadeIn() + slideInVertically { -it / 8 },
+        exit = fadeOut() + slideOutVertically { -it / 8 }
+    ) {
+        HomeSearchOverlay(
+            query = searchQuery,
+            onQueryChange = { searchQuery = it },
+            filter = searchFilter,
+            onFilterChange = { searchFilter = it },
+            results = searchResults,
+            currentUserId = currentUser?.uid,
+            archivedState = archivedState,
+            onLoadMoreArchived = { groupViewModel.loadArchived(more = archivedState.loaded) },
+            onRetryArchived = { groupViewModel.retryArchived() },
+            onGroupClick = onGroupClick,
+            onClose = closeSearch
+        )
+    }
     }
 }
 
@@ -1263,15 +1333,9 @@ fun GroupsList(
         if (sections.archivedExpanded) onLoadArchived(false)
     }
 
-    // Buscador con 5 grupos o más: filtra lo ya cargado, sin consultas nuevas [R-48]
-    var query by rememberSaveable { mutableStateOf("") }
-    val searching = query.isNotBlank()
-    val showSearch = searching || active.size + archived.size >= SEARCH_MIN_GROUPS
-    val activeShown = active.filter { it.matchesSearch(query) }
-    val archivedShown = archived.filter { it.matchesSearch(query) }
-    // Buscando, las dos secciones muestran lo que coincide aunque estén cerradas
-    val activeOpen = searching || sections.activeExpanded
-    val archivedOpen = searching || sections.archivedExpanded
+    // El buscador ya no está en la lista: es flotante, desde la lupa de la barra [R-50]
+    val activeOpen = sections.activeExpanded
+    val archivedOpen = sections.archivedExpanded
 
     // Una sola tarjeta de anuncio nativo: después del tercer grupo activo o, si hay menos, al
     // final. Sin consentimiento o con "Quitar anuncios" activo no aparece [R-41]
@@ -1285,7 +1349,7 @@ fun GroupsList(
 
     // Los que la persona ocultó [M-13] quedan dentro de Archivados, detrás de "Ver grupos ocultos"
     var showHidden by rememberSaveable { mutableStateOf(false) }
-    val (hidden, shownArchived) = archivedShown.partition { it.groupId in hiddenGroupIds && !searching }
+    val (hidden, shownArchived) = archived.partition { it.groupId in hiddenGroupIds }
 
     val groupItem: @Composable (AngelitoGroup, Boolean) -> Unit = { group, isArchivedItem ->
         val isAdmin = group.adminId == currentUserId
@@ -1317,30 +1381,8 @@ fun GroupsList(
         contentPadding = PaddingValues(16.dp, 16.dp, 16.dp, 88.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        if (showSearch) {
-            item(key = "search") {
-                val clearSearch: (@Composable () -> Unit)? = if (searching) {
-                    @Composable {
-                        IconButton(onClick = { query = "" }) {
-                            Icon(Icons.Default.Close, contentDescription = stringResource(R.string.home_search_clear))
-                        }
-                    }
-                } else null
-                AngelitoTextField(
-                    value = query,
-                    onValueChange = { query = it },
-                    label = stringResource(R.string.home_search_label),
-                    placeholder = stringResource(R.string.home_search_placeholder),
-                    leadingIcon = Icons.Default.Search,
-                    trailing = clearSearch,
-                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    modifier = Modifier.fillMaxWidth()
-                )
-            }
-        }
-
         // Grupos que el organizador eliminó [G-07]
-        val deletedGroups = if (searching) emptyList() else notices.deleted.toList()
+        val deletedGroups = notices.deleted.toList()
         items(
             count = deletedGroups.size,
             key = { index -> "deleted_${deletedGroups[index].first}" }
@@ -1353,7 +1395,7 @@ fun GroupsList(
         }
 
         // Mis solicitudes: esperando, rechazadas o canceladas (diseño Etapa2) [E-08]
-        val requestsShown = if (searching) emptyList() else myRequests
+        val requestsShown = myRequests
         if (requestsShown.isNotEmpty()) {
             item(key = "requests_header") {
                 HomeSectionHeader(stringResource(R.string.home_section_requests, requestsShown.size))
@@ -1371,13 +1413,13 @@ fun GroupsList(
         if (active.isNotEmpty()) {
             item(key = "active_header") {
                 SectionToggle(
-                    text = stringResource(R.string.home_section_active, if (searching) activeShown.size else active.size),
+                    text = stringResource(R.string.home_section_active, active.size),
                     expanded = activeOpen,
                     onToggle = { HomeSectionsStore.setActiveExpanded(!sections.activeExpanded) }
                 )
             }
         }
-        val visibleActive = if (activeOpen) activeShown else emptyList()
+        val visibleActive = if (activeOpen) active else emptyList()
         val adAfterThird = shownNativeAd != null && visibleActive.size >= 3
         val firstActive = if (adAfterThird) 3 else visibleActive.size
         items(count = firstActive, key = { index -> visibleActive[index].groupId }) { index ->
@@ -1389,14 +1431,11 @@ fun GroupsList(
                 groupItem(visibleActive[index + 3], false)
             }
         }
-        if (searching && activeShown.isEmpty() && active.isNotEmpty()) {
-            item(key = "active_no_match") { SectionNote(stringResource(R.string.home_search_no_active)) }
-        }
 
         // Archivados: cerrada al empezar; al abrirla se leen 10 y "Ver más" [V-04, R-48]
         item(key = "archived_header") {
             ArchivedToggle(
-                count = if (archivedState.loaded && !archivedState.hasMore && !searching) archived.size else null,
+                count = if (archivedState.loaded && !archivedState.hasMore) archived.size else null,
                 expanded = archivedOpen,
                 onToggle = { HomeSectionsStore.setArchivedExpanded(!sections.archivedExpanded) }
             )
@@ -1427,8 +1466,6 @@ fun GroupsList(
                 ArchivedFooter(
                     state = archivedState,
                     isEmpty = archived.isEmpty(),
-                    // Buscando sin resultados entre lo cargado: sugerir "Ver más" [R-48]
-                    searchMissed = searching && archivedShown.isEmpty(),
                     onLoad = { onLoadArchived(archivedState.loaded) },
                     onRetry = onRetryArchived
                 )
@@ -1441,9 +1478,6 @@ fun GroupsList(
         }
     }
 }
-
-/** Con 5 grupos o más aparece el buscador de Mis grupos. [R-48] */
-private const val SEARCH_MIN_GROUPS = 5
 
 @Composable
 private fun SectionNote(text: String) {
@@ -1463,7 +1497,6 @@ private fun SectionNote(text: String) {
 private fun ArchivedFooter(
     state: ArchivedGroupsState,
     isEmpty: Boolean,
-    searchMissed: Boolean,
     onLoad: () -> Unit,
     onRetry: () -> Unit
 ) {
@@ -1481,13 +1514,11 @@ private fun ArchivedFooter(
                 }
             }
             !state.loaded || state.hasMore -> {
-                if (searchMissed) SectionNote(stringResource(R.string.home_search_archived_more))
                 TextButton(onClick = onLoad, modifier = Modifier.heightIn(min = 48.dp)) {
                     Text(stringResource(R.string.home_archived_more))
                 }
             }
-            isEmpty && !searchMissed -> SectionNote(stringResource(R.string.home_archived_empty))
-            searchMissed -> SectionNote(stringResource(R.string.home_search_no_archived))
+            isEmpty -> SectionNote(stringResource(R.string.home_archived_empty))
         }
     }
 }

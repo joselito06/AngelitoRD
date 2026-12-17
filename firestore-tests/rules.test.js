@@ -124,6 +124,31 @@ describe("Cuenta y datos privados [SD-05, C-09, C-10]", () => {
 });
 
 // =====================================================================================
+describe("Sin foto de perfil: avatarUrl solo vacío [R-50]", () => {
+  const profile = (extra = {}) => ({ userId: A, name: "Ana", createdAt: Date.now(), ...extra });
+
+  test("✅ crear el perfil sin avatarUrl", async () => {
+    await assertSucceeds(setDoc(doc(as(A), "users", A), profile()));
+  });
+
+  test("✅ crear el perfil con avatarUrl vacío (versiones viejas de la app)", async () => {
+    await assertSucceeds(setDoc(doc(as(A), "users", A), profile({ avatarUrl: "" })));
+  });
+
+  test("❌ crear o cambiar el perfil con una URL en avatarUrl", async () => {
+    await assertFails(setDoc(doc(as(A), "users", A), profile({ avatarUrl: "https://x.com/a.png" })));
+    await app.register(as(A), A, "Ana");
+    await assertFails(updateDoc(doc(as(A), "users", A), { avatarUrl: "https://x.com/a.png" }));
+  });
+
+  test("✅ cambiar el nombre de un perfil viejo con avatarUrl vacío", async () => {
+    await seed(env, (fs) => setDoc(doc(fs, "users", A), profile({ avatarUrl: "" })));
+    await assertSucceeds(app.updateUserInfo(as(A), A, "Ana María"));
+    assert.equal((await read(env, `users/${A}`)).name, "Ana María");
+  });
+});
+
+// =====================================================================================
 describe("Perfiles: leer uno sí, listar todos no", () => {
   test("✅ leer el perfil de otro sabiendo su uid; ❌ listar o consultar la colección", async () => {
     await app.register(as(A), A, "Ana");

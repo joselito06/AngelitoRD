@@ -28,6 +28,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import com.jbncode.angelitord.utils.searchMatchRanges
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -99,7 +104,12 @@ fun HomeGroupCard(
     // Abierto en el detalle de al lado (tablet, diseño Tablet): borde de 2 dp `primary`
     selected: Boolean = false,
     // En Archivados [R-48]: chip "Completado" o "Vencido sin sortear" y solo el resumen
-    archived: Boolean = false
+    archived: Boolean = false,
+    // Buscador [R-50]: letras que coinciden resaltadas, el miembro que coincide (si no es el
+    // nombre del grupo) y la etiqueta "Activo" o "Archivado" (null = sin etiqueta)
+    highlight: String = "",
+    matchedMember: String? = null,
+    searchTagArchived: Boolean? = null
 ) {
     val colors = MaterialTheme.colorScheme
     val showDrawStrip = !archived && isAdmin && group.status == GroupStatus.READY && !group.isLocked
@@ -113,9 +123,10 @@ fun HomeGroupCard(
             modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 14.dp, bottom = if (showDrawStrip) 12.dp else 14.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
+            searchTagArchived?.let { SearchTag(archived = it) }
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    text = group.groupName,
+                    text = highlighted(group.groupName, highlight),
                     fontSize = 17.sp,
                     fontWeight = FontWeight.Medium,
                     color = colors.onSurface,
@@ -152,6 +163,19 @@ fun HomeGroupCard(
                     }
                 }
                 else -> MembersSummary(group)
+            }
+
+            // Buscador: la persona que coincide [R-50]
+            matchedMember?.let { member ->
+                val line = stringResource(R.string.home_search_member_match, member)
+                Text(
+                    // Solo dentro del nombre, no en "Miembro:"
+                    text = highlighted(line, highlight, from = line.lastIndexOf(member).coerceAtLeast(0)),
+                    fontSize = 13.sp,
+                    color = colors.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
 
             // Contador de solicitudes para el admin, sin lecturas extra [E-09, N-04]
@@ -200,6 +224,41 @@ fun HomeGroupCard(
             }
         }
     }
+}
+
+/**
+ * [text] con las letras que coinciden con [query] sobre tertiaryContainer (buscador) [R-50].
+ * Solo se busca desde la posición [from].
+ */
+@Composable
+fun highlighted(text: String, query: String, from: Int = 0): AnnotatedString {
+    val colors = MaterialTheme.colorScheme
+    val ranges = remember(text, query, from) {
+        searchMatchRanges(text.substring(from), query).map { (it.first + from)..(it.last + from) }
+    }
+    if (ranges.isEmpty()) return AnnotatedString(text)
+    val style = SpanStyle(background = colors.tertiaryContainer, color = colors.onTertiaryContainer)
+    return buildAnnotatedString {
+        append(text)
+        ranges.forEach { addStyle(style, it.first, it.last + 1) }
+    }
+}
+
+/** "Activo" o "Archivado" arriba de la tarjeta, en los resultados del buscador [R-50]. */
+@Composable
+private fun SearchTag(archived: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    Text(
+        text = stringResource(if (archived) R.string.home_search_tag_archived else R.string.home_search_tag_active),
+        fontSize = 12.sp,
+        fontWeight = FontWeight.Medium,
+        color = if (archived) colors.onSurfaceVariant else colors.onSecondaryContainer,
+        maxLines = 1,
+        modifier = Modifier
+            .clip(RoundedCornerShape(8.dp))
+            .background(if (archived) colors.surfaceContainerHighest else colors.secondaryContainer)
+            .padding(horizontal = 8.dp, vertical = 2.dp)
+    )
 }
 
 /** Avatares encimados (máximo 3 y "+N") y "6 miembros · RD$1,500 · en 18 días". */

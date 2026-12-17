@@ -39,8 +39,9 @@ service cloud.firestore {
     // ====================================
     match /users/{userId} {
       // Datos públicos del perfil. El correo y el token están en private/data. [SD-05]
-      //   userId, name (hasta 50), createdAt, avatarUrl, lastActiveAt, hiddenGroups,
-      //   isAnonymized, deletedAt
+      //   userId, name (hasta 50), createdAt, lastActiveAt, hiddenGroups, isAnonymized, deletedAt
+      //   avatarUrl: la app ya no usa fotos [R-50]; solo se acepta "" (perfiles viejos que lo
+      //   tienen guardado pueden seguir cambiando su nombre). Ningún otro valor.
       // Solo uno a la vez, sabiendo el uid (la app siempre lee así). Nadie puede listar la
       // colección para sacar los nombres y uid de todos los usuarios.
       allow get: if isSignedIn();
@@ -68,7 +69,8 @@ service cloud.firestore {
                && request.resource.data.get('name', '') == resource.data.get('name', ''))
               || (request.resource.data.get('name', '') is string
                   && request.resource.data.get('name', '').size() <= 50))
-          && request.resource.data.get('hiddenGroups', []).size() <= 500;
+          && request.resource.data.get('hiddenGroups', []).size() <= 500
+          && request.resource.data.get('avatarUrl', '') == '';
       }
 
       // lastActiveAt [C-10] siempre es la hora del servidor (no la del teléfono):

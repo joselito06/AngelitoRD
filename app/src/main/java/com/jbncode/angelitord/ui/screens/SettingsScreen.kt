@@ -172,10 +172,10 @@ fun SettingsScreen(
             }
             is SettingsUiState.AccountDeleted -> {
                 // El usuario ya no existe en Auth: la sesión se cerró y AngelitoApp
-                // navega al login al ver currentUser == null.
+                // navega al login al ver currentUser == null, donde sale "Tu cuenta se eliminó".
+                // No volver atrás aquí: quitaría el login y la pila quedaría vacía [R-50].
                 showDeleteAccountDialog = false
                 viewModel.resetState()
-                onNavigateBack()
             }
             else -> {}
         }

@@ -652,12 +652,27 @@
     <!-- Meus grupos: ativos e arquivados [R-48] -->
     <string name="home_archived_title">Arquivados</string>
     <string name="archived_chip_expired">Vencido sem sorteio</string>
-    <string name="home_search_label">Buscar</string>
-    <string name="home_search_placeholder">Grupo ou membro</string>
+    <string name="home_search_open">Buscar grupos</string>
+    <string name="home_search_hint">Buscar grupo ou pessoa</string>
+    <string name="home_search_close">Fechar a busca</string>
     <string name="home_search_clear">Limpar a busca</string>
-    <string name="home_search_no_active">Nenhum grupo ativo corresponde</string>
-    <string name="home_search_no_archived">Nenhum grupo arquivado corresponde</string>
-    <string name="home_search_archived_more">Não está entre os arquivados já carregados.</string>
+    <string name="home_filter_all">Todos</string>
+    <string name="home_filter_organizer">Organizo</string>
+    <string name="home_filter_undrawn">Sem sorteio</string>
+    <string name="home_filter_this_week">Esta semana</string>
+    <plurals name="home_search_results">
+        <item quantity="one">%d resultado</item>
+        <item quantity="many">%d resultados</item>
+        <item quantity="other">%d resultados</item>
+    </plurals>
+    <string name="home_search_tag_active">Ativo</string>
+    <string name="home_search_tag_archived">Arquivado</string>
+    <string name="home_search_member_match">Membro: %1$s</string>
+    <string name="home_search_no_results">Nenhum grupo corresponde</string>
+    <string name="home_search_clear_filters">Remover filtros</string>
+    <string name="home_search_more_archived">Há mais grupos arquivados</string>
+    <string name="home_search_load_more">Carregar mais</string>
+    <string name="session_account_deleted">Sua conta foi excluída</string>
     <string name="home_archived_more">Ver mais</string>
     <string name="home_archived_empty">Você não tem grupos arquivados</string>
     <string name="home_archived_error">Não foi possível carregar os arquivados</string>

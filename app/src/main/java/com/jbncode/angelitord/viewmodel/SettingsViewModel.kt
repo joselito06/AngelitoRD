@@ -12,6 +12,7 @@ import com.jbncode.angelitord.repository.UnitOfWork
 import com.jbncode.angelitord.notifications.EventReminderScheduler
 import com.jbncode.angelitord.utils.NotificationManagerHelper
 import com.jbncode.angelitord.utils.PreferencesManager
+import com.jbncode.angelitord.utils.SessionNotices
 import com.jbncode.angelitord.utils.VersionUtils
 import com.google.firebase.FirebaseNetworkException
 import com.google.firebase.analytics.FirebaseAnalytics
@@ -374,8 +375,15 @@ class SettingsViewModel @Inject constructor(
                 // 2. Datos en Firestore
                 unitOfWork.angelitoRepository.deleteAccountData(user.uid).getOrThrow()
 
-                // 3. Usuario de Firebase Auth (siempre al final)
-                user.delete().await()
+                // 3. Usuario de Firebase Auth (siempre al final). El aviso se deja listo antes:
+                // al borrarlo, AngelitoApp navega al login y esta pantalla desaparece [R-50]
+                SessionNotices.post(SessionNotices.Notice.ACCOUNT_DELETED)
+                try {
+                    user.delete().await()
+                } catch (e: Exception) {
+                    SessionNotices.clear(SessionNotices.Notice.ACCOUNT_DELETED)
+                    throw e
+                }
 
                 // 4. Recordatorios del evento [N-08] y preferencias locales
                 reminders.cancelAll()

@@ -226,6 +226,7 @@ Las tres condiciones se validan en `firestore.rules` con la hora del servidor (`
 
 - ✅ Al registrarse con correo y contraseña se envía un **correo de verificación**. Mientras no lo verifique, la pantalla principal muestra un aviso con "Reenviar". **No bloquea nada** de la app. Las cuentas de Google ya vienen verificadas. [C-12]
 - ✅ Los perfiles públicos (`users/{uid}`) se leen **uno a la vez**, sabiendo el uid. Nadie puede listar la colección. `user_settings/{uid}` y `users/{uid}/private/data` solo los lee su dueño con `get` (nunca `list`). [R-42]
+- ✅ **Sin foto de perfil** [R-50]: la app muestra iniciales de color y no guarda fotos. `avatarUrl` ya no está en el modelo; las reglas solo lo aceptan vacío (`""`), para que los perfiles viejos que lo tienen guardado puedan seguir cambiando su nombre. Nadie puede escribir otro valor.
 - ✅ Escribir muy seguido [R-42]: el nombre se cambia como máximo una vez cada **5 s** (`updatedAt` con la hora del servidor; cada cambio también se copia a todos sus grupos) y la configuración una vez cada **2 s** (la app junta los cambios seguidos). `user_settings` solo acepta sus 4 interruptores.
 - ✅ **App Check** (Play Integrity) identifica las solicitudes de la app original. Por ahora solo mide; se hará obligatorio cuando las métricas lo permitan (`docs/publicacion.md`, paso 0.7). [SD-06]
 

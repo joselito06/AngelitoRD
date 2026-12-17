@@ -1163,6 +1163,23 @@ class AngelitoRepository @Inject constructor(
     }
 
     /**
+     * Grupos ARCHIVADOS que ya están en la caché del teléfono, para el buscador de Mis grupos
+     * [R-50]. Solo Source.CACHE: 0 lecturas, nunca pregunta al servidor. Puede no traerlos
+     * todos; los demás se piden con la paginación de siempre ("Cargar más").
+     */
+    suspend fun getCachedArchivedGroups(userId: String, now: Long): Result<List<AngelitoGroup>> = try {
+        val snapshot = groupsCollection
+            .whereArrayContains("members", userId)
+            .whereLessThanOrEqualTo("activeUntil", timestampOf(now))
+            .orderBy("activeUntil", Query.Direction.DESCENDING)
+            .get(Source.CACHE)
+            .await()
+        Result.success(snapshot.documents.mapNotNull { doc -> doc.toObject<AngelitoGroup>()?.copy(groupId = doc.id) })
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    /**
      * Pasar el grupo a Archivados ya [R-48]: cualquier miembro baja activeUntil a la hora del
      * servidor, solo si está completado o vencido sin sortear (las reglas lo revisan:
      * isArchivingGroup). Cambia para todos los miembros.

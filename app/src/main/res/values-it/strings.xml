@@ -651,12 +651,27 @@
     <!-- I miei gruppi: attivi e archiviati [R-48] -->
     <string name="home_archived_title">Archiviati</string>
     <string name="archived_chip_expired">Scaduto senza estrazione</string>
-    <string name="home_search_label">Cerca</string>
-    <string name="home_search_placeholder">Gruppo o membro</string>
+    <string name="home_search_open">Cerca gruppi</string>
+    <string name="home_search_hint">Cerca gruppo o persona</string>
+    <string name="home_search_close">Chiudi la ricerca</string>
     <string name="home_search_clear">Cancella la ricerca</string>
-    <string name="home_search_no_active">Nessun gruppo attivo corrisponde</string>
-    <string name="home_search_no_archived">Nessun gruppo archiviato corrisponde</string>
-    <string name="home_search_archived_more">Non è tra gli archiviati già caricati.</string>
+    <string name="home_filter_all">Tutti</string>
+    <string name="home_filter_organizer">Organizzo</string>
+    <string name="home_filter_undrawn">Senza sorteggio</string>
+    <string name="home_filter_this_week">Questa settimana</string>
+    <plurals name="home_search_results">
+        <item quantity="one">%d risultato</item>
+        <item quantity="many">%d risultati</item>
+        <item quantity="other">%d risultati</item>
+    </plurals>
+    <string name="home_search_tag_active">Attivo</string>
+    <string name="home_search_tag_archived">Archiviato</string>
+    <string name="home_search_member_match">Membro: %1$s</string>
+    <string name="home_search_no_results">Nessun gruppo corrisponde</string>
+    <string name="home_search_clear_filters">Rimuovi i filtri</string>
+    <string name="home_search_more_archived">Ci sono altri gruppi archiviati</string>
+    <string name="home_search_load_more">Carica altri</string>
+    <string name="session_account_deleted">Il tuo account è stato eliminato</string>
     <string name="home_archived_more">Mostra altri</string>
     <string name="home_archived_empty">Non hai gruppi archiviati</string>
     <string name="home_archived_error">Impossibile caricare gli archiviati</string>
