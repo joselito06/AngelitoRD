@@ -15,7 +15,7 @@ object AppInfo {
      * Fecha de la última versión de la Política de Privacidad y los Términos (AAAA-MM-DD).
      * Cambiarla al editarlos. Se muestra en el idioma de la app con [legalLastUpdated]. [R-30]
      */
-    const val LEGAL_LAST_UPDATED = "2026-12-13"
+    const val LEGAL_LAST_UPDATED = "2026-12-16"
 
     /** "11 de diciembre de 2026", "December 11, 2026"… */
     fun legalLastUpdated(locale: Locale = appLocale()): String =
